@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using Microsoft.Win32;
 using SpektraLab.App.Interop;
 using SpektraLab.App.ViewModels;
 using SpektraLab.App.Viewport;
@@ -30,6 +29,8 @@ public partial class MainWindow : Window
         DevelopRail.Bind(_vm);
         EditRail.Bind(_vm);
         LayersRail.Bind(_vm);
+        LibraryPanel.Bind(_vm);
+        LightTablePanel.Bind(_vm);
         FilmstripList.ItemsSource = _vm.Frames;
 
         WireOverlayEvents();
@@ -174,8 +175,13 @@ public partial class MainWindow : Window
         ErrorBanner.Visibility = string.IsNullOrEmpty(_vm.LastError) ? Visibility.Collapsed : Visibility.Visible;
         TxtErrorBanner.Text = _vm.LastError ?? "";
 
-        LibraryPlaceholder.Visibility = _vm.Workspace == AppWorkspace.Library ? Visibility.Visible : Visibility.Collapsed;
-        LightTablePlaceholder.Visibility = _vm.Workspace == AppWorkspace.LightTable ? Visibility.Visible : Visibility.Collapsed;
+        NavLibrary.IsChecked = _vm.Workspace == AppWorkspace.Library;
+        NavDevelop.IsChecked = _vm.Workspace == AppWorkspace.Develop;
+        NavEdit.IsChecked = _vm.Workspace == AppWorkspace.Edit;
+        NavLightTable.IsChecked = _vm.Workspace == AppWorkspace.LightTable;
+
+        LibraryPanel.Visibility = _vm.Workspace == AppWorkspace.Library ? Visibility.Visible : Visibility.Collapsed;
+        LightTablePanel.Visibility = _vm.Workspace == AppWorkspace.LightTable ? Visibility.Visible : Visibility.Collapsed;
 
         bool showLayers = BtnLayers.IsChecked == true;
         InspectorCol.Width = canCanvas ? new GridLength(320) : new GridLength(0);
@@ -301,60 +307,28 @@ public partial class MainWindow : Window
 
     private async void OnImportFileClick(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog
-        {
-            Title = "Open Photo",
-            Filter = "Images & RAW|*.dng;*.cr2;*.cr3;*.nef;*.arw;*.raf;*.orf;*.rw2;*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.heic;*.bmp|All Files|*.*",
-            Multiselect = true
-        };
-        if (dlg.ShowDialog(this) != true || dlg.FileNames.Length == 0) return;
-        var imported = _vm.FolderSync.ImportFiles(dlg.FileNames);
+        var dlg = new Views.ImportDialog(_vm) { Owner = this };
+        dlg.ShowDialog();
         _vm.RefreshLibrary();
-        if (imported.Count > 0)
-            await _vm.OpenFrameAsync(imported[0], AppWorkspace.Develop);
+        if (dlg.ImportedFrames.Count > 0 && _vm.CanMutateFrame)
+            await _vm.OpenFrameAsync(dlg.ImportedFrames[0], AppWorkspace.Develop);
     }
 
     private void OnExportClick(object sender, RoutedEventArgs e)
     {
-        if (_vm.OpenSession == null)
+        if (_vm.OpenSession == null && _vm.SelectedFrames.Count == 0)
         {
-            MessageBox.Show(this, "Open a frame before exporting.", "SpektraLab");
+            MessageBox.Show(this, "Open or select a frame before exporting.", "SpektraLab");
             return;
         }
-        var dlg = new SaveFileDialog
-        {
-            FileName = System.IO.Path.GetFileNameWithoutExtension(_vm.OpenSession.Frame.FileName) + "_spektra.jpg",
-            Filter = "JPEG (*.jpg)|*.jpg|PNG 16-bit (*.png)|*.png|TIFF 16-bit (*.tif)|*.tif|3D LUT (*.cube)|*.cube"
-        };
-        if (dlg.ShowDialog(this) != true) return;
-        ExportFormat fmt = System.IO.Path.GetExtension(dlg.FileName).ToLowerInvariant() switch
-        {
-            ".png" => ExportFormat.Png16,
-            ".tif" or ".tiff" => ExportFormat.Tiff16,
-            ".cube" => ExportFormat.Cube,
-            _ => ExportFormat.Jpeg
-        };
-        var recipe = _vm.Settings.Data.DefaultExportRecipe with { Format = fmt, OverwriteExisting = true };
-        _ = Task.Run(async () =>
-        {
-            await using var batchScope = _vm.Scheduler.BeginBatchExport();
-            await _vm.OpenSession.ExportAsync(dlg.FileName, recipe);
-        });
+        var dlg = new Views.ExportDialog(_vm) { Owner = this };
+        dlg.ShowDialog();
     }
 
     private void OnSettingsClick(object sender, RoutedEventArgs e)
     {
-        // Replaced cleanly in Milestone 5 by SettingsDialog
-        var cur = Core.Localization.Localizer.Shared.Current;
-        var next = cur switch
-        {
-            Core.Localization.AppLanguage.English => Core.Localization.AppLanguage.Simplified,
-            Core.Localization.AppLanguage.Simplified => Core.Localization.AppLanguage.Traditional,
-            Core.Localization.AppLanguage.Traditional => Core.Localization.AppLanguage.Japanese,
-            _ => Core.Localization.AppLanguage.English
-        };
-        Core.Localization.Localizer.Shared.Current = next;
-        _vm.Settings.Update(s => s with { LanguageCode = next.WireCode() });
+        var dlg = new Views.SettingsDialog(_vm) { Owner = this };
+        dlg.ShowDialog();
     }
 
     private async void OnFilmstripFrameClick(object sender, RoutedEventArgs e)

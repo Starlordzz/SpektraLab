@@ -97,9 +97,9 @@
                     <TextBlock x:Name="TxtErrorBanner" Foreground="{StaticResource BrushTextPrimary}" TextWrapping="Wrap"/>
                 </Border>
 
-                <!-- Library / Light Table Placeholders (filled fully in Milestone 5) -->
-                <Grid x:Name="LibraryPlaceholder" Background="{StaticResource BrushBgBase}" Visibility="Collapsed"/>
-                <Grid x:Name="LightTablePlaceholder" Background="{StaticResource BrushBgBase}" Visibility="Collapsed"/>
+                <!-- Library & Light Table Workspaces -->
+                <views:LibraryView x:Name="LibraryPanel" Visibility="Collapsed"/>
+                <views:LightTableView x:Name="LightTablePanel" Visibility="Collapsed"/>
             </Grid>
 
             <!-- RIGHT INSPECTOR RAIL -->

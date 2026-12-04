@@ -1,0 +1,41 @@
+<Window x:Class="SpektraLab.App.Views.ImportDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:SpektraLab.App.Localization"
+        Title="Import &amp; Link Sources" Width="500" Height="420"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="{StaticResource BrushBgSurface}">
+    <StackPanel Margin="20">
+        <TextBlock Text="{loc:Loc Import}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6"/>
+        <TextBlock Foreground="{StaticResource BrushTextSecondary}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,12"
+                   Text="Originals stay untouched where they live. SpektraLab never writes sidecar files beside your photographs."/>
+
+        <DockPanel Margin="0,4">
+            <TextBlock Text="Default Film" Width="96" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
+            <ComboBox x:Name="CmbDefaultFilm" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="Name"/>
+        </DockPanel>
+        <DockPanel Margin="0,4">
+            <TextBlock Text="Default Paper" Width="96" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
+            <ComboBox x:Name="CmbDefaultPaper" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="Name"/>
+        </DockPanel>
+        <CheckBox x:Name="ChkCopyIn" Style="{StaticResource DarkCheckBoxStyle}" Margin="0,8,0,12"
+                  Content="Copy originals into SpektraLab library folder"/>
+
+        <UniformGrid Rows="1" Margin="0,4">
+            <Button Style="{StaticResource AccentButtonStyle}" Content="Import Image Files..." Margin="0,0,6,0" Click="OnPickFilesClick"/>
+            <Button Style="{StaticResource DarkButtonStyle}" Content="Link Folder..." Margin="0,0,6,0" Click="OnLinkFolderClick"/>
+            <Button Style="{StaticResource DarkButtonStyle}" Content="Capture One Catalog..." Click="OnLinkCaptureOneClick"/>
+        </UniformGrid>
+
+        <Border Background="{StaticResource BrushBgBase}" BorderBrush="{StaticResource BrushBorderSubtle}"
+                BorderThickness="1" CornerRadius="{StaticResource CornerSm}" Padding="12" Margin="0,12,0,0" Height="96">
+            <StackPanel>
+                <TextBlock x:Name="TxtSummary" Text="Ready to import files, folders, or Capture One packages (read-only)."
+                           Foreground="{StaticResource BrushTextPrimary}" TextWrapping="Wrap"/>
+                <ProgressBar x:Name="PrgImport" Height="6" Margin="0,10,0,0" IsIndeterminate="True" Visibility="Collapsed"/>
+            </StackPanel>
+        </Border>
+
+        <Button Style="{StaticResource DarkButtonStyle}" Content="Done" HorizontalAlignment="Right" Width="92" Margin="0,14,0,0" Click="OnCloseClick"/>
+    </StackPanel>
+</Window>

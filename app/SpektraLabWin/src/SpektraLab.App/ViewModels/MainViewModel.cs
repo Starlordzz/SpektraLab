@@ -185,6 +185,27 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
     public bool HasClipboard => _clipboard != null;
     public string SampledRgbText { get => _sampledRgbText; private set { _sampledRgbText = value; Notify(); } }
 
+    public WireContext BuildWireContext(LibraryFrameRecord? frame = null, FrameEdit? editOverride = null)
+    {
+        var d = Settings.Data;
+        var rec = frame ?? _selectedFrame;
+        var ed = editOverride ?? (rec != null ? CatalogStore.DeserializeEdit(rec.EditJson) : _edit);
+        var dt = rec?.CapturedAt ?? DateTimeOffset.Now;
+        string filmLabel = StockCatalog.Stock(ed.Params.FilmStock)?.ShortName ?? ed.Params.FilmStock;
+        string defaultDate = DateBackSettings.FormatDate(dt, ed.DateBack.Order);
+        return new WireContext(
+            BodySeed: d.BodySeed,
+            FNumber: 0.0,
+            DiBlueCompensation: d.DiBlueCompensation,
+            EdrByDefault: d.EdrByDefault,
+            HdrByDefault: d.HdrByDefault,
+            CropRemapsFrame: d.CropRemapsFrame,
+            DefaultEdgeText: filmLabel,
+            DefaultDateText: defaultDate,
+            PerforationDataText: "",
+            SceneLayersStamp: "");
+    }
+
     public void RefreshLibrary(LibraryQueryFilter? filter = null)
     {
         Frames.Clear();
