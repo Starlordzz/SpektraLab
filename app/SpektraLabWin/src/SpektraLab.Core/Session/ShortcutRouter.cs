@@ -24,8 +24,7 @@ public enum AppShortcutAction
 }
 
 /// <summary>
-/// Pure shortcut router implementing Trap 32 typing protection: single-key shortcuts are suppressed
-/// while any editable text control holds focus, whereas modifier shortcuts still dispatch.
+/// Routes the workspace's shortcuts while giving text editing its native input behavior (Trap 32).
 /// </summary>
 public static class ShortcutRouter
 {
@@ -41,6 +40,8 @@ public static class ShortcutRouter
         string k = keyName.Trim();
         if (ctrl)
         {
+            if (isTextInputFocused && k.ToUpperInvariant() is "Z" or "Y")
+                return AppShortcutAction.None;
             if (k.Equals("Z", StringComparison.OrdinalIgnoreCase))
                 return shift ? AppShortcutAction.Redo : AppShortcutAction.Undo;
             if (k.Equals("Y", StringComparison.OrdinalIgnoreCase))
@@ -68,7 +69,6 @@ public static class ShortcutRouter
             "D3" or "NUMPAD3" or "3" => AppShortcutAction.SetRating3,
             "D4" or "NUMPAD4" or "4" => AppShortcutAction.SetRating4,
             "D5" or "NUMPAD5" or "5" => AppShortcutAction.SetRating5,
-            "DELETE" or "BACK" => AppShortcutAction.DeleteSelection,
             "LEFT" => AppShortcutAction.PreviousFrame,
             "RIGHT" => AppShortcutAction.NextFrame,
             _ => AppShortcutAction.None

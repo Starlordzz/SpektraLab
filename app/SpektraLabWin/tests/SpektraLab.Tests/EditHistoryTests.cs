@@ -4,6 +4,7 @@ using Xunit;
 
 namespace SpektraLab.Tests;
 
+[Collection("LocalizerShared")]
 public sealed class EditHistoryTests
 {
     [Fact]

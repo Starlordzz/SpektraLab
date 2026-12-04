@@ -1,8 +1,10 @@
 using System.Windows;
 using System.Windows.Controls;
 using SpektraLab.App.Interop;
+using SpektraLab.App.Themes;
 using SpektraLab.App.ViewModels;
 using SpektraLab.App.Viewport;
+using SpektraLab.Core.Interop;
 using SpektraLab.Core.Localization;
 using SpektraLab.Core.Model;
 using SpektraLab.Core.Session;
@@ -15,15 +17,24 @@ public partial class MainWindow : Window
     private readonly MainViewModel _vm;
     private readonly CanvasOverlayWindow _overlay = new();
     private readonly TypingKeyGuard _keyGuard = new();
+    private bool _closing;
+    private bool _showingModal;
+    private bool _refreshingViewport;
+    private bool _viewportRefreshRequested;
+    private double _inspectorWidth = 320;
 
     public MainWindow(MainViewModel vm)
     {
         InitializeComponent();
-        DwmHelper.ApplyDarkTitleBar(this);
+        DwmHelper.Track(this);
         _vm = vm;
+
+        Appearance.Apply(_vm.Settings.Data);
+        _vm.Settings.Changed += OnSettingsChanged;
 
         D3DHost.AttachEngine(_vm.Engine);
         D3DHost.ViewportBoundsChanged += () => _overlay.SyncBounds();
+        D3DHost.ViewportError += OnViewportError;
         _overlay.AttachTo(this, D3DHost);
 
         DevelopRail.Bind(_vm);
@@ -39,13 +50,32 @@ public partial class MainWindow : Window
 
         _vm.PropertyChanged += (_, _) => SyncUi();
         _vm.ViewportNeedsRefresh += PushToViewport;
-        Closing += (_, _) =>
-        {
-            _keyGuard.Detach(this);
-            _overlay.Close();
-        };
+        Closed += (_, _) => PrepareForShutdown();
 
         SyncUi();
+    }
+
+    internal void PrepareForShutdown()
+    {
+        if (_closing) return;
+        _closing = true;
+        _vm.ViewportNeedsRefresh -= PushToViewport;
+        _vm.Settings.Changed -= OnSettingsChanged;
+        D3DHost.ViewportError -= OnViewportError;
+        _keyGuard.Detach(this);
+        D3DHost.Dispose();
+        _overlay.Close();
+    }
+
+    private void OnViewportError(string message) => _vm.ReportError(message);
+
+    private void OnSettingsChanged(AppSettingsData settings)
+    {
+        if (Appearance.Apply(settings))
+        {
+            PushViewOnly();
+            _overlay.SyncBounds();
+        }
     }
 
     private void WireOverlayEvents()
@@ -73,6 +103,8 @@ public partial class MainWindow : Window
             _vm.SplitPos = (float)pos;
             PushViewOnly();
         };
+        _overlay.EditGestureStarted += _vm.BeginEditGesture;
+        _overlay.EditGestureEnded += _vm.EndEditGesture;
         _overlay.CropChanged += crop =>
         {
             if (_vm.Workspace == AppWorkspace.Edit)
@@ -89,7 +121,7 @@ public partial class MainWindow : Window
             var stroke = new BrushStroke(Guid.NewGuid(), pts, LayersRail.CurrentBrushRadius, IsEraser: isEraser);
             var strokes = items[idx].Strokes.Append(stroke).ToList();
             items[idx] = items[idx] with { Strokes = strokes };
-            _vm.CommitEdit(ed => ed with { Layers = new LocalLayers { Items = items } }, true, isEraser ? "Eraser" : "Brush");
+            _vm.CommitEdit(ed => ed with { Layers = new LocalLayers { Items = items } }, true, Localizer.L(isEraser ? "Eraser" : "Brush"));
         };
         _overlay.LinearGradientUpdated += lg =>
         {
@@ -110,18 +142,19 @@ public partial class MainWindow : Window
         _overlay.RepairSpotPlaced += (nx, ny) =>
         {
             var layers = _vm.Edit.Repairs.ToList();
-            if (layers.Count == 0) layers.Add(new RepairLayer { Name = "Repair 1" });
+            if (layers.Count == 0) layers.Add(new RepairLayer { Name = Localizer.L("Repair %d", 1) });
             var cur = layers[0];
             if (cur.Spots.Count >= RepairLayer.MaxRepairs) return;
             var spots = cur.Spots.Append(new RepairSpot(nx, ny, nx, ny, LayersRail.CurrentRepairRadius)).ToList();
             layers[0] = cur with { Spots = spots };
-            _vm.CommitEdit(ed => ed with { Repairs = layers }, true, "Repair");
+            _vm.CommitEdit(ed => ed with { Repairs = layers }, true, Localizer.L("Repair"));
         };
         _overlay.WatermarkMovedNormalized += (wmIdx, nx, ny) =>
         {
             var list = _vm.Edit.Watermarks.ToList();
             if (wmIdx < 0 || wmIdx >= list.Count) return;
-            double cw = Math.Max(1.0, _overlay.ActualWidth), ch = Math.Max(1.0, _overlay.ActualHeight);
+            var photo = _overlay.CurrentPhotoBounds;
+            double cw = Math.Max(1.0, photo.Width), ch = Math.Max(1.0, photo.Height);
             list[wmIdx] = WatermarkGeometry.MovedTo(list[wmIdx], nx * cw, ny * ch, cw, ch);
             _vm.CommitEdit(ed => ed with { Watermarks = list }, recordHistory: false);
         };
@@ -131,6 +164,8 @@ public partial class MainWindow : Window
     {
         switch (act)
         {
+            case AppShortcutAction.PreviousFrame: _ = _vm.StepFrameAsync(-1); break;
+            case AppShortcutAction.NextFrame: _ = _vm.StepFrameAsync(1); break;
             case AppShortcutAction.Undo: _ = _vm.UndoAsync(); break;
             case AppShortcutAction.Redo: _ = _vm.RedoAsync(); break;
             case AppShortcutAction.CompareHold:
@@ -166,13 +201,15 @@ public partial class MainWindow : Window
 
     private void SyncUi()
     {
+        if (_closing) return;
         bool canCanvas = _vm.IsCanvasVisible;
         bool hasImg = _vm.HasOpenFrame;
 
         D3DHost.Visibility = canCanvas && hasImg ? Visibility.Visible : Visibility.Collapsed;
         EmptyStateBox.Visibility = canCanvas && !hasImg && !_vm.IsLoadingFrame ? Visibility.Visible : Visibility.Collapsed;
-        LoadingBanner.Visibility = _vm.IsLoadingFrame ? Visibility.Visible : Visibility.Collapsed;
-        ErrorBanner.Visibility = string.IsNullOrEmpty(_vm.LastError) ? Visibility.Collapsed : Visibility.Visible;
+        LoadingBanner.Visibility = _vm.IsLoadingFrame && !hasImg ? Visibility.Visible : Visibility.Collapsed;
+        ErrorBanner.Visibility = !string.IsNullOrEmpty(_vm.LastError) && !(canCanvas && hasImg)
+            ? Visibility.Visible : Visibility.Collapsed;
         TxtErrorBanner.Text = _vm.LastError ?? "";
 
         NavLibrary.IsChecked = _vm.Workspace == AppWorkspace.Library;
@@ -184,12 +221,26 @@ public partial class MainWindow : Window
         LightTablePanel.Visibility = _vm.Workspace == AppWorkspace.LightTable ? Visibility.Visible : Visibility.Collapsed;
 
         bool showLayers = BtnLayers.IsChecked == true;
-        InspectorCol.Width = canCanvas ? new GridLength(320) : new GridLength(0);
+        if (canCanvas && InspectorCol.Width.Value == 0)
+        {
+            InspectorCol.Width = new GridLength(_inspectorWidth);
+            InspectorCol.MinWidth = 260;
+        }
+        else if (!canCanvas && InspectorCol.Width.Value > 0)
+        {
+            _inspectorWidth = InspectorCol.ActualWidth >= 260 ? InspectorCol.ActualWidth : _inspectorWidth;
+            InspectorCol.MinWidth = 0;
+            InspectorCol.Width = new GridLength(0);
+        }
+        InspectorCol.MaxWidth = Math.Max(320, ActualWidth / 2);
+        InspectorDividerCol.Width = new GridLength(canCanvas ? 4 : 0);
+        InspectorDivider.Visibility = canCanvas ? Visibility.Visible : Visibility.Collapsed;
         InspectorBorder.Visibility = canCanvas ? Visibility.Visible : Visibility.Collapsed;
         DevelopRail.Visibility = !showLayers && _vm.Workspace == AppWorkspace.Develop ? Visibility.Visible : Visibility.Collapsed;
         EditRail.Visibility = !showLayers && _vm.Workspace == AppWorkspace.Edit ? Visibility.Visible : Visibility.Collapsed;
         LayersRail.Visibility = showLayers && canCanvas ? Visibility.Visible : Visibility.Collapsed;
 
+        BtnExport.IsEnabled = !_vm.IsLoadingFrame && _vm.CanMutateFrame;
         BtnUndo.IsEnabled = _vm.CanUndo && _vm.CanMutateFrame;
         BtnRedo.IsEnabled = _vm.CanRedo && _vm.CanMutateFrame;
         BtnCompare.IsChecked = _vm.CompareMode != CompareMode.Off;
@@ -208,21 +259,48 @@ public partial class MainWindow : Window
         _overlay.Watermarks = _vm.Edit.Watermarks;
         _overlay.SelectedWatermarkIdx = _vm.SelectedWatermarkIndex;
         _overlay.CropRect = _vm.Workspace == AppWorkspace.Edit ? _vm.Edit.PrintCrop.Crop : _vm.Edit.Geometry.Crop;
-        _overlay.SetOverlayActive(canCanvas && hasImg);
+        string? notice = _vm.LastError ?? (_vm.IsLoadingFrame ? Localizer.L("Decoding & developing...") : null);
+        _overlay.SetNotice(notice, _vm.LastError != null);
+        _overlay.SetOverlayActive(canCanvas && hasImg && !_showingModal);
     }
 
-    private void PushToViewport()
+    private async void PushToViewport()
     {
-        if (!D3DHost.HasBridge || _vm.OpenSession?.DevelopedFrame == null) return;
-        var ses = _vm.OpenSession;
-        var view = ses.BuildViewState(_vm.Zoom, _vm.PanX, _vm.PanY, _vm.CompareMode, _vm.SplitPos,
-            _vm.ActiveTool == CanvasInteractionTool.Crop, _vm.MaskOverlay);
-        ses.WithLayer2AndLocalLayers((l2, locals) =>
+        if (_closing || !D3DHost.HasBridge || _vm.OpenSession?.DevelopedFrame == null) return;
+        _viewportRefreshRequested = true;
+        if (_refreshingViewport) return;
+        _refreshingViewport = true;
+        try
         {
-            D3DHost.UpdateAll(ses.DevelopedFrame, ses.OriginalPreviewFrame, locals, _vm.SelectedLayerIndex, l2, view);
-            return true;
-        });
-        _overlay.SyncBounds();
+            while (_viewportRefreshRequested && !_closing)
+            {
+                _viewportRefreshRequested = false;
+                await _vm.Engine.RunOnCallerAsync(() =>
+                {
+                    if (_closing || !D3DHost.HasBridge || _vm.OpenSession is not { DevelopedFrame: { } frame } session)
+                        return;
+                    var view = session.BuildViewState(_vm.Zoom, _vm.PanX, _vm.PanY, _vm.CompareMode, _vm.SplitPos,
+                        _vm.ActiveTool == CanvasInteractionTool.Crop, _vm.MaskOverlay);
+                    UseCanvasColor(ref view);
+                    ConfigureCanvasView(session, ref view);
+                    session.WithLayer2AndLocalLayers((layer2, locals) =>
+                    {
+                        var original = _vm.CompareMode == CompareMode.Off ? null : session.OriginalForCompare();
+                        D3DHost.UpdateAll(frame, original, locals, _vm.SelectedLayerIndex, layer2, view);
+                        return true;
+                    });
+                    _overlay.SyncBounds();
+                });
+            }
+        }
+        catch (Exception ex)
+        {
+            if (!_closing) _vm.ReportError(ex.Message);
+        }
+        finally
+        {
+            _refreshingViewport = false;
+        }
     }
 
     private void PushViewOnly()
@@ -230,7 +308,43 @@ public partial class MainWindow : Window
         if (!D3DHost.HasBridge || _vm.OpenSession == null) return;
         var view = _vm.OpenSession.BuildViewState(_vm.Zoom, _vm.PanX, _vm.PanY, _vm.CompareMode, _vm.SplitPos,
             _vm.ActiveTool == CanvasInteractionTool.Crop, _vm.MaskOverlay);
-        D3DHost.UpdateViewState(view);
+        UseCanvasColor(ref view);
+        ConfigureCanvasView(_vm.OpenSession, ref view);
+        try { D3DHost.UpdateViewState(view); }
+        catch (EngineException ex) { _vm.ReportError(ex.Message); }
+        _overlay.RedrawOverlays();
+    }
+
+    private void ConfigureCanvasView(OpenFrameSession session, ref SpkViewState view)
+    {
+        if (_vm.ActiveTool == CanvasInteractionTool.Crop && _vm.Workspace == AppWorkspace.Edit)
+        {
+            view.CropX = view.CropY = 0;
+            view.CropW = view.CropH = 1;
+            view.ShowCropGrid = 0;
+        }
+        _overlay.PictureView = view;
+        _overlay.PictureSize = session.DevelopedSize;
+    }
+
+    private static void UseCanvasColor(ref SpkViewState state)
+    {
+        var color = Appearance.CanvasColor;
+        state.BgR = color.R / 255f;
+        state.BgG = color.G / 255f;
+        state.BgB = color.B / 255f;
+    }
+
+    private bool? ShowModal(Window dialog)
+    {
+        _showingModal = true;
+        _overlay.SetOverlayActive(false);
+        try { return dialog.ShowDialog(); }
+        finally
+        {
+            _showingModal = false;
+            SyncUi();
+        }
     }
 
     private void OnWorkspaceTabClick(object sender, RoutedEventArgs e)
@@ -248,7 +362,7 @@ public partial class MainWindow : Window
     {
         if (!_vm.CanMutateFrame) return;
         var dlg = new Views.HalfFramePairDialog(_vm.Frames) { Owner = this };
-        if (dlg.ShowDialog() != true || dlg.ResultPair == null || dlg.ResultFrameA == null || dlg.ResultFrameB == null) return;
+        if (ShowModal(dlg) != true || dlg.ResultPair == null || dlg.ResultFrameA == null || dlg.ResultFrameB == null) return;
         var edit = FrameEdit.CreateBorn(_vm.Settings.ResolveNewFrameFilm(), _vm.Settings.ResolveNewFramePaper(),
             dlg.ResultFrameA.Size, false) with
         {
@@ -275,7 +389,7 @@ public partial class MainWindow : Window
     {
         if (!_vm.CanMutateFrame) return;
         var dlg = new Views.DoubleExposureDialog(_vm.Frames) { Owner = this };
-        if (dlg.ShowDialog() != true || dlg.ResultDouble == null || dlg.ResultFrameA == null || dlg.ResultFrameB == null) return;
+        if (ShowModal(dlg) != true || dlg.ResultDouble == null || dlg.ResultFrameA == null || dlg.ResultFrameB == null) return;
         var edit = FrameEdit.CreateBorn(_vm.Settings.ResolveNewFrameFilm(), _vm.Settings.ResolveNewFramePaper(),
             dlg.ResultFrameA.Size, false);
         var rec = new LibraryFrameRecord
@@ -308,7 +422,7 @@ public partial class MainWindow : Window
     private async void OnImportFileClick(object sender, RoutedEventArgs e)
     {
         var dlg = new Views.ImportDialog(_vm) { Owner = this };
-        dlg.ShowDialog();
+        ShowModal(dlg);
         _vm.RefreshLibrary();
         if (dlg.ImportedFrames.Count > 0 && _vm.CanMutateFrame)
             await _vm.OpenFrameAsync(dlg.ImportedFrames[0], AppWorkspace.Develop);
@@ -316,19 +430,20 @@ public partial class MainWindow : Window
 
     private void OnExportClick(object sender, RoutedEventArgs e)
     {
+        if (_vm.IsLoadingFrame || !_vm.CanMutateFrame) return;
         if (_vm.OpenSession == null && _vm.SelectedFrames.Count == 0)
         {
-            MessageBox.Show(this, "Open or select a frame before exporting.", "SpektraLab");
+            _vm.ReportError(Localizer.L("Open or select a frame before exporting."));
             return;
         }
         var dlg = new Views.ExportDialog(_vm) { Owner = this };
-        dlg.ShowDialog();
+        ShowModal(dlg);
     }
 
     private void OnSettingsClick(object sender, RoutedEventArgs e)
     {
         var dlg = new Views.SettingsDialog(_vm) { Owner = this };
-        dlg.ShowDialog();
+        ShowModal(dlg);
     }
 
     private async void OnFilmstripFrameClick(object sender, RoutedEventArgs e)
@@ -339,12 +454,13 @@ public partial class MainWindow : Window
 
     private void OnDragOver(object sender, DragEventArgs e)
     {
-        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Effects = _vm.CanMutateFrame && e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
 
     private async void OnDropFiles(object sender, DragEventArgs e)
     {
+        if (!_vm.CanMutateFrame) return;
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] files || files.Length == 0) return;
         var imported = _vm.FolderSync.ImportFiles(files);
         _vm.RefreshLibrary();

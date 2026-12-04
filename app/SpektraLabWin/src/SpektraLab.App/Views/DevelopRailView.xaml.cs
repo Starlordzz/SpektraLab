@@ -28,11 +28,9 @@ public partial class DevelopRailView : UserControl
             ("protect_highlights", "Protect highlights"),
             ("protect_shadows", "Protect shadows")
         };
-        CmbAeMethod.DisplayMemberPath = "Item2";
         CmbFilmSideLen.ItemsSource = new[] { 24.0, 36.0, 45.0, 56.0, 70.0, 120.0 };
         CmbLeakKind.ItemsSource = Enum.GetValues<LeakKind>();
-        CmbEdgeFormat.ItemsSource = FilmEdgeFormatExtensions.All.Select(f => (f, f.Label())).ToList();
-        CmbEdgeFormat.DisplayMemberPath = "Item2";
+        CmbEdgeFormat.ItemsSource = FilmEdgeFormatExtensions.All;
         CmbEdgeView.ItemsSource = Enum.GetValues<FilmEdgeView>();
         CmbEdgeGate.ItemsSource = Enum.GetValues<FilmEdgeGate>();
         CmbEdgeHoles.ItemsSource = Enum.GetValues<FilmEdgeHoles>();
@@ -45,6 +43,8 @@ public partial class DevelopRailView : UserControl
     public void Bind(MainViewModel vm)
     {
         _vm = vm;
+        SceneCurveEditor.GestureStarted += () => _vm?.BeginEditGesture();
+        SceneCurveEditor.GestureEnded += () => _vm?.EndEditGesture();
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(MainViewModel.Edit) or nameof(MainViewModel.SelectedFrame) or nameof(MainViewModel.LatitudeResult) or nameof(MainViewModel.ActiveTool))
@@ -129,8 +129,7 @@ public partial class DevelopRailView : UserControl
 
             // Edge & Date
             ChkFilmEdge.IsChecked = e.FilmEdge.Active;
-            if (CmbEdgeFormat.ItemsSource is List<(FilmEdgeFormat, string)> fmtList)
-                CmbEdgeFormat.SelectedItem = fmtList.FirstOrDefault(x => x.Item1 == e.FilmEdge.Format);
+            CmbEdgeFormat.SelectedItem = e.FilmEdge.Format;
             CmbEdgeView.SelectedItem = e.FilmEdge.Mode;
             CmbEdgeView.IsEnabled = e.FilmEdge.Format.FixedView() == null;
             CmbEdgeGate.SelectedItem = e.FilmEdge.Gate;
@@ -316,8 +315,12 @@ public partial class DevelopRailView : UserControl
     private void OnResetLatitude(object sender, RoutedEventArgs e) =>
         _vm?.CommitEdit(ed => ed.ResetScope(PageResetScope.Placement, _vm.OpenSession?.SourceSize ?? new PixelSize(3000, 2000)));
 
-    private void OnSceneCurveChanged(CurveSet cs) =>
-        _vm?.CommitEdit(ed => ed with { Params = ed.Params with { SceneCurve = cs } });
+    private void OnSceneCurveChanged(CurveSet cs)
+    {
+        if (_syncing || _vm == null) return;
+        _vm.CommitEdit(ed => ed with { Params = ed.Params with { SceneCurve = cs } },
+            recordHistory: !SceneCurveEditor.IsDragging);
+    }
 
     private void OnResetSceneCurve(object sender, RoutedEventArgs e) =>
         _vm?.CommitEdit(ed => ed with { Params = ed.Params with { SceneCurve = new CurveSet() } });
@@ -341,7 +344,7 @@ public partial class DevelopRailView : UserControl
     private void CommitEdge()
     {
         if (_syncing || _vm == null) return;
-        var fmt = CmbEdgeFormat.SelectedItem is ValueTuple<FilmEdgeFormat, string> f ? f.Item1 : FilmEdgeFormat.F135;
+        var fmt = CmbEdgeFormat.SelectedItem is FilmEdgeFormat f ? f : FilmEdgeFormat.F135;
         var view = CmbEdgeView.SelectedItem is FilmEdgeView v ? v : FilmEdgeView.Strip;
         var gate = CmbEdgeGate.SelectedItem is FilmEdgeGate g ? g : FilmEdgeGate.Auto;
         var holes = CmbEdgeHoles.SelectedItem is FilmEdgeHoles h ? h : FilmEdgeHoles.Black;

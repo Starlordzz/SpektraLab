@@ -11,8 +11,24 @@ namespace SpektraLab.App.Viewport;
 /// </summary>
 public sealed class D3D11ViewportHost : HwndHost
 {
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WinRect { public int Left, Top, Right, Bottom; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WinPoint { public int X, Y; }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(nint hwnd, out WinRect rect);
+
+    [DllImport("user32.dll")]
+    private static extern bool ScreenToClient(nint hwnd, ref WinPoint point);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(nint hwnd, nint insertAfter, int x, int y, int cx, int cy, uint flags);
+
     private EngineActor? _engine;
     private NativeViewportBridge? _bridge;
+    private nint _parentHwnd;
     private int _pixelWidth = 1;
     private int _pixelHeight = 1;
 
@@ -20,6 +36,7 @@ public sealed class D3D11ViewportHost : HwndHost
     private SpkViewState _pendingView = SpkViewState.CreateDefault();
 
     public event Action? ViewportBoundsChanged;
+    public event Action<string>? ViewportError;
 
     public bool HasBridge => _bridge != null;
 
@@ -30,11 +47,12 @@ public sealed class D3D11ViewportHost : HwndHost
         if (_engine == null)
             throw new InvalidOperationException("EngineActor must be attached before D3D11ViewportHost handle creation.");
 
+        _parentHwnd = hwndParent.Handle;
         var dpi = VisualTreeHelper.GetDpi(this);
         _pixelWidth = Math.Max(1, (int)Math.Round(Math.Max(ActualWidth, 64) * dpi.DpiScaleX));
         _pixelHeight = Math.Max(1, (int)Math.Round(Math.Max(ActualHeight, 64) * dpi.DpiScaleY));
 
-        _bridge = NativeViewportBridge.Create(hwndParent.Handle, _engine, _pixelWidth, _pixelHeight);
+        _bridge = NativeViewportBridge.Create(_parentHwnd, _engine, _pixelWidth, _pixelHeight);
         if (_pendingLayer2.HasValue) _bridge.SetLayer2(_pendingLayer2.Value);
         _bridge.SetViewState(_pendingView);
         _bridge.Render();
@@ -43,6 +61,7 @@ public sealed class D3D11ViewportHost : HwndHost
 
     protected override void DestroyWindowCore(HandleRef hwnd)
     {
+        _parentHwnd = 0;
         _bridge?.Dispose();
         _bridge = null;
     }
@@ -57,8 +76,23 @@ public sealed class D3D11ViewportHost : HwndHost
         {
             _pixelWidth = w;
             _pixelHeight = h;
-            _bridge?.Resize(w, h);
-            _bridge?.Render();
+            try
+            {
+                _bridge?.Resize(w, h);
+                _bridge?.Render();
+            }
+            catch (EngineException ex)
+            {
+                if (ex.Status == SpkStatus.ErrGpu && TryRecreateBridge())
+                {
+                    try { _bridge?.Render(); }
+                    catch (EngineException retryEx) { ViewportError?.Invoke(retryEx.Message); }
+                }
+                else
+                {
+                    ViewportError?.Invoke(ex.Message);
+                }
+            }
         }
         ViewportBoundsChanged?.Invoke();
     }
@@ -75,19 +109,73 @@ public sealed class D3D11ViewportHost : HwndHost
         _pendingView = viewState;
         if (_bridge == null) return;
 
-        if (developedProPhoto != null)
-            _bridge.SetSource(developedProPhoto, originalOpt, locals, activeOverlayIdx);
-        _bridge.SetLayer2(layer2);
-        _bridge.SetViewState(viewState);
-        _bridge.Render();
+        void Apply(NativeViewportBridge bridge, ReadOnlySpan<SpkLocalLayer> localSpan)
+        {
+            if (developedProPhoto != null)
+                bridge.SetSource(developedProPhoto, originalOpt, localSpan, activeOverlayIdx);
+            bridge.SetLayer2(layer2);
+            bridge.SetViewState(viewState);
+            bridge.Render();
+        }
+
+        try
+        {
+            Apply(_bridge, locals);
+        }
+        catch (EngineException ex) when (ex.Status == SpkStatus.ErrGpu && TryRecreateBridge() && _bridge != null)
+        {
+            Apply(_bridge, locals);
+        }
     }
 
     public void UpdateViewState(SpkViewState viewState)
     {
         _pendingView = viewState;
         if (_bridge == null) return;
-        _bridge.SetViewState(viewState);
-        _bridge.Render();
+        try
+        {
+            _bridge.SetViewState(viewState);
+            _bridge.Render();
+        }
+        catch (EngineException ex) when (ex.Status == SpkStatus.ErrGpu && TryRecreateBridge() && _bridge != null)
+        {
+            _bridge.SetViewState(viewState);
+            _bridge.Render();
+        }
+    }
+
+    private bool TryRecreateBridge()
+    {
+        if (_parentHwnd == 0 || _engine == null) return false;
+        int x = 0, y = 0;
+        bool hasPos = false;
+        if (_bridge != null && GetWindowRect(_bridge.Hwnd, out var rect))
+        {
+            var pt = new WinPoint { X = rect.Left, Y = rect.Top };
+            if (ScreenToClient(_parentHwnd, ref pt))
+            {
+                x = pt.X;
+                y = pt.Y;
+                hasPos = true;
+            }
+        }
+        _bridge?.Dispose();
+        _bridge = null;
+        try
+        {
+            _bridge = NativeViewportBridge.Create(_parentHwnd, _engine, _pixelWidth, _pixelHeight);
+            if (hasPos)
+                _ = SetWindowPos(_bridge.Hwnd, 0, x, y, _pixelWidth, _pixelHeight, 0x0004 | 0x0010);
+            if (_pendingLayer2.HasValue) _bridge.SetLayer2(_pendingLayer2.Value);
+            _bridge.SetViewState(_pendingView);
+            return true;
+        }
+        catch (EngineException)
+        {
+            _bridge?.Dispose();
+            _bridge = null;
+            return false;
+        }
     }
 
     public byte[]? TryReadback(int width, int height)

@@ -488,6 +488,25 @@ internal static unsafe class NativeMethods
         ref SpkSheetOptions opts,
         out nint outError);
 
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern SpkStatus spkwin_export_print_sheet(
+        nint engine, ref SpkSheetItem item, ref SpkSheetOptions opts,
+        ref SpkPrintSheetPlacement placement, out nint outError);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern SpkStatus spkwin_render_source(
+        nint engine, SpkFloatFrameHandle source, ref SpkViewState geometry,
+        uint longEdge, int outputSrgb, out nint frame, out nint outError);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern SpkStatus spkwin_compute_view_histogram(
+        nint engine, SpkRgba16FrameHandle frame, ref SpkLayer2Params layer2,
+        SpkLocalLayer* layers, uint count, ref SpkViewState view, uint* bins, out nint outError);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern SpkStatus spkwin_float_frame_resample(
+        SpkFloatFrameHandle frame, uint width, uint height, float* matrix, out nint outError);
+
     internal static string ConsumeOwnedString(nint ptr)
     {
         if (ptr == 0) return string.Empty;

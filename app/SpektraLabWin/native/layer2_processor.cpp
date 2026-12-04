@@ -675,6 +675,7 @@ SPKWIN_API spkwin_status spkwin_layer2_apply(spkwin_engine* engine, spkwin_rgba1
         auto* out = new spkwin_rgba16_frame();
         out->width = prophoto_frame->width;
         out->height = prophoto_frame->height;
+        out->space = spkwin_frame_space::display_p3;
         out->rgba16.resize(prophoto_frame->p3_rgba16.size());
         spkwin::layer2_eval_p3_row_major(
             prophoto_frame->p3_rgba16.data(),
@@ -695,10 +696,11 @@ SPKWIN_API spkwin_status spkwin_layer2_apply(spkwin_engine* engine, spkwin_rgba1
     }
 }
 
-SPKWIN_API spkwin_status spkwin_compute_histogram(spkwin_engine* engine, spkwin_rgba16_frame* prophoto_frame,
-                                                  const spkwin_layer2_params* layer2,
-                                                  const spkwin_local_layer* local_layers, uint32_t local_count,
-                                                  uint32_t out_bins_1024[1024], char** out_error) noexcept {
+static spkwin_status compute_histogram(spkwin_engine* engine, spkwin_rgba16_frame* prophoto_frame,
+                                        const spkwin_layer2_params* layer2,
+                                        const spkwin_local_layer* local_layers, uint32_t local_count,
+                                        const spkwin_view_state* view,
+                                        uint32_t out_bins_1024[1024], char** out_error) noexcept {
     try {
         if (!engine || !prophoto_frame || !out_bins_1024) return SPKWIN_ERR_USER;
         std::memset(out_bins_1024, 0, sizeof(uint32_t) * 1024);
@@ -715,39 +717,64 @@ SPKWIN_API spkwin_status spkwin_compute_histogram(spkwin_engine* engine, spkwin_
         const LutRuntime lut = make_lut_runtime(params);
         const bool has_local = local_layers && local_count > 0;
         const uint32_t w = prophoto_frame->width, h = prophoto_frame->height;
-        const uint32_t max_dim = std::max(w, h);
-        const uint32_t stride = max_dim > 1200u ? (max_dim / 600u) : 1u;
         const uint16_t* p3 = prophoto_frame->p3_rgba16.data();
+        const int turn = view ? ((view->rotate_steps % 4) + 4) % 4 : 0;
+        const uint32_t oriented_w = turn & 1 ? h : w;
+        const uint32_t oriented_h = turn & 1 ? w : h;
+        const uint32_t sample_w = view ? std::max(1L, std::lround(oriented_w * view->crop_w)) : w;
+        const uint32_t sample_h = view ? std::max(1L, std::lround(oriented_h * view->crop_h)) : h;
+        const uint32_t stride = std::max(1u, (std::max(sample_w, sample_h) + 1199u) / 1200u);
+        const double radians = view ? -view->straighten_deg * (3.141592653589793 / 180.0) : 0.0;
+        const double cs = std::cos(radians), sn = std::sin(radians);
+        std::vector<float> samples;
+        samples.reserve(size_t((sample_w + stride - 1) / stride) * ((sample_h + stride - 1) / stride) * 3u);
 
-        for (uint32_t y = 0; y < h; y += stride) {
-            const float v_coord = (float(y) + 0.5f) / float(h);
-            for (uint32_t x = 0; x < w; x += stride) {
-                const size_t i = (size_t(y) * w + x) * 4u;
-                Vec3 c{
-                    float(p3[i + 0]) / 65535.0f,
-                    float(p3[i + 1]) / 65535.0f,
-                    float(p3[i + 2]) / 65535.0f
-                };
+        for (uint32_t y = 0; y < sample_h; y += stride) {
+            for (uint32_t x = 0; x < sample_w; x += stride) {
+                float sx = (float(x) + 0.5f) / float(sample_w);
+                float sy = (float(y) + 0.5f) / float(sample_h);
+                if (view) {
+                    sx = view->crop_x + sx * view->crop_w;
+                    sy = view->crop_y + sy * view->crop_h;
+                    const double px = (sx - 0.5) * oriented_w, py = (sy - 0.5) * oriented_h;
+                    sx = float((cs * px - sn * py) / oriented_w + 0.5);
+                    sy = float((sn * px + cs * py) / oriented_h + 0.5);
+                    if (view->flip_h) sx = 1.0f - sx;
+                    if (view->flip_v) sy = 1.0f - sy;
+                    const float before_x = sx;
+                    if (turn == 1) { sx = sy; sy = 1.0f - before_x; }
+                    else if (turn == 2) { sx = 1.0f - sx; sy = 1.0f - sy; }
+                    else if (turn == 3) { sx = 1.0f - sy; sy = before_x; }
+                    if (sx < 0.0f || sx > 1.0f || sy < 0.0f || sy > 1.0f) continue;
+                }
+                const uint32_t ix = std::min(w - 1u, uint32_t(sx * w));
+                const uint32_t iy = std::min(h - 1u, uint32_t(sy * h));
+                const size_t i = (size_t(iy) * w + ix) * 4u;
+                Vec3 c{float(p3[i]) / 65535.0f, float(p3[i + 1]) / 65535.0f, float(p3[i + 2]) / 65535.0f};
                 if (u.enabled) {
-                    const float u_coord = (float(x) + 0.5f) / float(w);
-                    if (has_local) {
-                        const L2ResolvedUniforms lu = l2LocalBlock(u, local_layers, local_count, u_coord, v_coord);
-                        c = l2Apply(c, u_coord, v_coord, lu, params.curves);
-                    } else {
-                        c = l2Apply(c, u_coord, v_coord, u, params.curves);
-                    }
-                    c = l2LutApply(c, lut);
+                    const auto local = has_local ? l2LocalBlock(u, local_layers, local_count, sx, sy) : u;
+                    c = l2LutApply(l2Apply(c, sx, sy, local, params.curves), lut);
                 }
                 c = clamp01(c);
-                const uint32_t r = std::min(255u, uint32_t(c.x * 255.0f + 0.5f));
-                const uint32_t g = std::min(255u, uint32_t(c.y * 255.0f + 0.5f));
-                const uint32_t b = std::min(255u, uint32_t(c.z * 255.0f + 0.5f));
-                const uint32_t lum = std::min(255u, uint32_t(clamp01(l2Luma(c)) * 255.0f + 0.5f));
-                out_bins_1024[r] += 1u;
-                out_bins_1024[256u + g] += 1u;
-                out_bins_1024[512u + b] += 1u;
-                out_bins_1024[768u + lum] += 1u;
+                samples.insert(samples.end(), {c.x, c.y, c.z});
             }
+        }
+        if (view) {
+            auto transform = spkwin::get_transform(engine, "Display P3", "sRGB", err);
+            if (!transform) {
+                spkwin::set_err(out_error, err);
+                return SPKWIN_ERR_ENGINE;
+            }
+            spkwin::apply_cached_transform_float(*transform, samples);
+        }
+
+        auto bin = [](float value) { return uint32_t(clamp01(value) * 255.0f + 0.5f); };
+        for (size_t i = 0; i < samples.size(); i += 3) {
+            const Vec3 c{samples[i], samples[i + 1], samples[i + 2]};
+            ++out_bins_1024[bin(c.x)];
+            ++out_bins_1024[256u + bin(c.y)];
+            ++out_bins_1024[512u + bin(c.z)];
+            ++out_bins_1024[768u + bin(l2Luma(c))];
         }
         return SPKWIN_OK;
     } catch (const std::exception& e) {
@@ -756,6 +783,20 @@ SPKWIN_API spkwin_status spkwin_compute_histogram(spkwin_engine* engine, spkwin_
     } catch (...) {
         return SPKWIN_ERR_INTERNAL;
     }
+}
+
+SPKWIN_API spkwin_status spkwin_compute_histogram(
+    spkwin_engine* engine, spkwin_rgba16_frame* frame, const spkwin_layer2_params* layer2,
+    const spkwin_local_layer* layers, uint32_t count, uint32_t bins[1024], char** out_error) noexcept {
+    return compute_histogram(engine, frame, layer2, layers, count, nullptr, bins, out_error);
+}
+
+SPKWIN_API spkwin_status spkwin_compute_view_histogram(
+    spkwin_engine* engine, spkwin_rgba16_frame* frame, const spkwin_layer2_params* layer2,
+    const spkwin_local_layer* layers, uint32_t count, const spkwin_view_state* view,
+    uint32_t bins[1024], char** out_error) noexcept {
+    if (!view) return SPKWIN_ERR_USER;
+    return compute_histogram(engine, frame, layer2, layers, count, view, bins, out_error);
 }
 
 SPKWIN_API spkwin_status spkwin_sample_pixel(spkwin_engine* engine, spkwin_rgba16_frame* prophoto_frame,

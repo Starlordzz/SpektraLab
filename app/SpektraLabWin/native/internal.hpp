@@ -21,10 +21,13 @@ struct spkwin_float_frame {
     std::vector<float> data;
 };
 
+enum class spkwin_frame_space { prophoto, display_p3, srgb };
+
 struct spkwin_rgba16_frame {
+    spkwin_frame_space space = spkwin_frame_space::prophoto;
     uint32_t width = 0;
     uint32_t height = 0;
-    std::vector<uint16_t> rgba16;      // tightly packed ProPhoto (from engine) or Display P3 (from Layer 2)
+    std::vector<uint16_t> rgba16;      // tightly packed in the declared colour space
     // Lazily cached Display P3 16-bit conversion (`ProPhoto RGB -> Display P3`) when source is ProPhoto.
     std::mutex cache_mu;
     std::vector<uint16_t> p3_rgba16;

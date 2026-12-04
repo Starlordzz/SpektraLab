@@ -79,7 +79,7 @@ public partial class DarkroomSlider : UserControl
         _dragStartX = e.GetPosition(TrackHost).X;
         _dragStartVal = Value;
         TrackHost.CaptureMouse();
-        UpdateFromPointer(e.GetPosition(TrackHost).X, shiftFine: false, commitDelta: true);
+        UpdateFromPointer(e.GetPosition(TrackHost).X, shiftFine: false, commitDelta: false);
         e.Handled = true;
     }
 
@@ -90,7 +90,7 @@ public partial class DarkroomSlider : UserControl
         bool fine = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
         if (fine)
         {
-            double w = Math.Max(1.0, TrackHost.ActualWidth - 10.0);
+            double w = Math.Max(1.0, TrackHost.ActualWidth - 8.0);
             double deltaRatio = (x - _dragStartX) / w * 0.15;
             double v = Math.Clamp(_dragStartVal + deltaRatio * (Maximum - Minimum), Minimum, Maximum);
             SetCurrentValue(ValueProperty, v);
@@ -110,10 +110,17 @@ public partial class DarkroomSlider : UserControl
         e.Handled = true;
     }
 
+    private void OnTrackLostMouseCapture(object sender, MouseEventArgs e)
+    {
+        if (!_dragging) return;
+        _dragging = false;
+        ValueCommitted?.Invoke(Value);
+    }
+
     private void UpdateFromPointer(double x, bool shiftFine, bool commitDelta)
     {
-        double w = Math.Max(1.0, TrackHost.ActualWidth - 10.0);
-        double ratio = Math.Clamp((x - 5.0) / w, 0.0, 1.0);
+        double w = Math.Max(1.0, TrackHost.ActualWidth - 8.0);
+        double ratio = Math.Clamp((x - 4.0) / w, 0.0, 1.0);
         double v = Minimum + ratio * (Maximum - Minimum);
         SetCurrentValue(ValueProperty, v);
         if (commitDelta) ValueCommitted?.Invoke(Value);
@@ -178,16 +185,16 @@ public partial class DarkroomSlider : UserControl
         }
         UpdateReadoutText();
 
-        double w = Math.Max(10.0, TrackHost.ActualWidth - 10.0);
+        double w = Math.Max(10.0, TrackHost.ActualWidth - 8.0);
         double span = Math.Max(1e-9, Maximum - Minimum);
         double valNorm = Math.Clamp((Value - Minimum) / span, 0.0, 1.0);
         double defNorm = Math.Clamp((DefaultValue - Minimum) / span, 0.0, 1.0);
 
-        double valX = 5.0 + valNorm * w;
-        double defX = 5.0 + defNorm * w;
+        double valX = 4.0 + valNorm * w;
+        double defX = 4.0 + defNorm * w;
 
         Canvas.SetLeft(DefaultTick, defX - 0.5);
-        Canvas.SetLeft(Thumb, valX - 5.0);
+        Canvas.SetLeft(Thumb, valX - 4.0);
 
         double left = Math.Min(defX, valX);
         double right = Math.Max(defX, valX);

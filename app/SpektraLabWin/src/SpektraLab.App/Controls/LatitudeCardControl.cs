@@ -4,7 +4,7 @@ using SpektraLab.Core.Session;
 
 namespace SpektraLab.App.Controls;
 
-public sealed class LatitudeCardControl : FrameworkElement
+public sealed class LatitudeCardControl : PlotControl
 {
     public static readonly DependencyProperty ResultProperty = DependencyProperty.Register(
         nameof(Result), typeof(SceneLatitudeResult), typeof(LatitudeCardControl),
@@ -12,17 +12,11 @@ public sealed class LatitudeCardControl : FrameworkElement
 
     public SceneLatitudeResult? Result { get => (SceneLatitudeResult?)GetValue(ResultProperty); set => SetValue(ResultProperty, value); }
 
-    private static readonly Brush BgBrush = new SolidColorBrush(Color.FromRgb(18, 18, 21));
-    private static readonly Brush WindowBrush = new SolidColorBrush(Color.FromArgb(35, 224, 138, 60));
-    private static readonly Pen BoundaryPen = new(new SolidColorBrush(Color.FromRgb(224, 138, 60)), 1.2);
-    private static readonly Brush HistBrush = new SolidColorBrush(Color.FromArgb(120, 175, 173, 168));
-    private static readonly Brush PlacedBrush = new SolidColorBrush(Color.FromArgb(110, 224, 138, 60));
-
     protected override void OnRender(DrawingContext dc)
     {
         double w = ActualWidth, h = ActualHeight;
         if (w <= 4 || h <= 4) return;
-        dc.DrawRoundedRectangle(BgBrush, null, new Rect(0, 0, w, h), 4, 4);
+        dc.DrawRoundedRectangle(ThemeBrush("BrushLatitudeOutside"), null, new Rect(0, 0, w, h), 4, 4);
 
         var r = Result;
         if (r == null || r.SceneFractions.Length == 0) return;
@@ -31,14 +25,15 @@ public sealed class LatitudeCardControl : FrameworkElement
         double X(double ev) => Math.Clamp((ev - lo) / (hi - lo), 0, 1) * w;
 
         double wx0 = X(r.MediumShadowEv), wx1 = X(r.MediumHighlightEv);
-        dc.DrawRectangle(WindowBrush, null, new Rect(wx0, 2, Math.Max(1, wx1 - wx0), h - 4));
-        dc.DrawLine(BoundaryPen, new Point(wx0, 0), new Point(wx0, h));
-        dc.DrawLine(BoundaryPen, new Point(wx1, 0), new Point(wx1, h));
+        dc.DrawRectangle(ThemeBrush("BrushLatitudeInside"), null, new Rect(wx0, 2, Math.Max(1, wx1 - wx0), h - 4));
+        var boundary = new Pen(ThemeBrush("BrushLatitudeEdge"), 1.2);
+        dc.DrawLine(boundary, new Point(wx0, 0), new Point(wx0, h));
+        dc.DrawLine(boundary, new Point(wx1, 0), new Point(wx1, h));
 
         double maxF = Math.Max(1e-5, r.SceneFractions.Max());
-        DrawHist(dc, r.SceneFractions, HistBrush, w, h, maxF);
+        DrawHist(dc, r.SceneFractions, TranslucentBrush("BrushTextPrimary", 0.4), w, h, maxF);
         if (r.PlacedFractions is { Length: > 0 })
-            DrawHist(dc, r.PlacedFractions, PlacedBrush, w, h, maxF);
+            DrawHist(dc, r.PlacedFractions, TranslucentBrush("BrushAccent", 0.5), w, h, maxF);
     }
 
     private static void DrawHist(DrawingContext dc, double[] frac, Brush fill, double w, double h, double maxF)

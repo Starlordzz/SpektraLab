@@ -78,10 +78,10 @@ void apply_geometry_and_resize_p3(
     float crop_x, float crop_y, float crop_w, float crop_h,
     float straighten_deg, int32_t rotate_steps, int32_t flip_h, int32_t flip_v,
     uint32_t max_long_edge) {
-    const float cx = std::clamp(crop_x, 0.0f, 1.0f);
-    const float cy = std::clamp(crop_y, 0.0f, 1.0f);
-    const float cw = (crop_w > 0.001f) ? std::clamp(crop_w, 0.001f, 1.0f - cx) : 1.0f;
-    const float ch = (crop_h > 0.001f) ? std::clamp(crop_h, 0.001f, 1.0f - cy) : 1.0f;
+    const float cx = std::clamp(crop_x, 0.0f, 0.999f);
+    const float cy = std::clamp(crop_y, 0.0f, 0.999f);
+    const float cw = std::min(std::max(crop_w, 0.001f), 1.0f - cx);
+    const float ch = std::min(std::max(crop_h, 0.001f), 1.0f - cy);
     const int rot = ((rotate_steps % 4) + 4) % 4;
     const bool identity_geom = (cx == 0.0f && cy == 0.0f && cw == 1.0f && ch == 1.0f &&
                                 std::fabs(straighten_deg) < 1e-4f && rot == 0 && flip_h == 0 && flip_v == 0);
@@ -176,19 +176,61 @@ void put_be32(std::vector<uint8_t>& out, uint32_t v) {
 }
 
 uint32_t png_crc32(const uint8_t* d, size_t n) {
-    static uint32_t table[256];
-    static bool init = false;
-    if (!init) {
-        for (uint32_t i = 0; i < 256; ++i) {
+    static const auto table = [] {
+        std::array<uint32_t, 256> values{};
+        for (uint32_t i = 0; i < values.size(); ++i) {
             uint32_t c = i;
             for (int k = 0; k < 8; ++k) c = (c & 1u) ? (0xEDB88320u ^ (c >> 1)) : (c >> 1);
-            table[i] = c;
+            values[i] = c;
         }
-        init = true;
-    }
+        return values;
+    }();
     uint32_t crc = 0xFFFFFFFFu;
     for (size_t i = 0; i < n; ++i) crc = table[(crc ^ d[i]) & 0xFFu] ^ (crc >> 8);
     return ~crc;
+}
+
+void set_png_resolution(std::vector<uint8_t>& png, uint32_t dpi) {
+    if (dpi == 0 || png.size() < 33) return;
+    const auto pixels_per_metre = uint32_t(std::lround(std::min(dpi, 65535u) / 0.0254));
+    std::vector<uint8_t> body{'p', 'H', 'Y', 's'};
+    put_be32(body, pixels_per_metre);
+    put_be32(body, pixels_per_metre);
+    body.push_back(1); // metres
+    std::vector<uint8_t> chunk;
+    put_be32(chunk, 9);
+    chunk.insert(chunk.end(), body.begin(), body.end());
+    put_be32(chunk, png_crc32(body.data(), body.size()));
+
+    for (size_t pos = 33; pos + 12 <= png.size();) {
+        const auto* start = png.data() + pos;
+        const size_t length = (uint32_t(start[0]) << 24) | (uint32_t(start[1]) << 16) |
+                              (uint32_t(start[2]) << 8) | start[3];
+        if (length > png.size() - pos - 12 || std::memcmp(start + 4, "IDAT", 4) == 0) break;
+        if (std::memcmp(start + 4, "pHYs", 4) == 0) {
+            png.erase(png.begin() + pos, png.begin() + pos + length + 12);
+            break;
+        }
+        pos += length + 12;
+    }
+    png.insert(png.begin() + 33, chunk.begin(), chunk.end());
+}
+
+void set_jpeg_resolution(std::vector<uint8_t>& jpg, uint32_t dpi) {
+    if (dpi == 0) return;
+    const uint16_t density = uint16_t(std::min(dpi, 65535u));
+    for (size_t pos = 2; pos + 4 <= jpg.size() && jpg[pos] == 0xff;) {
+        if (jpg[pos + 1] == 0xda) break;
+        const size_t length = (uint16_t(jpg[pos + 2]) << 8) | jpg[pos + 3];
+        if (length < 2 || length > jpg.size() - pos - 2) break;
+        if (jpg[pos + 1] == 0xe0 && length >= 16 && std::memcmp(jpg.data() + pos + 4, "JFIF", 5) == 0) {
+            jpg[pos + 11] = 1; // dots per inch
+            jpg[pos + 12] = jpg[pos + 14] = uint8_t(density >> 8);
+            jpg[pos + 13] = jpg[pos + 15] = uint8_t(density);
+            return;
+        }
+        pos += length + 2;
+    }
 }
 
 bool encode_png16_with_icc(const uint16_t* rgb16, uint32_t w, uint32_t h,
@@ -470,7 +512,7 @@ bool write_encoded_space_file(
     bool overwrite,
     const spkhost::Exif* exif_ptr,
     const std::filesystem::path& dst_path,
-    std::string& error) {
+    std::string& error, const uint8_t* picture_mask = nullptr) {
     std::string fmt;
     for (char c : format_str) fmt.push_back(char(std::tolower(static_cast<unsigned char>(c))));
     const std::string target_space = spkhost::engine_space_name(space_wire);
@@ -484,6 +526,11 @@ bool write_encoded_space_file(
         auto xf = spkwin::get_transform(engine, "Display P3", target_space, error);
         if (!xf) return false;
         spkwin::apply_cached_transform_float(*xf, dst_encoded);
+        if (picture_mask) {
+            for (size_t i = 0; i < dst_encoded.size() / 3; ++i)
+                if (!picture_mask[i])
+                    std::copy_n(p3_rgb_float3.data() + i * 3, 3, dst_encoded.data() + i * 3);
+        }
     }
 
     std::vector<uint8_t> icc;
@@ -499,6 +546,7 @@ bool write_encoded_space_file(
         std::vector<uint16_t> rgb16(dst_encoded.size());
         for (size_t i = 0; i < dst_encoded.size(); ++i) rgb16[i] = clamp16(dst_encoded[i]);
         if (!encode_png16_with_icc(rgb16.data(), w, h, icc, exif_ptr, file_bytes, error)) return false;
+        set_png_resolution(file_bytes, dpi);
     } else {
         std::vector<uint8_t> rgb8(dst_encoded.size());
         for (size_t i = 0; i < dst_encoded.size(); ++i) {
@@ -506,10 +554,12 @@ bool write_encoded_space_file(
         }
         if (fmt == "png8" || fmt == "png") {
             if (!spkhost::encode_png8(rgb8.data(), w, h, icc, file_bytes, error, exif_ptr)) return false;
+            set_png_resolution(file_bytes, dpi);
         } else if (fmt == "heif" || fmt == "heic") {
             if (!encode_heif_wic(rgb8.data(), w, h, jpeg_quality, file_bytes, error)) return false;
         } else {
             if (!spkhost::encode_jpeg(rgb8.data(), w, h, jpeg_quality <= 0 ? 94 : jpeg_quality, icc, file_bytes, error, exif_ptr)) return false;
+            set_jpeg_resolution(file_bytes, dpi);
         }
     }
     return spkhost::write_file_atomic(dst_path, file_bytes, overwrite, error);
@@ -651,17 +701,31 @@ SPKWIN_API spkwin_status spkwin_export_cube_lut(spkwin_engine* engine, const cha
     }
 }
 
-SPKWIN_API spkwin_status spkwin_export_sheet(spkwin_engine* engine,
-                                             const spkwin_sheet_item* items, uint32_t item_count,
-                                             const spkwin_sheet_options* opts,
-                                             char** out_error) noexcept {
+static spkwin_status export_sheet(spkwin_engine* engine,
+                                  const spkwin_sheet_item* items, uint32_t item_count,
+                                  const spkwin_sheet_options* opts,
+                                  const spkwin_print_sheet_placement* placement,
+                                  char** out_error) noexcept {
     try {
-        if (!engine || !opts || !opts->output_path_utf8 || opts->page_w < 64 || opts->page_h < 64 ||
-            opts->cols == 0 || opts->rows == 0) {
+        if (!engine || !items || item_count == 0 || !opts || !opts->output_path_utf8 ||
+            opts->page_w == 0 || opts->page_h == 0 || uint64_t(opts->page_w) * opts->page_h > 120000000 ||
+            opts->cols == 0 || opts->rows == 0 ||
+            uint64_t(opts->cols) * opts->rows > 120000000 ||
+            uint64_t(opts->margin_px) * 2 >= std::min(opts->page_w, opts->page_h) ||
+            (placement && (item_count != 1 || opts->cols != 1 || opts->rows != 1))) {
             spkwin::set_err(out_error, "invalid sheet options");
             return SPKWIN_ERR_USER;
         }
         const uint32_t pw = opts->page_w, ph = opts->page_h;
+        if (placement && (placement->area_x0 < 0 || placement->area_y0 < 0 ||
+            placement->area_x1 <= placement->area_x0 || placement->area_y1 <= placement->area_y0 ||
+            placement->area_x1 > int32_t(pw) || placement->area_y1 > int32_t(ph) ||
+            std::min(placement->area_x1, placement->placed_x1) <= std::max(placement->area_x0, placement->placed_x0) ||
+            std::min(placement->area_y1, placement->placed_y1) <= std::max(placement->area_y0, placement->placed_y0) ||
+            !std::isfinite(placement->straighten_deg))) {
+            spkwin::set_err(out_error, "invalid print sheet placement");
+            return SPKWIN_ERR_USER;
+        }
         std::vector<uint8_t> page_rgb8(size_t(pw) * ph * 3u);
         for (size_t i = 0; i < size_t(pw) * ph; ++i) {
             page_rgb8[i * 3u + 0] = opts->bg_rgb[0];
@@ -688,12 +752,9 @@ SPKWIN_API spkwin_status spkwin_export_sheet(spkwin_engine* engine,
 
         const uint32_t count = std::min(item_count, opts->cols * opts->rows);
         std::vector<float> page_f(size_t(pw) * ph * 3u);
-        // Convert background from sRGB bytes to float (assumed encoded Display P3/sRGB close enough for matte)
+        // Paper, crop marks and captions are already specified as output colors.
+        std::vector<uint8_t> picture_mask(size_t(pw) * ph, 0);
         for (size_t i = 0; i < page_f.size(); ++i) page_f[i] = float(page_rgb8[i]) / 255.0f;
-
-        if (header_h > 0) {
-            // Keep header pixels
-        }
 
         struct Caption { int x, y, w, h; std::string text; };
         std::vector<Caption> captions;
@@ -710,8 +771,12 @@ SPKWIN_API spkwin_status spkwin_export_sheet(spkwin_engine* engine,
             std::vector<uint16_t> p3(it.frame->p3_rgba16.size());
             spkwin::layer2_eval_p3_row_major(it.frame->p3_rgba16.data(), fw, fh, it.layer2,
                                              it.local_layers, it.local_layer_count, p3.data());
+            if (it.layer2.sharpen_amount > 0.0f) {
+                spkwin::apply_sharpen_unsharp_p3(p3, fw, fh, it.layer2.sharpen_amount, it.layer2.sharpen_radius);
+            }
             apply_geometry_and_resize_p3(p3, fw, fh, it.crop_x, it.crop_y, it.crop_w, it.crop_h,
-                                         0.0f, it.rotate_steps, it.flip_h, it.flip_v, 0u);
+                                         placement ? placement->straighten_deg : 0.0f,
+                                         it.rotate_steps, it.flip_h, it.flip_v, 0u);
 
             const uint32_t col = idx % opts->cols;
             const uint32_t row = idx / opts->cols;
@@ -721,41 +786,47 @@ SPKWIN_API spkwin_status spkwin_export_sheet(spkwin_engine* engine,
             const uint32_t img_box_h = cell_h > cap_h ? cell_h - cap_h : cell_h;
 
             const double scale = std::min(double(cell_w) / fw, double(img_box_h) / fh);
-            const uint32_t dw = std::max<uint32_t>(1u, uint32_t(std::lround(fw * scale)));
-            const uint32_t dh = std::max<uint32_t>(1u, uint32_t(std::lround(fh * scale)));
-            const uint32_t ox = x0 + (cell_w - dw) / 2u;
-            const uint32_t oy = y0 + (img_box_h - dh) / 2u;
+            const int64_t dw = placement ? int64_t(placement->placed_x1) - placement->placed_x0
+                : std::max<int64_t>(1, std::lround(fw * scale));
+            const int64_t dh = placement ? int64_t(placement->placed_y1) - placement->placed_y0
+                : std::max<int64_t>(1, std::lround(fh * scale));
+            const int64_t ox = placement ? placement->placed_x0 : int64_t(x0) + (cell_w - dw) / 2;
+            const int64_t oy = placement ? placement->placed_y0 : int64_t(y0) + (img_box_h - dh) / 2;
 
-            for (uint32_t dy = 0; dy < dh; ++dy) {
-                const uint32_t py = oy + dy;
-                if (py >= ph) continue;
-                const double sv = (double(dy) + 0.5) / double(dh);
-                for (uint32_t dx = 0; dx < dw; ++dx) {
-                    const uint32_t px = ox + dx;
-                    if (px >= pw) continue;
+            const int64_t left = std::max<int64_t>(ox, placement ? placement->area_x0 : 0);
+            const int64_t top = std::max<int64_t>(oy, placement ? placement->area_y0 : 0);
+            const int64_t right = std::min<int64_t>(ox + dw, placement ? placement->area_x1 : pw);
+            const int64_t bottom = std::min<int64_t>(oy + dh, placement ? placement->area_y1 : ph);
+            for (int64_t py = top; py < bottom; ++py) {
+                const double sv = (double(py - oy) + 0.5) / double(dh);
+                for (int64_t px = left; px < right; ++px) {
                     uint16_t s16[4];
-                    sample_rgba16_bilinear(p3.data(), fw, fh, (double(dx) + 0.5) / double(dw), sv, s16);
-                    float* dst = page_f.data() + (size_t(py) * pw + px) * 3u;
+                    sample_rgba16_bilinear(p3.data(), fw, fh, (double(px - ox) + 0.5) / double(dw), sv, s16);
+                    const size_t pixel = size_t(py) * pw + size_t(px);
+                    float* dst = page_f.data() + pixel * 3u;
+                    picture_mask[pixel] = 1;
                     dst[0] = float(s16[0]) / 65535.0f;
                     dst[1] = float(s16[1]) / 65535.0f;
                     dst[2] = float(s16[2]) / 65535.0f;
                 }
             }
             if (opts->crop_marks) {
-                auto mark_px = [&](uint32_t mx, uint32_t my) {
-                    if (mx < pw && my < ph) {
+                auto mark_px = [&](int64_t mx, int64_t my) {
+                    if (mx >= 0 && mx < pw && my >= 0 && my < ph) {
                         float* dst = page_f.data() + (size_t(my) * pw + mx) * 3u;
                         dst[0] = float(opts->text_rgb[0]) / 255.0f;
                         dst[1] = float(opts->text_rgb[1]) / 255.0f;
                         dst[2] = float(opts->text_rgb[2]) / 255.0f;
                     }
                 };
-                const uint32_t len = std::max<uint32_t>(6u, cell_w / 40u);
-                for (uint32_t t = 2; t < len; ++t) {
-                    if (ox > t) { mark_px(ox - t, oy); mark_px(ox - t, oy + dh - 1); }
-                    mark_px(ox + dw - 1 + t, oy); mark_px(ox + dw - 1 + t, oy + dh - 1);
-                    if (oy > t) { mark_px(ox, oy - t); mark_px(ox + dw - 1, oy - t); }
-                    mark_px(ox, oy + dh - 1 + t); mark_px(ox + dw - 1, oy + dh - 1 + t);
+                const int64_t len = placement
+                    ? std::max<int64_t>(3, std::lround(3.0 * opts->dpi / 25.4))
+                    : std::max<int64_t>(6, cell_w / 40u);
+                for (int64_t t = 2; t < len; ++t) {
+                    mark_px(left - t, top); mark_px(left - t, bottom - 1);
+                    mark_px(right - 1 + t, top); mark_px(right - 1 + t, bottom - 1);
+                    mark_px(left, top - t); mark_px(right - 1, top - t);
+                    mark_px(left, bottom - 1 + t); mark_px(right - 1, bottom - 1 + t);
                 }
             }
             if (cap_h > 0) {
@@ -785,7 +856,7 @@ SPKWIN_API spkwin_status spkwin_export_sheet(spkwin_engine* engine,
         if (!write_encoded_space_file(
                 engine, page_f, pw, ph, fmt, space_wire,
                 opts->jpeg_quality, opts->dpi, opts->overwrite != 0,
-                nullptr, spkhost::utf8_path(opts->output_path_utf8), err)) {
+                nullptr, spkhost::utf8_path(opts->output_path_utf8), err, picture_mask.data())) {
             spkwin::set_err(out_error, err);
             return SPKWIN_ERR_FILE;
         }
@@ -796,6 +867,75 @@ SPKWIN_API spkwin_status spkwin_export_sheet(spkwin_engine* engine,
     } catch (...) {
         return SPKWIN_ERR_INTERNAL;
     }
+}
+
+SPKWIN_API spkwin_status spkwin_export_sheet(spkwin_engine* engine,
+                                             const spkwin_sheet_item* items, uint32_t item_count,
+                                             const spkwin_sheet_options* opts,
+                                             char** out_error) noexcept {
+    return export_sheet(engine, items, item_count, opts, nullptr, out_error);
+}
+
+SPKWIN_API spkwin_status spkwin_render_source(
+    spkwin_engine* engine, const spkwin_float_frame* source, const spkwin_view_state* geometry,
+    uint32_t long_edge, int32_t output_srgb, spkwin_rgba16_frame** out_frame, char** out_error) noexcept {
+    try {
+        if (!engine || !source || !out_frame || source->channels < 3 || !source->width || !source->height)
+            return SPKWIN_ERR_USER;
+        *out_frame = nullptr;
+        std::string error;
+        auto encoding = spkwin::get_transform(engine, "ProPhoto RGB", "ProPhoto RGB", error);
+        if (!encoding) {
+            spkwin::set_err(out_error, error);
+            return SPKWIN_ERR_ENGINE;
+        }
+
+        auto frame = std::make_unique<spkwin_rgba16_frame>();
+        frame->width = source->width;
+        frame->height = source->height;
+        if (source->channels == 3) {
+            encoding->xform.encode_rgba16(source->data, frame->rgba16);
+        } else {
+            std::vector<float> rgb(size_t(frame->width) * frame->height * 3);
+            for (size_t i = 0; i < rgb.size() / 3; ++i)
+                std::copy_n(source->data.data() + i * source->channels, 3, rgb.data() + i * 3);
+            encoding->xform.encode_rgba16(rgb, frame->rgba16);
+        }
+
+        spkwin_view_state defaults{};
+        if (!geometry) {
+            spkwin_view_default_state(&defaults);
+            geometry = &defaults;
+        }
+        apply_geometry_and_resize_p3(frame->rgba16, frame->width, frame->height,
+            geometry->crop_x, geometry->crop_y, geometry->crop_w, geometry->crop_h,
+            geometry->straighten_deg, geometry->rotate_steps, geometry->flip_h, geometry->flip_v, long_edge);
+        if (output_srgb) {
+            auto transform = spkwin::get_transform(engine, "ProPhoto RGB", "sRGB", error);
+            if (!transform) {
+                spkwin::set_err(out_error, error);
+                return SPKWIN_ERR_ENGINE;
+            }
+            std::vector<float> linear;
+            transform->xform.to_linear(frame->rgba16.data(), frame->width, frame->height, frame->width, linear);
+            transform->xform.encode_rgba16(linear, frame->rgba16);
+            frame->space = spkwin_frame_space::srgb;
+        }
+        *out_frame = frame.release();
+        return SPKWIN_OK;
+    } catch (const std::exception& e) {
+        spkwin::set_err(out_error, e.what());
+        return SPKWIN_ERR_INTERNAL;
+    } catch (...) {
+        return SPKWIN_ERR_INTERNAL;
+    }
+}
+
+SPKWIN_API spkwin_status spkwin_export_print_sheet(
+    spkwin_engine* engine, const spkwin_sheet_item* item, const spkwin_sheet_options* opts,
+    const spkwin_print_sheet_placement* placement, char** out_error) noexcept {
+    if (!placement) return SPKWIN_ERR_USER;
+    return export_sheet(engine, item, 1, opts, placement, out_error);
 }
 
 }  // extern "C"

@@ -1,3 +1,4 @@
+using SpektraLab.Core.Model;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -79,6 +80,22 @@ public sealed class EngineActor : IAsyncDisposable, IDisposable
     public async Task RunAsync(Action work, CancellationToken ct = default)
     {
         await RunAsync(() => { work(); return true; }, ct).ConfigureAwait(false);
+    }
+
+    // The WPF viewport copies frame data into D3D textures on its owning thread.
+    public async Task RunOnCallerAsync(Action work)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        await _gate.WaitAsync();
+        try
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            work();
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
     public string CapabilitiesJson()
@@ -451,6 +468,67 @@ public sealed class EngineActor : IAsyncDisposable, IDisposable
             if (st != SpkStatus.Ok)
                 throw new EngineException(st, string.IsNullOrEmpty(err) ? $"export_sheet failed ({st})" : err);
         }
+    }
+
+    internal unsafe uint[] ComputeViewHistogram(SpkRgba16FrameHandle frame, SpkLayer2Params layer2,
+        ReadOnlySpan<SpkLocalLayer> locals, SpkViewState view)
+    {
+        var bins = new uint[1024];
+        fixed (SpkLocalLayer* layers = locals)
+        fixed (uint* counts = bins)
+        {
+            var status = NativeMethods.spkwin_compute_view_histogram(
+                _engine.DangerousGetHandle(), frame, ref layer2, layers, (uint)locals.Length,
+                ref view, counts, out nint errorPointer);
+            string error = NativeMethods.ConsumeOwnedString(errorPointer);
+            if (status != SpkStatus.Ok)
+                throw new EngineException(status, string.IsNullOrEmpty(error) ? $"Histogram failed ({status})" : error);
+        }
+        return bins;
+    }
+
+    internal static unsafe SpkFloatFrameHandle CopySource(SpkFloatFrameHandle source)
+    {
+        var (width, height, channels) = GetFloatFrameInfo(source);
+        int count = checked((int)width * (int)height * (int)channels);
+        var data = new ReadOnlySpan<float>(NativeMethods.spkwin_float_frame_data(source.DangerousGetHandle()), count);
+        var copy = CreateFloatFrame(width, height, channels, data);
+        GC.KeepAlive(source);
+        return copy;
+    }
+
+    internal static unsafe void ResampleSource(SpkFloatFrameHandle frame, PixelSize size, MaskMatrix mapping)
+    {
+        fixed (float* matrix = mapping.ToFloat9())
+        {
+            var status = NativeMethods.spkwin_float_frame_resample(frame, (uint)size.Width, (uint)size.Height,
+                matrix, out nint errorPointer);
+            string error = NativeMethods.ConsumeOwnedString(errorPointer);
+            if (status != SpkStatus.Ok)
+                throw new EngineException(status, string.IsNullOrEmpty(error) ? $"Source geometry failed ({status})" : error);
+        }
+    }
+
+    internal NativeRenderOutput RenderSource(SpkFloatFrameHandle source, SpkViewState geometry,
+        uint longEdge, bool outputSrgb)
+    {
+        var status = NativeMethods.spkwin_render_source(_engine.DangerousGetHandle(), source, ref geometry,
+            longEdge, outputSrgb ? 1 : 0, out nint frame, out nint errorPointer);
+        string error = NativeMethods.ConsumeOwnedString(errorPointer);
+        if (status != SpkStatus.Ok || frame == 0)
+            throw new EngineException(status, string.IsNullOrEmpty(error) ? $"Source render failed ({status})" : error);
+        var handle = new SpkRgba16FrameHandle(frame);
+        NativeMethods.spkwin_rgba16_frame_info(frame, out uint width, out uint height);
+        return new NativeRenderOutput(handle, 0, false, width, height);
+    }
+
+    internal void ExportPrintSheet(SpkSheetItem item, SpkSheetOptions options, SpkPrintSheetPlacement placement)
+    {
+        var status = NativeMethods.spkwin_export_print_sheet(
+            _engine.DangerousGetHandle(), ref item, ref options, ref placement, out nint errorPointer);
+        string error = NativeMethods.ConsumeOwnedString(errorPointer);
+        if (status != SpkStatus.Ok)
+            throw new EngineException(status, string.IsNullOrEmpty(error) ? $"Print sheet failed ({status})" : error);
     }
 
     public void Dispose()

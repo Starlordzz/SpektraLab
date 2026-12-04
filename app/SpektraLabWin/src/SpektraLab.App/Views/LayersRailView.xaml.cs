@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using Microsoft.Win32;
 using SpektraLab.App.ViewModels;
 using SpektraLab.App.Viewport;
+using SpektraLab.Core.Localization;
 using SpektraLab.Core.Model;
 
 namespace SpektraLab.App.Views;
@@ -28,6 +29,7 @@ public partial class LayersRailView : UserControl
             if (e.PropertyName is nameof(MainViewModel.Edit) or nameof(MainViewModel.ActiveTool) or nameof(MainViewModel.MaskOverlay) or nameof(MainViewModel.SelectedLayerIndex) or nameof(MainViewModel.SelectedWatermarkIndex))
                 RefreshFromModel();
         };
+        Localizer.Shared.LanguageChanged += _ => RefreshFromModel();
         RefreshFromModel();
     }
 
@@ -81,7 +83,7 @@ public partial class LayersRailView : UserControl
             ChkRepairVisible.IsChecked = repLayer?.On ?? true;
             ToolSpotRepair.IsChecked = _vm.ActiveTool == CanvasInteractionTool.SpotRepair;
             int totalSpots = _vm.Edit.Repairs.Sum(r => r.Spots.Count);
-            TxtRepairCount.Text = $"{totalSpots} spot(s) placed";
+            TxtRepairCount.Text = Localizer.L("%d spot(s) placed", totalSpots);
 
             // Watermark
             var wms = _vm.Edit.Watermarks;
@@ -118,18 +120,18 @@ public partial class LayersRailView : UserControl
         int sameStage = _vm.Edit.Layers.Items.Count(l => l.Stage == stage);
         if (sameStage >= LocalLayer.MaxPerStage)
         {
-            MessageBox.Show($"Maximum {LocalLayer.MaxPerStage} layers per stage.", "SpektraLab");
+            _vm.ReportError(Localizer.L("Maximum %d layers per stage.", LocalLayer.MaxPerStage));
             return;
         }
         var layer = new LocalLayer
         {
             Stage = stage,
-            Name = stage == LayerStage.Scene ? $"Scene Mask {sameStage + 1}" : $"Edit Mask {sameStage + 1}",
+            Name = stage == LayerStage.Scene ? Localizer.L("Scene Mask %d", sameStage + 1) : Localizer.L("Edit Mask %d", sameStage + 1),
             Linear = new LinearGradientMask(0, 0, 0, 1) // starts with full gradient ready to refine
         };
         var nextList = _vm.Edit.Layers.Items.Append(layer).ToList();
         _vm.SelectedLayerIndex = nextList.Count - 1;
-        _vm.CommitEdit(ed => ed with { Layers = new LocalLayers { Items = nextList } }, true, "Add Layer");
+        _vm.CommitEdit(ed => ed with { Layers = new LocalLayers { Items = nextList } }, true, Localizer.L("Add Layer"));
     }
 
     private void OnAddSceneMask(object sender, RoutedEventArgs e) => AddLayer(LayerStage.Scene);
@@ -203,7 +205,7 @@ public partial class LayersRailView : UserControl
                 SubjectMaskWidth = 512,
                 SubjectMaskHeight = 512
             };
-            _vm.CommitEdit(ed => ed with { Layers = new LocalLayers { Items = items } }, true, "Subject Mask");
+            _vm.CommitEdit(ed => ed with { Layers = new LocalLayers { Items = items } }, true, Localizer.L("Subject Mask"));
         }
     }
 
@@ -287,7 +289,7 @@ public partial class LayersRailView : UserControl
     private void OnAddImageWatermark(object sender, RoutedEventArgs e)
     {
         if (_vm == null || _vm.Edit.Watermarks.Count >= WatermarkPlacement.MaxPerFrame) return;
-        var dlg = new OpenFileDialog { Filter = "PNG Logo (*.png)|*.png|All Images|*.png;*.jpg;*.jpeg" };
+        var dlg = new OpenFileDialog { Filter = $"{Localizer.L("PNG Logo")} (*.png)|*.png|{Localizer.L("All Images")}|*.png;*.jpg;*.jpeg" };
         if (dlg.ShowDialog() != true) return;
         var list = _vm.Edit.Watermarks.ToList();
         list.Add(new WatermarkPlacement { Kind = WatermarkKind.Image, Text = System.IO.Path.GetFileName(dlg.FileName), ImagePath = dlg.FileName });

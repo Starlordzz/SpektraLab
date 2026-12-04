@@ -8,6 +8,64 @@ namespace SpektraLab.Tests;
 public sealed class CatalogStoreTests
 {
     [Fact]
+    public void CopiedFolderDoesNotImportTheSameOriginalAgain()
+    {
+        using var scope = new TempDirScope();
+        string photos = Path.Combine(scope.Root, "照片");
+        Directory.CreateDirectory(photos);
+        string path = Path.Combine(photos, "original.bmp");
+        SyntheticFrames.WriteBmpRgb24(path, 8, 8, 80, 90, 100);
+        using var catalog = new CatalogStore(scope.Paths);
+        var sync = new FolderSyncService(catalog, new AppSettingsStore(scope.Paths));
+
+        var (folder, added, _) = sync.LinkAndSyncFolder(photos, copyOriginals: true);
+        Assert.Equal(1, added);
+        Assert.Equal(0, sync.SyncFolder(folder.Id).AddedCount);
+        Assert.Single(catalog.QueryFrames());
+        Assert.Single(Directory.GetFiles(scope.Paths.OriginalsCopyDirectory));
+        Assert.Equal(new[] { path }, Directory.GetFiles(photos));
+    }
+
+    [Fact]
+    public void CaptureOneSnapshotIncludesUncheckpointedRows()
+    {
+        using var scope = new TempDirScope();
+        string path = Path.Combine(scope.Root, "目录 01.cocatalogdb");
+        string photo = Path.Combine(scope.Root, "photo.bmp");
+        SyntheticFrames.WriteBmpRgb24(photo, 8, 8, 80, 90, 100);
+        using var writer = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = path, Pooling = false
+        }.ToString());
+        writer.Open();
+        using var cmd = writer.CreateCommand();
+        cmd.CommandText = """
+            PRAGMA journal_mode=WAL;
+            PRAGMA wal_autocheckpoint=0;
+            CREATE TABLE images (path TEXT, trashed INTEGER);
+            INSERT INTO images VALUES ($photo, 0);
+            """;
+        cmd.Parameters.AddWithValue("$photo", photo);
+        cmd.ExecuteNonQuery();
+
+        string wal = path + "-wal";
+        Assert.True(File.Exists(wal));
+        static byte[] ReadShared(string file)
+        {
+            using var source = File.Open(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var copy = new MemoryStream();
+            source.CopyTo(copy);
+            return copy.ToArray();
+        }
+
+        var before = ReadShared(wal);
+        var entries = Directory.GetFiles(scope.Root).Order().ToArray();
+        Assert.Equal(photo, Assert.Single(CaptureOneReader.ReadCatalogPictures(path)).FilePath);
+        Assert.Equal(before, ReadShared(wal));
+        Assert.Equal(entries, Directory.GetFiles(scope.Root).Order().ToArray());
+    }
+
+    [Fact]
     public void LinkedFolderSyncLocateMissingAndZeroSidecarsWritten()
     {
         using var scope = new TempDirScope();
@@ -102,5 +160,63 @@ public sealed class CatalogStoreTests
         Assert.Single(pics);
         Assert.Equal(Path.GetFullPath(livePhoto), pics[0].FilePath);
         Assert.Equal(mtimeBefore, File.GetLastWriteTimeUtc(dbPath));
+    }
+
+    [Fact]
+    public void CatalogStoreDisposeReleasesDatabaseFileLockImmediately()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"spk_lock_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        try
+        {
+            var paths = new AppPaths(root);
+            paths.EnsureCreated();
+            using (var store = new CatalogStore(paths))
+            {
+                store.UpsertFrame(new LibraryFrameRecord
+                {
+                    FileName = "lock_test.bmp",
+                    SourcePath = Path.Combine(root, "lock_test.bmp"),
+                    Width = 32,
+                    Height = 24
+                });
+            }
+
+            Directory.Delete(root, recursive: true);
+            Assert.False(Directory.Exists(root));
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void CacheBudgetServiceEvictsOldestFilesDownToLimit()
+    {
+        using var scope = new TempDirScope();
+        string cacheDir = Path.Combine(scope.Root, "cache_budget");
+        Directory.CreateDirectory(cacheDir);
+
+        byte[] payload = new byte[10_000];
+        DateTime now = DateTime.UtcNow;
+        var names = new[] { "f0_oldest.bin", "f1_old.bin", "f2_newer.bin", "f3_newest.bin" };
+        for (int i = 0; i < names.Length; i++)
+        {
+            string p = Path.Combine(cacheDir, names[i]);
+            File.WriteAllBytes(p, payload);
+            File.SetLastWriteTimeUtc(p, now.AddMinutes(-40 + i * 10));
+        }
+
+        Assert.Equal(40_000, CacheBudgetService.DirectoryBytes(cacheDir));
+        long freed = CacheBudgetService.EnforceDirectoryBudget(cacheDir, 22_000);
+
+        Assert.True(freed >= 18_000);
+        Assert.True(CacheBudgetService.DirectoryBytes(cacheDir) <= 22_000);
+        Assert.False(File.Exists(Path.Combine(cacheDir, names[0])));
+        Assert.False(File.Exists(Path.Combine(cacheDir, names[1])));
+        Assert.True(File.Exists(Path.Combine(cacheDir, names[2])));
+        Assert.True(File.Exists(Path.Combine(cacheDir, names[3])));
     }
 }

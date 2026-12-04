@@ -266,6 +266,14 @@ typedef struct spkwin_sheet_options {
     const char* header_utf8;
 } spkwin_sheet_options;
 
+/* Print layout rectangles use pixel edges. Placed coordinates may extend
+   outside the printable area for Fill. */
+typedef struct spkwin_print_sheet_placement {
+    int32_t area_x0, area_y0, area_x1, area_y1;
+    int32_t placed_x0, placed_y0, placed_x1, placed_y1;
+    float straighten_deg;
+} spkwin_print_sheet_placement;
+
 /* --- Engine lifecycle & queries ----------------------------------------- */
 
 SPKWIN_API spkwin_engine* spkwin_engine_create(const char* resources_dir_utf8) noexcept;
@@ -297,6 +305,11 @@ SPKWIN_API spkwin_status spkwin_decode_frame(const char* path_utf8, const spkwin
                                              char** out_error) noexcept;
 SPKWIN_API spkwin_status spkwin_create_float_frame(uint32_t width, uint32_t height, uint32_t channels,
                                                    const float* rgb_data, spkwin_float_frame** out_frame) noexcept;
+/* Resample a scene-linear frame in place. Mapping is normalized output -> source. */
+SPKWIN_API spkwin_status spkwin_float_frame_resample(
+    spkwin_float_frame* frame, uint32_t width, uint32_t height,
+    const float output_to_source[9], char** out_error) noexcept;
+
 SPKWIN_API void spkwin_float_frame_info(const spkwin_float_frame* frame, uint32_t* out_w, uint32_t* out_h,
                                         uint32_t* out_channels) noexcept;
 SPKWIN_API const float* spkwin_float_frame_data(const spkwin_float_frame* frame) noexcept;
@@ -361,6 +374,11 @@ SPKWIN_API spkwin_status spkwin_compute_histogram(spkwin_engine* engine, spkwin_
                                                   const spkwin_local_layer* local_layers, uint32_t local_count,
                                                   uint32_t out_bins_1024[1024], char** out_error) noexcept;
 
+SPKWIN_API spkwin_status spkwin_compute_view_histogram(
+    spkwin_engine* engine, spkwin_rgba16_frame* frame, const spkwin_layer2_params* layer2,
+    const spkwin_local_layer* layers, uint32_t count, const spkwin_view_state* view,
+    uint32_t bins[1024], char** out_error) noexcept;
+
 SPKWIN_API spkwin_status spkwin_sample_pixel(spkwin_engine* engine, spkwin_rgba16_frame* prophoto_frame,
                                              const spkwin_layer2_params* layer2,
                                              const spkwin_local_layer* local_layers, uint32_t local_count,
@@ -415,6 +433,16 @@ SPKWIN_API spkwin_status spkwin_export_sheet(spkwin_engine* engine,
                                              const spkwin_sheet_item* items, uint32_t item_count,
                                              const spkwin_sheet_options* opts,
                                              char** out_error) noexcept;
+
+/* Encode a decoded linear ProPhoto frame without applying film simulation.
+   Geometry is in the input frame; a null geometry leaves it intact. */
+SPKWIN_API spkwin_status spkwin_render_source(
+    spkwin_engine* engine, const spkwin_float_frame* source, const spkwin_view_state* geometry,
+    uint32_t long_edge, int32_t output_srgb, spkwin_rgba16_frame** out_frame, char** out_error) noexcept;
+
+SPKWIN_API spkwin_status spkwin_export_print_sheet(
+    spkwin_engine* engine, const spkwin_sheet_item* item, const spkwin_sheet_options* opts,
+    const spkwin_print_sheet_placement* placement, char** out_error) noexcept;
 
 #ifdef __cplusplus
 }

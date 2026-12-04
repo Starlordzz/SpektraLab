@@ -5,7 +5,7 @@ using SpektraLab.Core.Model;
 
 namespace SpektraLab.App.Controls;
 
-public sealed class CurveEditorControl : FrameworkElement
+public sealed class CurveEditorControl : PlotControl
 {
     public static readonly DependencyProperty ChannelProperty = DependencyProperty.Register(
         nameof(Channel), typeof(CurveChannel), typeof(CurveEditorControl),
@@ -19,36 +19,38 @@ public sealed class CurveEditorControl : FrameworkElement
     public CurveSet CurveSet { get => (CurveSet)GetValue(CurveSetProperty); set => SetValue(CurveSetProperty, value); }
 
     public event Action<CurveSet>? CurveChanged;
+    public event Action? GestureStarted;
+    public event Action? GestureEnded;
+    public bool IsDragging => _inGesture;
 
     private int _dragIdx = -1;
-    private static readonly Brush BgBrush = new SolidColorBrush(Color.FromRgb(18, 18, 21));
-    private static readonly Pen GridPen = new(new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)), 1);
-    private static readonly Pen DiagPen = new(new SolidColorBrush(Color.FromArgb(65, 255, 255, 255)), 1);
-
+    private bool _inGesture;
     protected override void OnRender(DrawingContext dc)
     {
         double w = ActualWidth, h = ActualHeight;
         if (w <= 4 || h <= 4) return;
 
-        dc.DrawRoundedRectangle(BgBrush, GridPen, new Rect(0, 0, w, h), 4, 4);
+        var gridPen = new Pen(TranslucentBrush("BrushTextPrimary", 0.15), 1);
+        var diagonal = new Pen(TranslucentBrush("BrushTextPrimary", 0.25), 1);
+        dc.DrawRoundedRectangle(ThemeBrush("BrushPlot"), gridPen, new Rect(0, 0, w, h), 4, 4);
         for (int i = 1; i < 4; i++)
         {
-            dc.DrawLine(GridPen, new Point(w * i / 4, 0), new Point(w * i / 4, h));
-            dc.DrawLine(GridPen, new Point(0, h * i / 4), new Point(w, h * i / 4));
+            dc.DrawLine(gridPen, new Point(w * i / 4, 0), new Point(w * i / 4, h));
+            dc.DrawLine(gridPen, new Point(0, h * i / 4), new Point(w, h * i / 4));
         }
-        dc.DrawLine(DiagPen, new Point(0, h), new Point(w, 0));
+        dc.DrawLine(diagonal, new Point(0, h), new Point(w, 0));
 
         var pts = CurveSet.Points(Channel);
         var tbl = CurveMath.SampleTable(pts, 128);
-        var curveColor = Channel switch
+        var curveBrush = Channel switch
         {
-            CurveChannel.R => Color.FromRgb(235, 92, 92),
-            CurveChannel.G => Color.FromRgb(92, 214, 130),
-            CurveChannel.B => Color.FromRgb(92, 150, 240),
-            CurveChannel.Luma => Color.FromRgb(224, 138, 60),
-            _ => Color.FromRgb(240, 238, 232)
+            CurveChannel.R => new SolidColorBrush(Color.FromRgb(235, 92, 92)),
+            CurveChannel.G => new SolidColorBrush(Color.FromRgb(92, 214, 130)),
+            CurveChannel.B => new SolidColorBrush(Color.FromRgb(92, 150, 240)),
+            CurveChannel.Luma => ThemeBrush("BrushAccent"),
+            _ => ThemeBrush("BrushTextPrimary")
         };
-        var pen = new Pen(new SolidColorBrush(curveColor), 1.8);
+        var pen = new Pen(curveBrush, 1.8);
 
         var geom = new StreamGeometry();
         using (var ctx = geom.Open())
@@ -64,7 +66,7 @@ public sealed class CurveEditorControl : FrameworkElement
         geom.Freeze();
         dc.DrawGeometry(null, pen, geom);
 
-        var ptBrush = new SolidColorBrush(curveColor);
+        var ptBrush = curveBrush;
         var ptPen = new Pen(Brushes.Black, 1);
         foreach (var pt in pts)
         {
@@ -94,15 +96,20 @@ public sealed class CurveEditorControl : FrameworkElement
             {
                 pts.RemoveAt(hit);
                 UpdatePoints(pts);
+                e.Handled = true;
                 return;
             }
             _dragIdx = hit;
+            _inGesture = true;
+            GestureStarted?.Invoke();
         }
         else
         {
             pts.Add(new CurvePoint(nx, ny));
             pts = CurveMath.Normalized(pts);
             _dragIdx = pts.FindIndex(p => Math.Abs(p.X - nx) < 1e-4);
+            _inGesture = true;
+            GestureStarted?.Invoke();
             UpdatePoints(pts);
         }
 
@@ -144,11 +151,24 @@ public sealed class CurveEditorControl : FrameworkElement
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
-        if (_dragIdx >= 0)
+        if (_inGesture)
         {
+            _inGesture = false;
             _dragIdx = -1;
             ReleaseMouseCapture();
+            GestureEnded?.Invoke();
             e.Handled = true;
+        }
+    }
+
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        base.OnLostMouseCapture(e);
+        if (_inGesture)
+        {
+            _inGesture = false;
+            _dragIdx = -1;
+            GestureEnded?.Invoke();
         }
     }
 

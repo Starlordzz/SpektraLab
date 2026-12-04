@@ -1,35 +1,39 @@
 <Window x:Class="SpektraLab.App.Views.HalfFramePairDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:loc="clr-namespace:SpektraLab.App.Localization"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ctrl="clr-namespace:SpektraLab.App.Controls"
-        Title="Half-Frame Pair Composer" Width="460" Height="420"
-        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
-        Background="{StaticResource BrushBgSurface}">
-    <StackPanel Margin="20">
-        <TextBlock Text="Half-Frame Pair (135 Septum)" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12"/>
+        Title="{loc:Loc Key='Half-Frame Pair Composer'}" Width="460" Height="440" MinWidth="420" MinHeight="380"
+        WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip"
+        Background="{DynamicResource BrushBgSurface}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20">
+            <TextBlock Text="{loc:Loc Key='Half-Frame Pair (135 Septum)'}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12"/>
 
-        <DockPanel Margin="0,4">
-            <TextBlock Text="Frame A" Width="80" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
-            <ComboBox x:Name="CmbFrameA" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="FileName"/>
-        </DockPanel>
-        <DockPanel Margin="0,4">
-            <TextBlock Text="Frame B" Width="80" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
-            <ComboBox x:Name="CmbFrameB" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="FileName"/>
-        </DockPanel>
+            <DockPanel Margin="0,4">
+                <TextBlock Text="{loc:Loc Key='Frame A'}" Width="80" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
+                <ComboBox x:Name="CmbFrameA" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="FileName"/>
+            </DockPanel>
+            <DockPanel Margin="0,4">
+                <TextBlock Text="{loc:Loc Key='Frame B'}" Width="80" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
+                <ComboBox x:Name="CmbFrameB" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="FileName"/>
+            </DockPanel>
 
-        <DockPanel Margin="0,8,0,4">
-            <TextBlock Text="Orientation" Width="80" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
-            <ComboBox x:Name="CmbOrientation" Style="{StaticResource DarkComboBoxStyle}"/>
-        </DockPanel>
+            <DockPanel Margin="0,8,0,4">
+                <TextBlock Text="{loc:Loc Key='Orientation'}" Width="80" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
+                <ComboBox x:Name="CmbOrientation" ItemTemplate="{StaticResource LocalizedOptionTemplate}" Style="{StaticResource DarkComboBoxStyle}"/>
+            </DockPanel>
 
-        <ctrl:DarkroomSlider x:Name="SldGap" Label="Septum Gap Ratio" Minimum="0" Maximum="0.15" DefaultValue="0.04" Value="0.04" ValueFormat="0.000"/>
-        <ctrl:DarkroomSlider x:Name="SldExpA" Label="Frame A Exposure" Minimum="-4" Maximum="4" DefaultValue="0" ValueFormat="+0.0;-0.0;0.0" Unit="EV"/>
-        <ctrl:DarkroomSlider x:Name="SldExpB" Label="Frame B Exposure" Minimum="-4" Maximum="4" DefaultValue="0" ValueFormat="+0.0;-0.0;0.0" Unit="EV"/>
-        <CheckBox x:Name="ChkWearEdge" Style="{StaticResource DarkCheckBoxStyle}" IsChecked="True" Content="Enable 135 Half-Frame Film Edge"/>
+            <ctrl:DarkroomSlider x:Name="SldGap" Label="{loc:Loc Key='Septum Gap Ratio'}" Minimum="0" Maximum="0.15" DefaultValue="0.04" Value="0.04" ValueFormat="0.000"/>
+            <ctrl:DarkroomSlider x:Name="SldExpA" Label="{loc:Loc Key='Frame A Exposure'}" Minimum="-4" Maximum="4" DefaultValue="0" ValueFormat="+0.0;-0.0;0.0" Unit="EV"/>
+            <ctrl:DarkroomSlider x:Name="SldExpB" Label="{loc:Loc Key='Frame B Exposure'}" Minimum="-4" Maximum="4" DefaultValue="0" ValueFormat="+0.0;-0.0;0.0" Unit="EV"/>
+            <CheckBox x:Name="ChkWearEdge" Style="{StaticResource DarkCheckBoxStyle}" IsChecked="True" Content="{loc:Loc Key='Enable 135 Half-Frame Film Edge'}"/>
+            <TextBlock x:Name="TxtError" Foreground="{DynamicResource BrushDanger}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,8,0,0"/>
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <Button Style="{StaticResource DarkButtonStyle}" Content="Cancel" Width="88" Margin="0,0,8,0" Click="OnCancel"/>
-            <Button Style="{StaticResource AccentButtonStyle}" Content="Create Pair" Width="110" Click="OnCreate"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button Style="{StaticResource DarkButtonStyle}" IsCancel="True" Content="{loc:Loc Key='Cancel'}" Width="88" Margin="0,0,8,0" Click="OnCancel"/>
+                <Button Style="{StaticResource AccentButtonStyle}" IsDefault="True" Content="{loc:Loc Key='Create Pair'}" Width="110" Click="OnCreate"/>
+            </StackPanel>
         </StackPanel>
-    </StackPanel>
+    </ScrollViewer>
 </Window>

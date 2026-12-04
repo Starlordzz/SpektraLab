@@ -110,10 +110,40 @@ public sealed record Geometry
 
     public PixelSize OutputDimensions(PixelSize source)
     {
-        bool oddTurn = NormalizedTurns % 2 == 1;
-        double rw = Math.Max(1.0, (oddTurn ? source.Height : source.Width) * Crop.W);
-        double rh = Math.Max(1.0, (oddTurn ? source.Width : source.Height) * Crop.H);
-        return new PixelSize(Math.Max(1, (int)Math.Round(rw)), Math.Max(1, (int)Math.Round(rh)));
+        var crop = Crop.Clamped();
+        int width = Math.Max(1, (int)Math.Round(source.Width * crop.W, MidpointRounding.AwayFromZero));
+        int height = Math.Max(1, (int)Math.Round(source.Height * crop.H, MidpointRounding.AwayFromZero));
+        return NormalizedTurns % 2 == 0 ? new(width, height) : new(height, width);
+    }
+
+    public MaskMatrix OutputToSource(PixelSize source)
+    {
+        double width = Math.Max(1, source.Width), height = Math.Max(1, source.Height);
+        var crop = Crop.Clamped();
+        double angle = RotationDeg.Clamp(-45, 45) * Math.PI / 180.0;
+        double sin = Math.Sin(angle), cos = Math.Cos(angle);
+
+        (double X, double Y) Map(double u, double v)
+        {
+            if (FlipH) u = 1 - u;
+            if (FlipV) v = 1 - v;
+            (u, v) = NormalizedTurns switch
+            {
+                1 => (v, 1 - u),
+                2 => (1 - u, 1 - v),
+                3 => (1 - v, u),
+                _ => (u, v)
+            };
+            double x = (u - 0.5) * crop.W * width, y = (v - 0.5) * crop.H * height;
+            return ((x * cos - y * sin) / width + crop.X + crop.W / 2,
+                    (x * sin + y * cos) / height + crop.Y + crop.H / 2);
+        }
+
+        var p = Map(0, 0);
+        var xAxis = Map(1, 0);
+        var yAxis = Map(0, 1);
+        return new MaskMatrix([xAxis.X - p.X, yAxis.X - p.X, p.X,
+            xAxis.Y - p.Y, yAxis.Y - p.Y, p.Y, 0, 0, 1]);
     }
 
     public static CropRect FitAspect(CropRect current, double targetAspect, PixelSize sourceSize)

@@ -25,7 +25,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
     private AppWorkspace _workspace = AppWorkspace.Develop;
     private LibraryFrameRecord? _selectedFrame;
     private OpenFrameSession? _openSession;
+    private readonly SemaphoreSlim _openGate = new(1, 1);
+    private CancellationTokenSource? _openRequest;
+    private bool _disposed;
+    private AppSettingsData _appliedSettings;
     private FrameEdit _edit = new();
+    private (Guid Frame, FrameEdit Edit)? _editGesture;
     private SceneLatitudeResult? _latitudeResult;
     private CanvasInteractionTool _activeTool = CanvasInteractionTool.Navigate;
     private CompareMode _compareMode = CompareMode.Off;
@@ -58,12 +63,15 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
     public event PropertyChangedEventHandler? PropertyChanged;
     public event Action? ViewportNeedsRefresh;
 
-    public MainViewModel(AppPaths? paths = null)
+    public MainViewModel(AppPaths? paths = null, AppLanguage? languageOverride = null)
     {
         Paths = paths ?? new AppPaths();
         Paths.EnsureCreated();
         Settings = new AppSettingsStore(Paths);
-        if (!string.IsNullOrWhiteSpace(Settings.Data.LanguageCode))
+        _appliedSettings = Settings.Data;
+        if (languageOverride is { } language)
+            Localizer.Shared.Current = language;
+        else if (!string.IsNullOrWhiteSpace(Settings.Data.LanguageCode))
             Localizer.Shared.Current = AppLanguageExtensions.FromCode(Settings.Data.LanguageCode);
         else
             Localizer.SetSystemDefaultLanguage();
@@ -86,14 +94,68 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
             Notify(nameof(CanMutateFrame));
             UpdateStatusLine();
         });
-        Localizer.Shared.LanguageChanged += _ => RunOnUi(() =>
-        {
-            UpdateStatusLine();
-            Notify(nameof(WorkspaceTitle));
-        });
+        Localizer.Shared.LanguageChanged += OnLanguageChanged;
+        Settings.Changed += OnSettingsChanged;
 
         RefreshLibrary();
         UpdateStatusLine();
+    }
+
+    private void OnLanguageChanged(AppLanguage language) => RunOnUi(() =>
+    {
+        UpdateStatusLine();
+        Notify(nameof(WorkspaceTitle));
+    });
+
+    private async void OnSettingsChanged(AppSettingsData settings)
+    {
+        if (_disposed) return;
+        var previous = _appliedSettings;
+        _appliedSettings = settings;
+        if (settings.ProControl != previous.ProControl)
+            Notify(nameof(Edit));
+
+        if (settings.PreviewCopiesLimitBytes < previous.PreviewCopiesLimitBytes ||
+            settings.FullRenderCacheLimitBytes < previous.FullRenderCacheLimitBytes)
+        {
+            var paths = Paths;
+            _ = Task.Run(() =>
+            {
+                if (settings.PreviewCopiesLimitBytes < previous.PreviewCopiesLimitBytes)
+                    CacheBudgetService.EnforceDirectoryBudget(paths.ThumbnailsDirectory, settings.PreviewCopiesLimitBytes);
+                if (settings.FullRenderCacheLimitBytes < previous.FullRenderCacheLimitBytes)
+                    CacheBudgetService.EnforceDirectoryBudget(paths.FullRenderCacheDirectory, settings.FullRenderCacheLimitBytes);
+            });
+        }
+
+        if (settings.FullRenderCacheLimitBytes < previous.FullRenderCacheLimitBytes)
+        {
+            _ = TrimEnginePoolAsync(settings.FullRenderCacheLimitBytes);
+        }
+
+        if (_openSession is not { } session || !CanMutateFrame) return;
+        if (settings.BodySeed == previous.BodySeed &&
+            settings.CropRemapsFrame == previous.CropRemapsFrame &&
+            settings.DiBlueCompensation == previous.DiBlueCompensation &&
+            settings.HdrByDefault == previous.HdrByDefault &&
+            settings.EdrByDefault == previous.EdrByDefault &&
+            settings.PreviewLongEdge == previous.PreviewLongEdge) return;
+        try { await session.RenderNowAsync(); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            if (ReferenceEquals(_openSession, session)) ReportError(ex.Message);
+        }
+    }
+
+    private async Task TrimEnginePoolAsync(long limitBytes)
+    {
+        try
+        {
+            await Engine.RunAsync(() => Engine.TrimPool((ulong)Math.Max(0, limitBytes))).ConfigureAwait(false);
+        }
+        catch (ObjectDisposedException) { }
+        catch (EngineException) { }
     }
 
     public AppWorkspace Workspace
@@ -216,45 +278,69 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
 
     public async Task OpenFrameAsync(LibraryFrameRecord frame, AppWorkspace? targetWorkspace = null)
     {
-        Scheduler.EnsureFrameMutationAllowed();
+        if (_disposed || Scheduler.IsBatchExporting) return;
+        using var request = new CancellationTokenSource();
+        _openRequest?.Cancel();
+        _openRequest = request;
         LastError = null;
         IsLoadingFrame = true;
+        bool entered = false;
         try
         {
-            if (_openSession != null)
+            await _openGate.WaitAsync(request.Token);
+            entered = true;
+            request.Token.ThrowIfCancellationRequested();
+            if (Scheduler.IsBatchExporting) return;
+
+            if (_openSession is { } previous)
             {
-                _openSession.FrameUpdated -= OnSessionFrameUpdated;
-                _openSession.ErrorOccurred -= OnSessionError;
-                await _openSession.DisposeAsync();
+                previous.FrameUpdated -= OnSessionFrameUpdated;
+                previous.ErrorOccurred -= OnSessionError;
+                _openSession = null;
+                NotifyAllEditBindings();
+                await previous.DisposeAsync();
             }
 
-            _selectedFrame = frame;
-            Notify(nameof(SelectedFrame));
+            frame = Catalog.GetFrame(frame.Id) ?? frame;
+            var session = await OpenFrameSession.OpenAsync(Engine, Scheduler, Settings, frame, StockCatalog,
+                ct: request.Token);
+            if (request.IsCancellationRequested || Scheduler.IsBatchExporting)
+            {
+                await session.DisposeAsync();
+                return;
+            }
 
-            var ses = await OpenFrameSession.OpenAsync(Engine, Scheduler, Settings, frame, StockCatalog);
-            ses.FrameUpdated += OnSessionFrameUpdated;
-            ses.ErrorOccurred += OnSessionError;
-            _openSession = ses;
-            _edit = ses.Edit;
-            _zoom = 0f;
-            _panX = 0f;
-            _panY = 0f;
+            session.FrameUpdated += OnSessionFrameUpdated;
+            session.ErrorOccurred += OnSessionError;
+            _openSession = session;
+            _selectedFrame = frame;
+            _edit = session.Edit;
+            _zoom = _panX = _panY = 0f;
 
             if (targetWorkspace.HasValue)
                 Workspace = targetWorkspace.Value;
 
+            Notify(nameof(SelectedFrame));
             NotifyAllEditBindings();
-            UpdateStatusLine();
             ViewportNeedsRefresh?.Invoke();
         }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
         catch (Exception ex)
         {
-            LastError = ex.Message;
-            UpdateStatusLine();
+            if (ReferenceEquals(_openRequest, request))
+            {
+                LastError = ex.Message;
+                UpdateStatusLine();
+            }
         }
         finally
         {
-            IsLoadingFrame = false;
+            if (entered) _openGate.Release();
+            if (ReferenceEquals(_openRequest, request))
+            {
+                _openRequest = null;
+                IsLoadingFrame = false;
+            }
         }
     }
 
@@ -264,6 +350,33 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
         RefreshLibrary();
         if (list.Count > 0)
             await OpenFrameAsync(list[0], AppWorkspace.Develop);
+    }
+
+    public Task StepFrameAsync(int offset)
+    {
+        if (!CanMutateFrame || Frames.Count == 0) return Task.CompletedTask;
+        var current = _selectedFrame is { } selected ? Frames.IndexOf(selected) : -1;
+        int index = current < 0 ? 0 : Math.Clamp(current + offset, 0, Frames.Count - 1);
+        return current != index ? OpenFrameAsync(Frames[index]) : Task.CompletedTask;
+    }
+
+    public void BeginEditGesture()
+    {
+        if (_openSession is { } session && CanMutateFrame)
+            _editGesture = (session.Frame.Id, Edit);
+    }
+
+    public void EndEditGesture()
+    {
+        var start = _editGesture;
+        _editGesture = null;
+        if (start is { } previous && _openSession is { } session && session.Frame.Id == previous.Frame &&
+            previous.Edit != Edit)
+        {
+            session.History.Record(previous.Edit, Edit);
+            Notify(nameof(CanUndo));
+            Notify(nameof(CanRedo));
+        }
     }
 
     public void CommitEdit(Func<FrameEdit, FrameEdit> mutator, bool recordHistory = true, string? label = null)
@@ -368,17 +481,29 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
         CommitEdit(e => e.ApplyClip(_clipboard, sz), recordHistory: true, label: Localizer.L("Paste Settings"));
     }
 
+    public void CopySettingsFrom(LibraryFrameRecord frame, ClipboardGroups groups = ClipboardGroups.All)
+    {
+        var current = Catalog.GetFrame(frame.Id) ?? frame;
+        Clipboard = new SettingsClip(groups, CatalogStore.DeserializeEdit(current.EditJson));
+    }
+
     public void PasteSettingsToSelection()
     {
         if (_clipboard == null || SelectedFrames.Count == 0 || !CanMutateFrame) return;
-        foreach (var rec in SelectedFrames.ToList())
+        foreach (var selected in SelectedFrames.ToList())
         {
-            var ed = CatalogStore.DeserializeEdit(rec.EditJson).ApplyClip(_clipboard, rec.Size);
-            Catalog.UpdateEdit(rec.Id, ed);
-            ReplaceFrameInCollection(rec with { EditJson = CatalogStore.SerializeEdit(ed) });
+            if (_openSession?.Frame.Id == selected.Id)
+            {
+                PasteSettingsToCurrent();
+                continue;
+            }
+            var frame = Catalog.GetFrame(selected.Id);
+            if (frame == null) continue;
+            var edit = CatalogStore.DeserializeEdit(frame.EditJson).ApplyClip(_clipboard, frame.Size);
+            Catalog.UpdateEdit(frame.Id, edit);
+            ReplaceFrameInCollection(frame with { EditJson = CatalogStore.SerializeEdit(edit) });
         }
-        if (_openSession != null && SelectedFrames.Any(f => f.Id == _openSession.Frame.Id))
-            PasteSettingsToCurrent();
+        Notify(nameof(Frames));
     }
 
     public async Task SamplePixelAtAsync(double normU, double normV)
@@ -414,6 +539,12 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
         {
             if (Frames[i].Id == updated.Id) { Frames[i] = updated; break; }
         }
+        for (int i = 0; i < SelectedFrames.Count; i++)
+        {
+            if (SelectedFrames[i].Id == updated.Id) { SelectedFrames[i] = updated; break; }
+        }
+        if (_selectedFrame?.Id == updated.Id)
+            _selectedFrame = updated;
     }
 
     private void OnSessionFrameUpdated()
@@ -437,7 +568,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
         });
     }
 
-    private void OnSessionError(string err) =>
+    private void OnSessionError(string err) => ReportError(err);
+
+    internal void ReportError(string err) =>
         RunOnUi(() => { LastError = err; UpdateStatusLine(); });
 
     private void NotifyAllEditBindings()
@@ -491,9 +624,28 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_openSession != null) await _openSession.DisposeAsync();
-        Scheduler.Dispose();
-        Catalog.Dispose();
-        Engine.Dispose();
+        if (_disposed) return;
+        _disposed = true;
+        Localizer.Shared.LanguageChanged -= OnLanguageChanged;
+        Settings.Changed -= OnSettingsChanged;
+        _openRequest?.Cancel();
+        await _openGate.WaitAsync();
+        try
+        {
+            if (_openSession is { } session)
+            {
+                session.FrameUpdated -= OnSessionFrameUpdated;
+                session.ErrorOccurred -= OnSessionError;
+                _openSession = null;
+                await session.DisposeAsync();
+            }
+            await Scheduler.DisposeAsync();
+            Catalog.Dispose();
+            Engine.Dispose();
+        }
+        finally
+        {
+            _openGate.Release();
+        }
     }
 }

@@ -226,11 +226,15 @@ public static class EngineWire
 
         bool wasHostCut = from.FilmEdge.Effective || from.Geometry.HasPerspective;
         bool nowHostCut = to.FilmEdge.Effective || to.Geometry.HasPerspective;
-        if ((wasHostCut || nowHostCut) && !from.Geometry.ValueEquals(to.Geometry))
+        if (wasHostCut != nowHostCut ||
+            ((wasHostCut || nowHostCut) && !from.Geometry.ValueEquals(to.Geometry)))
             return ChangeImpact.Redecode;
 
+        if (!from.Layers.Active(LayerStage.Scene).SequenceEqual(to.Layers.Active(LayerStage.Scene)))
+            return ChangeImpact.Redevelop;
+
         if (from.FilmOff != to.FilmOff)
-            return to.FilmOff ? ChangeImpact.Layer2Only : ChangeImpact.Redevelop;
+            return ChangeImpact.Redevelop;
 
         var aFields = BuildFields(from, fromCtx, catalog).ToDictionary(f => f.Name, f => f, StringComparer.Ordinal);
         var bFields = BuildFields(to, toCtx, catalog).ToDictionary(f => f.Name, f => f, StringComparer.Ordinal);

@@ -37,12 +37,18 @@ public sealed class OpenFrameSession : IAsyncDisposable
     private readonly StockCatalog _catalog;
     private readonly Dictionary<string, CubeLutData> _lutCache = new(StringComparer.OrdinalIgnoreCase);
 
+    private readonly CancellationTokenSource _lifetime = new();
+    private int _disposed;
     private SpkFloatFrameHandle? _decodedInput;
+    private SpkFloatFrameHandle? _syntheticInput;
     private SpkSessionHandle? _nativeSession;
     private SpkRgba16FrameHandle? _developedProPhoto;
     private SpkRgba16FrameHandle? _originalLinearPreview;
+    private Geometry? _originalGeometry;
+    private int _originalLongEdge;
     private SortedDictionary<string, object> _appliedWire = new(StringComparer.Ordinal);
     private string _uploadedSceneStamp = "";
+    private MaskMatrix _decodedToSource = MaskMatrix.Identity;
 
     public LibraryFrameRecord Frame { get; private set; }
     public FrameEdit Edit { get; private set; }
@@ -57,11 +63,20 @@ public sealed class OpenFrameSession : IAsyncDisposable
     public SpkRgba16FrameHandle? DevelopedFrame => _developedProPhoto;
     public SpkRgba16FrameHandle? OriginalPreviewFrame => _originalLinearPreview;
 
-    public void SetOriginalPreviewFrame(SpkRgba16FrameHandle? frame)
+    // Called with the engine gate held, next to the viewport texture upload.
+    public SpkRgba16FrameHandle? OriginalForCompare()
     {
-        if (ReferenceEquals(_originalLinearPreview, frame)) return;
+        if (_decodedInput == null) return null;
+        if (_originalLinearPreview != null && _originalGeometry == Edit.Geometry &&
+            _originalLongEdge == _settings.Data.PreviewLongEdge)
+            return _originalLinearPreview;
+
+        var rendered = RenderSourceInternal("preview", outputSrgb: true);
         _originalLinearPreview?.Dispose();
-        _originalLinearPreview = frame;
+        _originalLinearPreview = rendered.Frame;
+        _originalGeometry = Edit.Geometry;
+        _originalLongEdge = _settings.Data.PreviewLongEdge;
+        return _originalLinearPreview;
     }
 
     public event Action? FrameUpdated;
@@ -96,8 +111,17 @@ public sealed class OpenFrameSession : IAsyncDisposable
         scheduler.EnsureFrameMutationAllowed();
         var edit = CatalogStore.DeserializeEdit(frame.EditJson);
         var session = new OpenFrameSession(engine, scheduler, settings, frame, edit, catalog ?? StockCatalog.Shared);
-        await session.DecodeAndDevelopAsync(tier, recordHistory: false, ct).ConfigureAwait(false);
-        return session;
+        try
+        {
+            await session.DecodeAndDevelopAsync(tier, recordHistory: false, ct).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
+            return session;
+        }
+        catch
+        {
+            await session.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
     }
 
     public static async Task<OpenFrameSession> OpenSyntheticAsync(
@@ -120,10 +144,19 @@ public sealed class OpenFrameSession : IAsyncDisposable
             EditJson = CatalogStore.SerializeEdit(initialEdit)
         };
         var session = new OpenFrameSession(engine, scheduler, settings, rec, initialEdit, StockCatalog.Shared);
-        session._decodedInput = syntheticInput;
+        session._syntheticInput = syntheticInput;
         session.SourceSize = sourceSize;
-        await session.OpenEngineAndRenderAsync(tier, forceReprint: false, ct).ConfigureAwait(false);
-        return session;
+        try
+        {
+            await session.OpenEngineAndRenderAsync(tier, forceReprint: false, ct).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
+            return session;
+        }
+        catch
+        {
+            await session.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
     }
 
     public WireContext BuildWireContext(string sceneStamp = "")
@@ -152,7 +185,7 @@ public sealed class OpenFrameSession : IAsyncDisposable
             SceneLayersStamp: sceneStamp);
     }
 
-    public Task ApplyEditAsync(
+    public async Task ApplyEditAsync(
         FrameEdit nextEdit,
         string tier = "preview",
         bool recordHistory = true,
@@ -160,8 +193,12 @@ public sealed class OpenFrameSession : IAsyncDisposable
         CancellationToken ct = default)
     {
         _scheduler.EnsureFrameMutationAllowed();
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         var prev = Edit;
-        if (prev == nextEdit) return Task.CompletedTask;
+        if (prev == nextEdit) return;
+
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.Token);
+        ct = linked.Token;
 
         var oldCtx = BuildWireContext(_uploadedSceneStamp);
         var newCtxPreview = BuildWireContext(_uploadedSceneStamp);
@@ -172,31 +209,32 @@ public sealed class OpenFrameSession : IAsyncDisposable
         if (recordHistory)
             History.Record(prev, nextEdit, historyLabel);
 
-        return impact switch
+        var work = impact switch
         {
             ChangeImpact.None or ChangeImpact.ViewOnly => NotifyViewOnlyAsync(),
             ChangeImpact.Layer2Only => _scheduler.EnqueueAsync(
-                "layer2", RenderJobPriority.Canvas,
+                $"{Frame.Id}:layer2", RenderJobPriority.Canvas,
                 async tok => await UpdateHistogramAndNotifyAsync(tok).ConfigureAwait(false),
                 debounceMs: 0, callerCt: ct),
             ChangeImpact.LivePrintOnly => _scheduler.EnqueueAsync(
-                "liveprint", RenderJobPriority.LivePrint,
+                $"{Frame.Id}:liveprint", RenderJobPriority.LivePrint,
                 async tok => await UpdateSessionParamsAndRenderAsync(tier, forceReprint: false, tok).ConfigureAwait(false),
                 debounceMs: 12, callerCt: ct),
             ChangeImpact.Reprint => _scheduler.EnqueueAsync(
-                "reprint", RenderJobPriority.Canvas,
+                $"{Frame.Id}:reprint", RenderJobPriority.Canvas,
                 async tok => await UpdateSessionParamsAndRenderAsync(tier, forceReprint: true, tok).ConfigureAwait(false),
                 debounceMs: 30, callerCt: ct),
             ChangeImpact.Redevelop => _scheduler.EnqueueAsync(
-                "redevelop", RenderJobPriority.Canvas,
+                $"{Frame.Id}:redevelop", RenderJobPriority.Canvas,
                 async tok => await UpdateSessionParamsAndRenderAsync(tier, forceReprint: false, tok).ConfigureAwait(false),
                 debounceMs: 45, callerCt: ct),
             ChangeImpact.Redecode => _scheduler.EnqueueAsync(
-                "redecode", RenderJobPriority.Canvas,
+                $"{Frame.Id}:redecode", RenderJobPriority.Canvas,
                 async tok => await DecodeAndDevelopAsync(tier, recordHistory: false, tok).ConfigureAwait(false),
                 debounceMs: 60, callerCt: ct),
             _ => Task.CompletedTask
         };
+        await work.ConfigureAwait(false);
     }
 
     public async Task<bool> UndoAsync(string tier = "preview", CancellationToken ct = default)
@@ -219,7 +257,10 @@ public sealed class OpenFrameSession : IAsyncDisposable
 
     public async Task RenderNowAsync(string tier = "preview", CancellationToken ct = default)
     {
-        await OpenEngineAndRenderAsync(tier, forceReprint: false, ct).ConfigureAwait(false);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.Token);
+        await _scheduler.EnqueueAsync($"{Frame.Id}:settings", RenderJobPriority.Canvas,
+            token => OpenEngineAndRenderAsync(tier, forceReprint: false, token), callerCt: linked.Token).ConfigureAwait(false);
     }
 
     private Task NotifyViewOnlyAsync()
@@ -253,7 +294,12 @@ public sealed class OpenFrameSession : IAsyncDisposable
 
         SpkFloatFrameHandle inputFrame;
         SpkProbeInfo probe;
-        if (Frame.Kind == FrameKind.HalfFramePair && Frame.Pair is { } pair &&
+        if (_syntheticInput is { } synthetic)
+        {
+            inputFrame = EngineActor.CopySource(synthetic);
+            probe = Probe;
+        }
+        else if (Frame.Kind == FrameKind.HalfFramePair && Frame.Pair is { } pair &&
             !string.IsNullOrEmpty(pair.LeftPath) && !string.IsNullOrEmpty(pair.RightPath))
         {
             using var da = EngineActor.DecodeFrame(pair.LeftPath, opts);
@@ -276,6 +322,19 @@ public sealed class OpenFrameSession : IAsyncDisposable
             probe = decoded.Probe;
         }
 
+        try
+        {
+            PrepareDecodedInput(inputFrame, probe);
+        }
+        catch
+        {
+            inputFrame.Dispose();
+            throw;
+        }
+    }
+
+    private void PrepareDecodedInput(SpkFloatFrameHandle inputFrame, SpkProbeInfo probe)
+    {
         var spots = Edit.ActiveRepairSpots;
         if (spots.Count > 0)
         {
@@ -294,10 +353,20 @@ public sealed class OpenFrameSession : IAsyncDisposable
         }
 
         NativeMethods.spkwin_float_frame_info(inputFrame.DangerousGetHandle(), out uint w, out uint h, out _);
+        var sourceSize = new PixelSize((int)w, (int)h);
+        var decodedToSource = MaskMatrix.Identity;
+        if ((Edit.FilmEdge.Effective || Edit.Geometry.HasPerspective) && !Edit.Geometry.IsIdentity)
+        {
+            decodedToSource = Edit.Geometry.OutputToSource(sourceSize);
+            EngineActor.ResampleSource(inputFrame, Edit.Geometry.OutputDimensions(sourceSize), decodedToSource);
+        }
+        _originalLinearPreview?.Dispose();
+        _originalLinearPreview = null;
         _decodedInput?.Dispose();
         _decodedInput = inputFrame;
         Probe = probe;
-        SourceSize = new PixelSize((int)w, (int)h);
+        SourceSize = sourceSize;
+        _decodedToSource = decodedToSource;
 
         _nativeSession?.Dispose();
         _nativeSession = null;
@@ -307,7 +376,6 @@ public sealed class OpenFrameSession : IAsyncDisposable
 
     private SpkDecodeOptions BuildDecodeOptions()
     {
-        bool hostCut = Edit.FilmEdge.Effective && !Edit.Geometry.Crop.IsIdentity;
         return new SpkDecodeOptions
         {
             RawHeadroom = Edit.Decode.Headroom == RawHeadroom.Headroom ? 1 : 0,
@@ -318,13 +386,52 @@ public sealed class OpenFrameSession : IAsyncDisposable
             LensDistortionK1 = Edit.Decode.CustomLens.DistortionK1,
             LensVignettingK1 = Edit.Decode.CustomLens.VignettingK1,
             LensTcaR = Edit.Decode.CustomLens.TcaR,
-            LensTcaB = Edit.Decode.CustomLens.TcaB,
-            HasCut = hostCut ? 1 : 0,
-            CutX = Edit.Geometry.Crop.X,
-            CutY = Edit.Geometry.Crop.Y,
-            CutW = Edit.Geometry.Crop.W,
-            CutH = Edit.Geometry.Crop.H
+            LensTcaB = Edit.Decode.CustomLens.TcaB
         };
+    }
+
+    private void SynchronizeNativeEdit()
+    {
+        if (_nativeSession == null)
+        {
+            if (_decodedInput == null) DecodeInputInternal();
+            var initial = EngineWire.BuildMap(Edit, BuildWireContext(), _catalog);
+            initial["preview_long_edge"] = (double)_settings.Data.PreviewLongEdge;
+            var (session, _) = _engine.OpenSession(_decodedInput!, EngineWire.SerializeMap(initial));
+            _nativeSession = session;
+            _appliedWire = initial;
+        }
+
+        UploadSceneLayersIfNeededInternal();
+        var current = EngineWire.BuildMap(Edit, BuildWireContext(_uploadedSceneStamp), _catalog);
+        current["preview_long_edge"] = (double)_settings.Data.PreviewLongEdge;
+        var applied = new SortedDictionary<string, object>(_appliedWire, StringComparer.Ordinal);
+        var step = EngineWire.ComputeStepDelta(applied, current);
+        if (step.Count > 0)
+            _engine.SetSessionParams(_nativeSession!, EngineWire.SerializeMap(step));
+        _appliedWire = applied;
+    }
+
+    private NativeRenderOutput RenderSourceInternal(string tier, bool outputSrgb = false)
+    {
+        if (_decodedInput == null) DecodeInputInternal();
+        var source = _decodedInput!;
+        var geometry = (Edit.FilmEdge.Effective || Edit.Geometry.HasPerspective) ? Geometry.Default : Edit.Geometry;
+        using SpkFloatFrameHandle? transformed = geometry.IsIdentity ? null : EngineActor.CopySource(source);
+        if (transformed != null)
+        {
+            EngineActor.ResampleSource(transformed, geometry.OutputDimensions(SourceSize), geometry.OutputToSource(SourceSize));
+            source = transformed;
+        }
+        return _engine.RenderSource(source, SpkViewState.CreateDefault(),
+            tier == "full" ? 0 : (uint)_settings.Data.PreviewLongEdge, outputSrgb);
+    }
+
+    private NativeRenderOutput RenderPicture(string tier, bool forceReprint = false)
+    {
+        if (!Edit.AppliesFilm) return RenderSourceInternal(tier);
+        SynchronizeNativeEdit();
+        return _engine.RenderSession(_nativeSession!, tier, forceReprint);
     }
 
     private async Task OpenEngineAndRenderAsync(string tier, bool forceReprint, CancellationToken ct)
@@ -332,72 +439,20 @@ public sealed class OpenFrameSession : IAsyncDisposable
         await _engine.RunAsync(() =>
         {
             ct.ThrowIfCancellationRequested();
-            if (_decodedInput == null) DecodeInputInternal();
-
-            var initialCtx = BuildWireContext(sceneStamp: "");
-            var wireMap = EngineWire.BuildMap(Edit, initialCtx, _catalog);
-
-            if (_nativeSession == null)
-            {
-                string json = EngineWire.SerializeMap(wireMap);
-                var (ses, _) = _engine.OpenSession(_decodedInput!, json);
-                _nativeSession = ses;
-                _appliedWire = wireMap;
-            }
-
-            UploadSceneLayersIfNeededInternal();
-
-            string stampNow = _uploadedSceneStamp;
-            var fullMap = EngineWire.BuildMap(Edit, BuildWireContext(stampNow), _catalog);
-            var step = EngineWire.ComputeStepDelta(_appliedWire, fullMap);
-            if (step.Count > 0)
-                _engine.SetSessionParams(_nativeSession!, EngineWire.SerializeMap(step));
-
-            var output = _engine.RenderSession(_nativeSession!, tier, forceReprint);
+            var output = RenderPicture(tier, forceReprint);
             _developedProPhoto?.Dispose();
             _developedProPhoto = output.Frame;
             DevelopedSize = new PixelSize((int)output.Width, (int)output.Height);
             LastRenderMs = output.ElapsedMs;
             LastRenderWasReprint = output.Reprint;
-
             ComputeHistogramInternal();
         }, ct).ConfigureAwait(false);
 
-        FrameUpdated?.Invoke();
+        if (!ct.IsCancellationRequested) FrameUpdated?.Invoke();
     }
 
-    private async Task UpdateSessionParamsAndRenderAsync(string tier, bool forceReprint, CancellationToken ct)
-    {
-        await _engine.RunAsync(() =>
-        {
-            ct.ThrowIfCancellationRequested();
-            if (_nativeSession == null)
-            {
-                if (_decodedInput == null) DecodeInputInternal();
-                var initMap = EngineWire.BuildMap(Edit, BuildWireContext(""), _catalog);
-                var (ses, _) = _engine.OpenSession(_decodedInput!, EngineWire.SerializeMap(initMap));
-                _nativeSession = ses;
-                _appliedWire = initMap;
-            }
-
-            UploadSceneLayersIfNeededInternal();
-            var fullMap = EngineWire.BuildMap(Edit, BuildWireContext(_uploadedSceneStamp), _catalog);
-            var step = EngineWire.ComputeStepDelta(_appliedWire, fullMap);
-            if (step.Count > 0)
-                _engine.SetSessionParams(_nativeSession!, EngineWire.SerializeMap(step));
-
-            var output = _engine.RenderSession(_nativeSession!, tier, forceReprint);
-            _developedProPhoto?.Dispose();
-            _developedProPhoto = output.Frame;
-            DevelopedSize = new PixelSize((int)output.Width, (int)output.Height);
-            LastRenderMs = output.ElapsedMs;
-            LastRenderWasReprint = output.Reprint;
-
-            ComputeHistogramInternal();
-        }, ct).ConfigureAwait(false);
-
-        FrameUpdated?.Invoke();
-    }
+    private Task UpdateSessionParamsAndRenderAsync(string tier, bool forceReprint, CancellationToken ct) =>
+        OpenEngineAndRenderAsync(tier, forceReprint, ct);
 
     private async Task UpdateHistogramAndNotifyAsync(CancellationToken ct)
     {
@@ -435,7 +490,7 @@ public sealed class OpenFrameSession : IAsyncDisposable
 
         var stamp = SceneLayerWire.ComputeStamp(
             bakedList.Select(b => (b.Layer, b.W, b.H, b.Gain)).ToList(),
-            MaskMatrix.Identity);
+            _decodedToSource);
 
         if (stamp == _uploadedSceneStamp) return;
 
@@ -457,7 +512,7 @@ public sealed class OpenFrameSession : IAsyncDisposable
                 descs[i].LogGain[1] = bakedList[i].Gain.G;
                 descs[i].LogGain[2] = bakedList[i].Gain.B;
             }
-            _engine.SetSceneLayers(_nativeSession, descs, MaskMatrix.Identity.ToFloat9(), stamp);
+            _engine.SetSceneLayers(_nativeSession, descs, _decodedToSource.ToFloat9(), stamp);
             _uploadedSceneStamp = stamp;
         }
         finally
@@ -531,7 +586,7 @@ public sealed class OpenFrameSession : IAsyncDisposable
     {
         if (_developedProPhoto == null) return;
         HistogramBins = WithLayer2AndLocalLayers((l2, locals) =>
-            _engine.ComputeHistogram(_developedProPhoto, l2, locals));
+            _engine.ComputeViewHistogram(_developedProPhoto, l2, locals, BuildViewState()));
     }
 
     public async Task<float[]> SamplePixelAsync(float normU, float normV, CancellationToken ct = default)
@@ -611,6 +666,8 @@ public sealed class OpenFrameSession : IAsyncDisposable
         bool fullResolution = true,
         CancellationToken ct = default)
     {
+        if (!Edit.AppliesFilm && recipe.Format is ExportFormat.TiffDi or ExportFormat.Cube)
+            throw new InvalidOperationException(Localizer.L("This format requires film simulation."));
         if (recipe.Format == ExportFormat.Cube)
         {
             await _engine.RunAsync(() =>
@@ -622,15 +679,7 @@ public sealed class OpenFrameSession : IAsyncDisposable
         await _engine.RunAsync(() =>
         {
             ct.ThrowIfCancellationRequested();
-            if (_nativeSession == null)
-            {
-                if (_decodedInput == null) DecodeInputInternal();
-                var initMap = EngineWire.BuildMap(Edit, BuildWireContext(""), _catalog);
-                var (ses, _) = _engine.OpenSession(_decodedInput!, EngineWire.SerializeMap(initMap));
-                _nativeSession = ses;
-                _appliedWire = initMap;
-            }
-            UploadSceneLayersIfNeededInternal();
+            if (Edit.AppliesFilm) SynchronizeNativeEdit();
 
             SpkRgba16FrameHandle? ownedFull = null;
             try
@@ -644,7 +693,7 @@ public sealed class OpenFrameSession : IAsyncDisposable
                 }
                 else if (fullResolution || _developedProPhoto == null)
                 {
-                    var ren = _engine.RenderSession(_nativeSession!, "full", forceReprint: false);
+                    var ren = RenderPicture("full");
                     ownedFull = ren.Frame;
                     srcFrame = ren.Frame;
                 }
@@ -712,6 +761,79 @@ public sealed class OpenFrameSession : IAsyncDisposable
         }, ct).ConfigureAwait(false);
     }
 
+    public Task ExportPrintSheetAsync(string path, ExportFormat format, PrintLayout layout, CancellationToken ct = default) =>
+        _engine.RunAsync(() =>
+        {
+            var rendered = RenderPicture("full");
+            using var frame = rendered.Frame;
+            ct.ThrowIfCancellationRequested();
+            var crop = Edit.PrintCrop;
+            var picture = crop.OutputDimensions(new PixelSize((int)rendered.Width, (int)rendered.Height));
+            var plan = PrintSheetPlan.Compute(layout, picture);
+            if (plan.Refusal is { } refusal)
+                throw new InvalidOperationException(Localizer.L("Print layout cannot be rendered: %@", refusal.ToString()));
+
+            WritePrintSheet(path, format, plan, frame, crop);
+        }, ct);
+
+    private unsafe void WritePrintSheet(string path, ExportFormat format, PrintSheetPlan plan,
+        SpkRgba16FrameHandle frame, PrintCrop crop)
+    {
+        WithLayer2AndLocalLayers((layer2, locals) =>
+        {
+            nint pathUtf8 = 0, formatUtf8 = 0, spaceUtf8 = 0;
+            try
+            {
+                pathUtf8 = Marshal.StringToCoTaskMemUTF8(path);
+                formatUtf8 = Marshal.StringToCoTaskMemUTF8(format.WireCode());
+                spaceUtf8 = Marshal.StringToCoTaskMemUTF8("srgb");
+                fixed (SpkLocalLayer* masks = locals)
+                {
+                    var item = new SpkSheetItem
+                    {
+                        Frame = frame.DangerousGetHandle(),
+                        Layer2 = layer2,
+                        LocalLayers = (nint)masks,
+                        LocalLayerCount = (uint)locals.Length,
+                        CropX = (float)crop.Crop.X,
+                        CropY = (float)crop.Crop.Y,
+                        CropW = (float)crop.Crop.W,
+                        CropH = (float)crop.Crop.H,
+                        RotateSteps = crop.NormalizedTurns,
+                        FlipH = crop.FlipH ? 1 : 0,
+                        FlipV = crop.FlipV ? 1 : 0
+                    };
+                    var options = new SpkSheetOptions
+                    {
+                        OutputPathUtf8 = pathUtf8, Format = formatUtf8, TargetSpace = spaceUtf8,
+                        PageW = (uint)plan.SheetPixels.Width, PageH = (uint)plan.SheetPixels.Height,
+                        Cols = 1, Rows = 1, Dpi = (uint)plan.Layout.Ppi, JpegQuality = 95,
+                        CropMarks = plan.Layout.CropMarks ? 1 : 0, Overwrite = 1
+                    };
+                    options.BgRgb[0] = options.BgRgb[1] = options.BgRgb[2] = 255;
+                    options.TextRgb[0] = options.TextRgb[1] = options.TextRgb[2] = 40;
+                    var area = plan.AreaPixels;
+                    var placed = plan.PlacedPixels;
+                    var placement = new SpkPrintSheetPlacement
+                    {
+                        AreaX0 = area.MinX, AreaY0 = area.MinY, AreaX1 = area.MaxX, AreaY1 = area.MaxY,
+                        PlacedX0 = placed.MinX, PlacedY0 = placed.MinY,
+                        PlacedX1 = placed.MaxX, PlacedY1 = placed.MaxY,
+                        StraightenDeg = (float)crop.StraightenDeg
+                    };
+                    _engine.ExportPrintSheet(item, options, placement);
+                }
+            }
+            finally
+            {
+                Marshal.ZeroFreeCoTaskMemUTF8(pathUtf8);
+                Marshal.ZeroFreeCoTaskMemUTF8(formatUtf8);
+                Marshal.ZeroFreeCoTaskMemUTF8(spaceUtf8);
+            }
+            return true;
+        });
+    }
+
     public SpkViewState BuildViewState(
         float zoom = 0f,
         float panX = 0f,
@@ -740,12 +862,30 @@ public sealed class OpenFrameSession : IAsyncDisposable
         return v;
     }
 
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
-        _developedProPhoto?.Dispose();
-        _originalLinearPreview?.Dispose();
-        _nativeSession?.Dispose();
-        _decodedInput?.Dispose();
-        return ValueTask.CompletedTask;
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        _lifetime.Cancel();
+        try
+        {
+            // Wait for any native work already using these handles before releasing them.
+            await _engine.RunAsync(() =>
+            {
+                _developedProPhoto?.Dispose();
+                _originalLinearPreview?.Dispose();
+                _nativeSession?.Dispose();
+                _decodedInput?.Dispose();
+                _syntheticInput?.Dispose();
+                _syntheticInput = null;
+                _developedProPhoto = null;
+                _originalLinearPreview = null;
+                _nativeSession = null;
+                _decodedInput = null;
+            }).ConfigureAwait(false);
+        }
+        finally
+        {
+            _lifetime.Dispose();
+        }
     }
 }

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
@@ -9,6 +10,7 @@ using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using SpektraLab.App.ViewModels;
 using SpektraLab.Core.Interop;
+using SpektraLab.Core.Localization;
 using SpektraLab.Core.Model;
 using SpektraLab.Core.Storage;
 
@@ -20,11 +22,27 @@ public sealed class LightTileItem : INotifyPropertyChanged
     private BitmapSource? _thumb;
     public LibraryFrameRecord Record { get; }
     public string Caption { get; }
+    public string? ThumbnailError { get; private set; }
+    public string StateBadge => ThumbnailError != null ? Localizer.L("Preview failed") :
+        Record.OriginalState != OriginalStateKind.Available ? Localizer.L("Missing") :
+        Thumbnail == null ? Localizer.L("Loading") : "";
+
+    public void SetThumbnailError(string error)
+    {
+        ThumbnailError = error;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ThumbnailError)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(StateBadge)));
+    }
 
     public BitmapSource? Thumbnail
     {
         get => _thumb;
-        set { _thumb = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Thumbnail))); }
+        set
+        {
+            _thumb = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Thumbnail)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(StateBadge)));
+        }
     }
 
     public double TileWidth
@@ -41,17 +59,24 @@ public sealed class LightTileItem : INotifyPropertyChanged
     public double TileHeight => _tileWidth * 0.72;
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public LightTileItem(LibraryFrameRecord rec, string caption)
+    public LightTileItem(LibraryFrameRecord rec, string caption, BitmapSource? thumb = null)
     {
         Record = rec;
         Caption = caption;
+        _thumb = thumb;
     }
 }
 
 public partial class LightTableView : UserControl
 {
+    private const int PageSize = 120;
     private MainViewModel? _vm;
+    private int _page;
+    private int _thumbnailGeneration;
+    private readonly SemaphoreSlim _thumbnailWorkers = new(4);
+    private readonly ConcurrentDictionary<Guid, BitmapSource> _thumbCache = new();
     private readonly ObservableCollection<LightTileItem> _items = [];
+    private CancellationTokenSource? _sheetCts;
 
     public LightTableView()
     {
@@ -75,26 +100,46 @@ public partial class LightTableView : UserControl
     public void Refresh()
     {
         if (_vm == null) return;
+        var rows = _vm.Frames;
+        int pages = Math.Max(1, (rows.Count + PageSize - 1) / PageSize);
+        _page = Math.Clamp(_page, 0, pages - 1);
+        PageBar.Visibility = pages > 1 ? Visibility.Visible : Visibility.Collapsed;
+        BtnPreviousPage.IsEnabled = _page > 0;
+        BtnNextPage.IsEnabled = _page + 1 < pages;
+        PageCount.Text = $"{_page + 1} / {pages}";
+
+        int generation = Interlocked.Increment(ref _thumbnailGeneration);
+        if (_thumbCache.Count >= 3 * PageSize) _thumbCache.Clear();
+        var selectedIds = LightBoxList.SelectedItems.Cast<LightTileItem>().Select(t => t.Record.Id).ToHashSet();
+
         _items.Clear();
-        foreach (var f in _vm.Frames)
+        foreach (var f in rows.Skip(_page * PageSize).Take(PageSize))
         {
             var edit = CatalogStore.DeserializeEdit(f.EditJson);
             string stock = _vm.StockCatalog.Stock(edit.Params.FilmStock)?.ShortName ?? edit.Params.FilmStock;
-            var item = new LightTileItem(f, $"{f.FileName} · {stock}") { TileWidth = SldTileSize.Value };
+            _thumbCache.TryGetValue(f.Id, out var cached);
+            var item = new LightTileItem(f, $"{f.FileName} · {stock}", cached) { TileWidth = SldTileSize.Value };
             _items.Add(item);
-            if (f.OriginalState == OriginalStateKind.Available && System.IO.File.Exists(f.SourcePath))
-                LoadThumb(item);
+            if (selectedIds.Contains(f.Id)) LightBoxList.SelectedItems.Add(item);
+            if (cached == null && f.OriginalState == OriginalStateKind.Available && System.IO.File.Exists(f.SourcePath))
+                _ = LoadThumbAsync(item, generation);
         }
-        TxtLightEmpty.Visibility = _items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        TxtLightEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void LoadThumb(LightTileItem item)
+    private void OnPreviousPage(object sender, RoutedEventArgs e) { _page--; Refresh(); }
+    private void OnNextPage(object sender, RoutedEventArgs e) { _page++; Refresh(); }
+
+    private async Task LoadThumbAsync(LightTileItem item, int generation)
     {
-        _ = Task.Run(() =>
+        await _thumbnailWorkers.WaitAsync();
+        try
         {
-            try
+            if (generation != _thumbnailGeneration) return;
+            var rec = item.Record;
+            var bmp = await Task.Run(() =>
             {
-                var res = EngineActor.LoadThumbnail(item.Record.SourcePath, 420);
+                var res = EngineActor.LoadThumbnail(rec.SourcePath, 420);
                 var bgra = new byte[res.Rgba8.Length];
                 for (int i = 0; i < bgra.Length; i += 4)
                 {
@@ -103,12 +148,16 @@ public partial class LightTableView : UserControl
                     bgra[i + 2] = res.Rgba8[i + 0];
                     bgra[i + 3] = res.Rgba8[i + 3];
                 }
-                var bmp = BitmapSource.Create((int)res.Width, (int)res.Height, 96, 96, PixelFormats.Bgra32, null, bgra, checked((int)res.Width * 4));
-                bmp.Freeze();
-                Dispatcher.BeginInvoke(() => item.Thumbnail = bmp);
-            }
-            catch { }
-        });
+                var image = BitmapSource.Create((int)res.Width, (int)res.Height, 96, 96, PixelFormats.Bgra32, null, bgra, checked((int)res.Width * 4));
+                image.Freeze();
+                return image;
+            });
+            if (generation != _thumbnailGeneration) return;
+            _thumbCache[rec.Id] = bmp;
+            item.Thumbnail = bmp;
+        }
+        catch (EngineException ex) { item.SetThumbnailError(ex.Message); }
+        finally { _thumbnailWorkers.Release(); }
     }
 
     private void OnTileSizeChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -123,17 +172,27 @@ public partial class LightTableView : UserControl
             await _vm.OpenFrameAsync(t.Record, AppWorkspace.Develop);
     }
 
+    private void OnCancelSheetClick(object sender, RoutedEventArgs e)
+    {
+        _sheetCts?.Cancel();
+        if (TxtSheetStatus.Visibility == Visibility.Visible)
+            TxtSheetStatus.Text = Localizer.L("Cancelling...");
+    }
+
     private async void OnExportSheetClick(object sender, RoutedEventArgs e)
     {
-        if (_vm == null || _items.Count == 0) return;
+        if (_vm is not { } vm || _items.Count == 0 || !vm.CanMutateFrame || _sheetCts != null) return;
         var selected = LightBoxList.SelectedItems.Cast<LightTileItem>().Select(t => t.Record).ToList();
-        if (selected.Count == 0) selected = _vm.Frames.Take(12).ToList();
+        if (selected.Count == 0) selected = vm.Frames.Take(12).ToList();
 
-        var dlg = new SaveFileDialog { FileName = "ContactSheet.jpg", Filter = "JPEG (*.jpg)|*.jpg|PNG (*.png)|*.png|TIFF 16-bit (*.tif)|*.tif" };
+        var dlg = new SaveFileDialog
+        {
+            FileName = "ContactSheet.jpg",
+            Filter = $"{Localizer.L("JPEG")} (*.jpg)|*.jpg|{Localizer.L("PNG")} (*.png)|*.png|{Localizer.L("16-bit TIFF")} (*.tif)|*.tif"
+        };
         if (dlg.ShowDialog() != true) return;
 
         int cols = CmbCols.SelectedItem is int c ? c : 4;
-        int rows = Math.Max(1, (int)Math.Ceiling(selected.Count / (double)cols));
         string hdr = TxtHeader.Text ?? "";
         bool marks = ChkCropMarks.IsChecked == true;
         string fmt = System.IO.Path.GetExtension(dlg.FileName).ToLowerInvariant() switch
@@ -143,79 +202,133 @@ public partial class LightTableView : UserControl
             _ => "jpeg"
         };
 
-        await using var batch = _vm.Scheduler.BeginBatchExport();
-        await Task.Run(() =>
+        _sheetCts = new CancellationTokenSource();
+        var token = _sheetCts.Token;
+        BtnExportSheet.IsEnabled = false;
+        BtnCancelSheet.IsEnabled = true;
+        TxtSheetStatus.Visibility = Visibility.Visible;
+        TxtSheetStatus.Text = Localizer.L("Exporting contact sheet…");
+        try
         {
-            var ownedFrames = new List<SpkRgba16FrameHandle>(selected.Count);
-            var allocStrings = new List<nint>();
-            try
+            await using var batch = await vm.Scheduler.BeginBatchExportAsync(token);
+            var context = vm.BuildWireContext();
+            string[] failures = await vm.Engine.RunAsync(() =>
+                WriteContactSheet(vm.Engine, selected, context, dlg.FileName, fmt, hdr, cols, marks, token), token);
+            TxtSheetStatus.Text = failures.Length == 0
+                ? Localizer.L("Contact sheet exported to %@.", dlg.FileName)
+                : Localizer.L("Contact sheet exported with %d skipped photographs.", failures.Length);
+            if (failures.Length > 0)
+                TxtSheetStatus.Text += Environment.NewLine + string.Join(Environment.NewLine, failures);
+        }
+        catch (OperationCanceledException)
+        {
+            TxtSheetStatus.Text = Localizer.L("Contact sheet export cancelled.");
+        }
+        catch (Exception ex)
+        {
+            TxtSheetStatus.Text = Localizer.L("Contact sheet export failed. %@", ex.Message);
+        }
+        finally
+        {
+            _sheetCts.Dispose();
+            _sheetCts = null;
+            BtnCancelSheet.IsEnabled = false;
+            BtnExportSheet.IsEnabled = true;
+        }
+    }
+
+    private static string[] WriteContactSheet(
+        EngineActor engine, IReadOnlyList<LibraryFrameRecord> frames, WireContext context,
+        string path, string format, string header, int columns, bool cropMarks, CancellationToken ct)
+    {
+        var ownedFrames = new List<SpkRgba16FrameHandle>(frames.Count);
+        var strings = new List<nint>();
+        var items = new List<SpkSheetItem>(frames.Count);
+        var failures = new List<string>();
+        nint Utf8(string text)
+        {
+            var pointer = Marshal.StringToCoTaskMemUTF8(text);
+            strings.Add(pointer);
+            return pointer;
+        }
+
+        try
+        {
+            foreach (var frame in frames)
             {
-                var items = new SpkSheetItem[selected.Count];
-                for (int i = 0; i < selected.Count; i++)
+                ct.ThrowIfCancellationRequested();
+                if (!System.IO.File.Exists(frame.SourcePath))
                 {
-                    var f = selected[i];
-                    var ed = CatalogStore.DeserializeEdit(f.EditJson);
-                    using var dec = EngineActor.DecodeFrame(f.SourcePath);
-                    var initMap = EngineWire.BuildMap(ed, _vm.BuildWireContext());
-                    var (ses, _) = _vm.Engine.OpenSession(dec.Frame, EngineWire.SerializeMap(initMap));
-                    using (ses)
+                    failures.Add(frame.FileName);
+                    continue;
+                }
+
+                try
+                {
+                    var edit = CatalogStore.DeserializeEdit(frame.EditJson);
+                    using var decoded = EngineActor.DecodeFrame(frame.SourcePath);
+                    var wire = EngineWire.BuildMap(edit, context);
+                    var (session, _) = engine.OpenSession(decoded.Frame, EngineWire.SerializeMap(wire));
+                    using (session)
                     {
-                        var ren = _vm.Engine.RenderSession(ses, "preview", false);
-                        ownedFrames.Add(ren.Frame);
-                        nint capPtr = Marshal.StringToCoTaskMemUTF8(f.FileName);
-                        allocStrings.Add(capPtr);
-                        items[i] = new SpkSheetItem
+                        var rendered = engine.RenderSession(session, "preview", false);
+                        ownedFrames.Add(rendered.Frame);
+                        var crop = edit.PrintCrop;
+                        items.Add(new SpkSheetItem
                         {
-                            Frame = ren.Frame.DangerousGetHandle(),
-                            Layer2 = ed.Adjustments.ToNative(),
-                            CropX = (float)ed.PrintCrop.Crop.X,
-                            CropY = (float)ed.PrintCrop.Crop.Y,
-                            CropW = (float)ed.PrintCrop.Crop.W,
-                            CropH = (float)ed.PrintCrop.Crop.H,
-                            RotateSteps = ed.PrintCrop.NormalizedTurns,
-                            FlipH = ed.PrintCrop.FlipH ? 1 : 0,
-                            FlipV = ed.PrintCrop.FlipV ? 1 : 0,
-                            CaptionUtf8 = capPtr
-                        };
+                            Frame = rendered.Frame.DangerousGetHandle(),
+                            Layer2 = edit.Adjustments.ToNative(),
+                            CropX = (float)crop.Crop.X,
+                            CropY = (float)crop.Crop.Y,
+                            CropW = (float)crop.Crop.W,
+                            CropH = (float)crop.Crop.H,
+                            RotateSteps = crop.NormalizedTurns,
+                            FlipH = crop.FlipH ? 1 : 0,
+                            FlipV = crop.FlipV ? 1 : 0,
+                            CaptionUtf8 = Utf8(frame.FileName)
+                        });
                     }
                 }
-
-                nint pOut = Marshal.StringToCoTaskMemUTF8(dlg.FileName);
-                nint pFmt = Marshal.StringToCoTaskMemUTF8(fmt);
-                nint pSpc = Marshal.StringToCoTaskMemUTF8("srgb");
-                nint pHdr = Marshal.StringToCoTaskMemUTF8(hdr);
-                allocStrings.AddRange([pOut, pFmt, pSpc, pHdr]);
-
-                var opts = new SpkSheetOptions
+                catch (EngineException ex)
                 {
-                    OutputPathUtf8 = pOut,
-                    Format = pFmt,
-                    TargetSpace = pSpc,
-                    PageW = 2480,
-                    PageH = 3508,
-                    Cols = (uint)cols,
-                    Rows = (uint)rows,
-                    MarginPx = 100,
-                    GapPx = 40,
-                    Dpi = 300,
-                    JpegQuality = 92,
-                    CropMarks = marks ? 1 : 0,
-                    Overwrite = 1,
-                    HeaderUtf8 = pHdr
-                };
-                unsafe
-                {
-                    opts.BgRgb[0] = 24; opts.BgRgb[1] = 24; opts.BgRgb[2] = 26;
-                    opts.TextRgb[0] = 228; opts.TextRgb[1] = 226; opts.TextRgb[2] = 221;
+                    failures.Add($"{frame.FileName}: {ex.Message}");
                 }
-                _vm.Engine.ExportSheet(items, opts);
             }
-            finally
+
+            ct.ThrowIfCancellationRequested();
+            if (items.Count == 0)
+                throw new InvalidOperationException(Localizer.L("No photographs could be developed for the contact sheet.")
+                    + Environment.NewLine + string.Join(Environment.NewLine, failures));
+
+            var options = new SpkSheetOptions
             {
-                foreach (var p in allocStrings) Marshal.ZeroFreeCoTaskMemUTF8(p);
-                foreach (var h in ownedFrames) h.Dispose();
+                OutputPathUtf8 = Utf8(path),
+                Format = Utf8(format),
+                TargetSpace = Utf8("srgb"),
+                PageW = 2480,
+                PageH = 3508,
+                Cols = (uint)columns,
+                Rows = (uint)((items.Count + columns - 1) / columns),
+                MarginPx = 100,
+                GapPx = 40,
+                Dpi = 300,
+                JpegQuality = 92,
+                CropMarks = cropMarks ? 1 : 0,
+                Overwrite = 1,
+                HeaderUtf8 = Utf8(header)
+            };
+            unsafe
+            {
+                options.BgRgb[0] = 24; options.BgRgb[1] = 24; options.BgRgb[2] = 26;
+                options.TextRgb[0] = 228; options.TextRgb[1] = 226; options.TextRgb[2] = 221;
             }
-        });
-        MessageBox.Show($"Exported Contact Sheet to {dlg.FileName}", "Light Table");
+            engine.ExportSheet(CollectionsMarshal.AsSpan(items), options);
+            return failures.ToArray();
+        }
+        finally
+        {
+            foreach (var pointer in strings) Marshal.ZeroFreeCoTaskMemUTF8(pointer);
+            foreach (var frame in ownedFrames) frame.Dispose();
+        }
     }
 }

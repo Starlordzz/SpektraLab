@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -81,7 +82,7 @@ public static class AppLanguageExtensions
 /// Four-language localization hub backed by compiled JSON string tables extracted from Mac 2.5.0.
 /// Supports English bypass, disambiguated <c>context</c> keys, and Cocoa printf placeholders.
 /// </summary>
-public sealed partial class Localizer
+public sealed partial class Localizer : INotifyPropertyChanged
 {
     public static Localizer Shared { get; } = new();
 
@@ -93,6 +94,7 @@ public sealed partial class Localizer
     private static partial Regex PrintfTokenRegex();
 
     public event Action<AppLanguage>? LanguageChanged;
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     public AppLanguage Current
     {
@@ -107,7 +109,11 @@ public sealed partial class Localizer
                 if (changed && value != AppLanguage.English && !_tables.ContainsKey(value))
                     LoadTableUnsafe(value);
             }
-            if (changed) LanguageChanged?.Invoke(value);
+            if (changed)
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Current)));
+                LanguageChanged?.Invoke(value);
+            }
         }
     }
 
@@ -126,7 +132,7 @@ public sealed partial class Localizer
         lock (_lock)
         {
             lang = _current;
-            if (lang != AppLanguage.English)
+            if (lang != AppLanguage.English || key.StartsWith("Windows.", StringComparison.Ordinal))
             {
                 if (!_tables.TryGetValue(lang, out table))
                 {
@@ -137,9 +143,9 @@ public sealed partial class Localizer
         }
 
         string template = key;
-        if (lang != AppLanguage.English && table != null)
+        if (table != null)
         {
-            if (context != null && table.TryGetValue($"{context}\u0004{key}", out string? ctxVal) && !string.IsNullOrEmpty(ctxVal))
+            if (context != null && table.TryGetValue($"{key} {{{context}}}", out string? ctxVal) && !string.IsNullOrEmpty(ctxVal))
                 template = ctxVal;
             else if (table.TryGetValue(key, out string? plainVal) && !string.IsNullOrEmpty(plainVal))
                 template = plainVal;

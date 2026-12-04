@@ -4,7 +4,7 @@
         xmlns:loc="clr-namespace:SpektraLab.App.Localization"
         Title="{loc:Loc Export}" Width="860" Height="640" MinWidth="760" MinHeight="560"
         WindowStartupLocation="CenterOwner"
-        Background="{StaticResource BrushBgSurface}">
+        Background="{DynamicResource BrushBgSurface}">
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -21,7 +21,7 @@
                              Content="{loc:Loc Print Layout}" Click="OnTabSwitchClick"/>
             </UniformGrid>
             <TextBlock x:Name="TxtFrameHeader" HorizontalAlignment="Right" VerticalAlignment="Center"
-                       Foreground="{StaticResource BrushTextSecondary}" Style="{StaticResource TabularTextStyle}"/>
+                       Foreground="{DynamicResource BrushTextSecondary}" Style="{StaticResource TabularTextStyle}"/>
         </DockPanel>
 
         <!-- TAB 1: SINGLE / BATCH EXPORT -->
@@ -33,26 +33,26 @@
             </Grid.ColumnDefinitions>
 
             <!-- Left Column: Scope & Saved Export Recipes -->
-            <Border Grid.Column="0" Background="{StaticResource BrushBgBase}" BorderBrush="{StaticResource BrushBorderSubtle}"
+            <Border Grid.Column="0" Background="{DynamicResource BrushBgBase}" BorderBrush="{DynamicResource BrushBorderSubtle}"
                     BorderThickness="1" CornerRadius="{StaticResource CornerMd}" Padding="12">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Margin="0,0,0,6" Text="Export Scope"/>
-                    <RadioButton x:Name="RadScopeCurrent" Foreground="{StaticResource BrushTextPrimary}" Margin="0,2"
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Margin="0,0,0,6" Text="{loc:Loc Key='Export Scope'}"/>
+                    <RadioButton x:Name="RadScopeCurrent" Foreground="{DynamicResource BrushTextPrimary}" Margin="0,2"
                                  IsChecked="True" Click="OnExportScopeChanged"/>
-                    <RadioButton x:Name="RadScopeSelected" Foreground="{StaticResource BrushTextPrimary}" Margin="0,2,0,10"
+                    <RadioButton x:Name="RadScopeSelected" Foreground="{DynamicResource BrushTextPrimary}" Margin="0,2,0,10"
                                  Click="OnExportScopeChanged"/>
 
                     <Border Style="{StaticResource HairlineDividerStyle}"/>
-                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="Export Recipes"/>
-                    <ListBox x:Name="LstExportRecipes" Height="190" Background="{StaticResource BrushBgSurface}"
-                             Foreground="{StaticResource BrushTextPrimary}" BorderBrush="{StaticResource BrushBorderSubtle}"
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="{loc:Loc Key='Export Recipes'}"/>
+                    <ListBox x:Name="LstExportRecipes" Height="190" Background="{DynamicResource BrushBgSurface}"
+                             Foreground="{DynamicResource BrushTextPrimary}" BorderBrush="{DynamicResource BrushBorderSubtle}"
                              BorderThickness="1" DisplayMemberPath="Title" SelectionChanged="OnRecipeSelected"/>
 
                     <TextBox x:Name="TxtRecipeName" Style="{StaticResource DarkTextBoxStyle}" Margin="0,8,0,6"
-                             ToolTip="Recipe Name"/>
+                             ToolTip="{loc:Loc Key='Recipe Name'}"/>
                     <UniformGrid Rows="1">
-                        <Button Style="{StaticResource DarkButtonStyle}" Content="Save Recipe" Margin="0,0,4,0" Click="OnSaveRecipeClick"/>
-                        <Button Style="{StaticResource DarkButtonStyle}" Content="Delete" Click="OnDeleteRecipeClick"/>
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="{loc:Loc Key='Save Recipe'}" Margin="0,0,4,0" Click="OnSaveRecipeClick"/>
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="{loc:Loc Key='Delete'}" Click="OnDeleteRecipeClick"/>
                     </UniformGrid>
                 </StackPanel>
             </Border>
@@ -60,7 +60,7 @@
             <!-- Right Column: Recipe Options & Execution -->
             <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="0,0,4,0">
-                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Margin="0,0,0,6" Text="Format &amp; Colour Space"/>
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Margin="0,0,0,6" Text="{loc:Loc Key='Format &amp; Colour Space'}"/>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="140"/>
@@ -75,13 +75,13 @@
                             <RowDefinition Height="34"/>
                         </Grid.RowDefinitions>
 
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc Format}" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
-                        <ComboBox x:Name="CmbExportFormat" Grid.Row="0" Grid.Column="1" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnFormatChanged"/>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc Format}" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
+                        <ComboBox x:Name="CmbExportFormat" ItemTemplate="{StaticResource LocalizedOptionTemplate}" Grid.Row="0" Grid.Column="1" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnFormatChanged"/>
 
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Color Space" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
-                        <ComboBox x:Name="CmbTargetSpace" Grid.Row="1" Grid.Column="1" Style="{StaticResource DarkComboBoxStyle}"/>
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Loc Key='Color Space'}" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
+                        <ComboBox x:Name="CmbTargetSpace" ItemTemplate="{StaticResource LocalizedOptionTemplate}" Grid.Row="1" Grid.Column="1" Style="{StaticResource DarkComboBoxStyle}"/>
 
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Quality (JPEG/HEIF)" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc Key='Quality (JPEG/HEIF)'}" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
                         <DockPanel Grid.Row="2" Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock x:Name="TxtQualityVal" DockPanel.Dock="Right" Width="40" TextAlignment="Right"
                                        Style="{StaticResource TabularTextStyle}" Text="92"/>
@@ -89,28 +89,28 @@
                                     ValueChanged="OnQualitySliderChanged"/>
                         </DockPanel>
 
-                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Max Long Edge (px)" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc Key='Max Long Edge (px)'}" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
                         <TextBox x:Name="TxtMaxLongEdge" Grid.Row="3" Grid.Column="1" Style="{StaticResource DarkTextBoxStyle}" Text="0"
-                                 ToolTip="0 exports full native resolution"/>
+                                 ToolTip="{loc:Loc Key='0 exports full native resolution'}"/>
 
-                        <TextBlock Grid.Row="4" Grid.Column="0" Text="DPI" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="DPI" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
                         <TextBox x:Name="TxtExportDpi" Grid.Row="4" Grid.Column="1" Style="{StaticResource DarkTextBoxStyle}" Text="300"/>
 
-                        <TextBlock Grid.Row="5" Grid.Column="0" Text="Filename Suffix" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
+                        <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:Loc Key='Filename Suffix'}" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
                         <TextBox x:Name="TxtFilenameSuffix" Grid.Row="5" Grid.Column="1" Style="{StaticResource DarkTextBoxStyle}" Text="_spektra"/>
                     </Grid>
 
                     <Border Style="{StaticResource HairlineDividerStyle}"/>
                     <StackPanel Orientation="Vertical">
-                        <CheckBox x:Name="ChkIncludeMetadata" Style="{StaticResource DarkCheckBoxStyle}" IsChecked="True" Content="Embed EXIF &amp; camera metadata"/>
-                        <CheckBox x:Name="ChkIncludeWatermarks" Style="{StaticResource DarkCheckBoxStyle}" IsChecked="True" Content="Burn active watermarks into output"/>
-                        <CheckBox x:Name="ChkOverwrite" Style="{StaticResource DarkCheckBoxStyle}" IsChecked="True" Content="Overwrite existing destination file(s)"/>
+                        <CheckBox x:Name="ChkIncludeMetadata" Style="{StaticResource DarkCheckBoxStyle}" IsChecked="True" Content="{loc:Loc Key='Embed EXIF &amp; camera metadata'}"/>
+                        <CheckBox x:Name="ChkIncludeWatermarks" Style="{StaticResource DarkCheckBoxStyle}" IsChecked="True" Content="{loc:Loc Key='Burn active watermarks into output'}"/>
+                        <CheckBox x:Name="ChkOverwrite" Style="{StaticResource DarkCheckBoxStyle}" IsChecked="True" Content="{loc:Loc Key='Overwrite existing destination file(s)'}"/>
                     </StackPanel>
 
-                    <Border Background="{StaticResource BrushBgBase}" BorderBrush="{StaticResource BrushBorderSubtle}"
+                    <Border Background="{DynamicResource BrushBgBase}" BorderBrush="{DynamicResource BrushBorderSubtle}"
                             BorderThickness="1" CornerRadius="{StaticResource CornerSm}" Padding="12" Margin="0,12,0,0">
                         <StackPanel>
-                            <TextBlock x:Name="TxtExportStatus" Text="Ready to export." Foreground="{StaticResource BrushTextSecondary}" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="TxtExportStatus" Text="{loc:Loc Key='Ready to export.'}" Foreground="{DynamicResource BrushTextSecondary}" TextWrapping="Wrap"/>
                             <ProgressBar x:Name="PrgExport" Height="6" Margin="0,8,0,0" Minimum="0" Maximum="100" Value="0"/>
                         </StackPanel>
                     </Border>
@@ -127,7 +127,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- Left Column: Live Sheet Plan Preview -->
-            <Border Grid.Column="0" Background="{StaticResource BrushBgBase}" BorderBrush="{StaticResource BrushBorderSubtle}"
+            <Border Grid.Column="0" Background="{DynamicResource BrushBgBase}" BorderBrush="{DynamicResource BrushBorderSubtle}"
                     BorderThickness="1" CornerRadius="{StaticResource CornerMd}" Padding="12">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -139,11 +139,11 @@
                     <Canvas x:Name="PrintPreviewCanvas" Grid.Row="0" ClipToBounds="True" SizeChanged="OnPrintPreviewSizeChanged"/>
 
                     <TextBlock x:Name="TxtPrintMeta" Grid.Row="1" Margin="0,8,0,4"
-                               Style="{StaticResource TabularTextStyle}" Foreground="{StaticResource BrushTextSecondary}"/>
+                               Style="{StaticResource TabularTextStyle}" Foreground="{DynamicResource BrushTextSecondary}"/>
 
                     <Border x:Name="BannerPrintNotice" Grid.Row="2" Visibility="Collapsed"
                             BorderThickness="1" CornerRadius="{StaticResource CornerSm}" Padding="10,6" Margin="0,4,0,0">
-                        <TextBlock x:Name="TxtPrintNotice" TextWrapping="Wrap" Foreground="{StaticResource BrushTextPrimary}"/>
+                        <TextBlock x:Name="TxtPrintNotice" TextWrapping="Wrap" Foreground="{DynamicResource BrushTextPrimary}"/>
                     </Border>
                 </Grid>
             </Border>
@@ -151,33 +151,33 @@
             <!-- Right Column: Paper, Placement, Margins, Export -->
             <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="0,0,4,0">
-                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Margin="0,0,0,4" Text="Print Recipes"/>
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Margin="0,0,0,4" Text="{loc:Loc Key='Print Recipes'}"/>
                     <DockPanel Margin="0,2,0,6">
-                        <Button DockPanel.Dock="Right" Style="{StaticResource DarkButtonStyle}" Content="Del" Margin="4,0,0,0" Click="OnDeletePrintRecipeClick"/>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource DarkButtonStyle}" Content="Save" Margin="4,0,0,0" Click="OnSavePrintRecipeClick"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource DarkButtonStyle}" Content="{loc:Loc Key='Del'}" Margin="4,0,0,0" Click="OnDeletePrintRecipeClick"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource DarkButtonStyle}" Content="{loc:Loc Key='Save'}" Margin="4,0,0,0" Click="OnSavePrintRecipeClick"/>
                         <ComboBox x:Name="CmbPrintRecipes" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="Name" SelectionChanged="OnPrintRecipeSelected"/>
                     </DockPanel>
 
-                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="Paper &amp; Orientation"/>
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="{loc:Loc Key='Paper &amp; Orientation'}"/>
                     <UniformGrid Rows="1" Margin="0,2">
-                        <ComboBox x:Name="CmbPaper" Style="{StaticResource DarkComboBoxStyle}" Margin="0,0,4,0" SelectionChanged="OnPrintControlChanged"/>
-                        <ComboBox x:Name="CmbOrientation" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnPrintControlChanged"/>
+                        <ComboBox x:Name="CmbPaper" ItemTemplate="{StaticResource LocalizedOptionTemplate}" Style="{StaticResource DarkComboBoxStyle}" Margin="0,0,4,0" SelectionChanged="OnPrintControlChanged"/>
+                        <ComboBox x:Name="CmbOrientation" ItemTemplate="{StaticResource LocalizedOptionTemplate}" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnPrintControlChanged"/>
                     </UniformGrid>
 
                     <UniformGrid x:Name="PanelCustomPaper" Rows="1" Margin="0,6,0,2" Visibility="Collapsed">
                         <DockPanel Margin="0,0,4,0">
-                            <TextBlock Text="W (mm)" Width="48" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
+                            <TextBlock Text="{loc:Loc Key='W (mm)'}" Width="48" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
                             <TextBox x:Name="TxtCustomW" Style="{StaticResource DarkTextBoxStyle}" Text="210" TextChanged="OnPrintTextChanged"/>
                         </DockPanel>
                         <DockPanel>
-                            <TextBlock Text="H (mm)" Width="48" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
+                            <TextBlock Text="{loc:Loc Key='H (mm)'}" Width="48" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
                             <TextBox x:Name="TxtCustomH" Style="{StaticResource DarkTextBoxStyle}" Text="297" TextChanged="OnPrintTextChanged"/>
                         </DockPanel>
                     </UniformGrid>
 
-                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="Placement &amp; Grid Alignment"/>
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="{loc:Loc Key='Placement &amp; Grid Alignment'}"/>
                     <DockPanel Margin="0,2">
-                        <ComboBox x:Name="CmbPlacement" DockPanel.Dock="Top" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnPrintControlChanged"/>
+                        <ComboBox x:Name="CmbPlacement" ItemTemplate="{StaticResource LocalizedOptionTemplate}" DockPanel.Dock="Top" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnPrintControlChanged"/>
                         <UniformGrid x:Name="GridPrintPos" Rows="3" Columns="3" Width="96" Height="96" Margin="0,8,0,4" HorizontalAlignment="Left">
                             <ToggleButton Style="{StaticResource PillToggleStyle}" Tag="0,0" Margin="2" Click="OnPosCellClick"/>
                             <ToggleButton Style="{StaticResource PillToggleStyle}" Tag="1,0" Margin="2" Click="OnPosCellClick"/>
@@ -191,45 +191,45 @@
                         </UniformGrid>
                     </DockPanel>
 
-                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="Margins (mm) &amp; Border"/>
-                    <CheckBox x:Name="ChkLinkedMargins" Style="{StaticResource DarkCheckBoxStyle}" IsChecked="True" Content="Link all 4 margins" Click="OnPrintControlChanged"/>
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="{loc:Loc Key='Margins (mm) &amp; Border'}"/>
+                    <CheckBox x:Name="ChkLinkedMargins" Style="{StaticResource DarkCheckBoxStyle}" IsChecked="True" Content="{loc:Loc Key='Link all 4 margins'}" Click="OnPrintControlChanged"/>
                     <UniformGrid Rows="2" Columns="2" Margin="0,4">
                         <DockPanel Margin="0,0,4,4">
-                            <TextBlock Text="Top" Width="46" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
+                            <TextBlock Text="{loc:Loc Key='Top'}" Width="46" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
                             <TextBox x:Name="TxtMarginT" Style="{StaticResource DarkTextBoxStyle}" Text="10" TextChanged="OnPrintTextChanged"/>
                         </DockPanel>
                         <DockPanel Margin="0,0,0,4">
-                            <TextBlock Text="Right" Width="46" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
+                            <TextBlock Text="{loc:Loc Key='Right'}" Width="46" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
                             <TextBox x:Name="TxtMarginR" Style="{StaticResource DarkTextBoxStyle}" Text="10" TextChanged="OnPrintTextChanged"/>
                         </DockPanel>
                         <DockPanel Margin="0,0,4,0">
-                            <TextBlock Text="Bottom" Width="46" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
+                            <TextBlock Text="{loc:Loc Key='Bottom'}" Width="46" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
                             <TextBox x:Name="TxtMarginB" Style="{StaticResource DarkTextBoxStyle}" Text="10" TextChanged="OnPrintTextChanged"/>
                         </DockPanel>
                         <DockPanel>
-                            <TextBlock Text="Left" Width="46" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
+                            <TextBlock Text="{loc:Loc Key='Left'}" Width="46" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
                             <TextBox x:Name="TxtMarginL" Style="{StaticResource DarkTextBoxStyle}" Text="10" TextChanged="OnPrintTextChanged"/>
                         </DockPanel>
                     </UniformGrid>
 
                     <DockPanel Margin="0,6,0,2">
-                        <TextBlock Text="Mat Border (mm)" Width="110" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
+                        <TextBlock Text="{loc:Loc Key='Mat Border (mm)'}" Width="110" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
                         <TextBox x:Name="TxtBorderMm" Style="{StaticResource DarkTextBoxStyle}" Text="0" TextChanged="OnPrintTextChanged"/>
                     </DockPanel>
 
                     <DockPanel Margin="0,8,0,2">
-                        <TextBlock Text="PPI" Width="40" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
+                        <TextBlock Text="PPI" Width="40" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
                         <TextBlock x:Name="TxtPrintPpiVal" DockPanel.Dock="Right" Width="42" TextAlignment="Right"
                                    Style="{StaticResource TabularTextStyle}" Text="300"/>
                         <Slider x:Name="SldPrintPpi" Minimum="72" Maximum="1200" Value="300" TickFrequency="1" IsSnapToTickEnabled="True"
                                 ValueChanged="OnPrintPpiChanged"/>
                     </DockPanel>
 
-                    <CheckBox x:Name="ChkPrintCropMarks" Style="{StaticResource DarkCheckBoxStyle}" IsChecked="True" Content="Draw crop marks" Click="OnPrintControlChanged"/>
+                    <CheckBox x:Name="ChkPrintCropMarks" Style="{StaticResource DarkCheckBoxStyle}" IsChecked="True" Content="{loc:Loc Key='Draw crop marks'}" Click="OnPrintControlChanged"/>
 
                     <DockPanel Margin="0,8,0,0">
-                        <TextBlock Text="{loc:Loc Format}" Width="72" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
-                        <ComboBox x:Name="CmbPrintFormat" Style="{StaticResource DarkComboBoxStyle}"/>
+                        <TextBlock Text="{loc:Loc Format}" Width="72" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
+                        <ComboBox x:Name="CmbPrintFormat" ItemTemplate="{StaticResource LocalizedOptionTemplate}" Style="{StaticResource DarkComboBoxStyle}"/>
                     </DockPanel>
                 </StackPanel>
             </ScrollViewer>
@@ -237,13 +237,13 @@
 
         <!-- FOOTER ACTIONS -->
         <DockPanel Grid.Row="2" Margin="0,12,0,0">
-            <Button x:Name="BtnClose" DockPanel.Dock="Right" Style="{StaticResource DarkButtonStyle}" Width="88" Content="Close" Click="OnCloseClick"/>
-            <Button x:Name="BtnCancelExport" DockPanel.Dock="Right" Style="{StaticResource DarkButtonStyle}" Width="88" Content="Cancel"
+            <Button x:Name="BtnClose" DockPanel.Dock="Right" Style="{StaticResource DarkButtonStyle}" IsCancel="True" Width="88" Content="{loc:Loc Key='Close'}" Click="OnCloseClick"/>
+            <Button x:Name="BtnCancelExport" DockPanel.Dock="Right" Style="{StaticResource DarkButtonStyle}" Width="88" Content="{loc:Loc Key='Cancel'}"
                     Margin="0,0,8,0" IsEnabled="False" Click="OnCancelExportClick"/>
             <Button x:Name="BtnRunExport" DockPanel.Dock="Right" Style="{StaticResource AccentButtonStyle}" Width="140" Content="{loc:Loc Export}"
                     Margin="0,0,8,0" Click="OnRunExportClick"/>
             <Button x:Name="BtnExportPrintSheet" DockPanel.Dock="Right" Style="{StaticResource AccentButtonStyle}" Width="160"
-                    Content="Export Print Sheet..." Margin="0,0,8,0" Visibility="Collapsed" Click="OnExportPrintSheetClick"/>
+                    Content="{loc:Loc Key='Export Print Sheet...'}" Margin="0,0,8,0" Visibility="Collapsed" Click="OnExportPrintSheetClick"/>
             <Grid/>
         </DockPanel>
     </Grid>

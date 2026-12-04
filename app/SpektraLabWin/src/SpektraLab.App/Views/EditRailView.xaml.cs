@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
 using SpektraLab.App.ViewModels;
+using SpektraLab.Core.Localization;
 using SpektraLab.Core.Model;
 using SpektraLab.Core.Storage;
 
@@ -31,11 +32,16 @@ public partial class EditRailView : UserControl
     public void Bind(MainViewModel vm)
     {
         _vm = vm;
+        CbWheel.GestureStarted += () => _vm?.BeginEditGesture();
+        CbWheel.GestureEnded += () => _vm?.EndEditGesture();
+        EditCurveEditor.GestureStarted += () => _vm?.BeginEditGesture();
+        EditCurveEditor.GestureEnded += () => _vm?.EndEditGesture();
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(MainViewModel.Edit) or nameof(MainViewModel.HistogramBins) or nameof(MainViewModel.HasClipboard) or nameof(MainViewModel.SampledRgbText))
                 RefreshFromModel();
         };
+        Localizer.Shared.LanguageChanged += _ => { RefreshPresets(); RefreshFromModel(); };
         RefreshLuts();
         RefreshPresets();
         RefreshFromModel();
@@ -52,9 +58,9 @@ public partial class EditRailView : UserControl
         if (_vm == null) return;
         var items = new List<PresetChoice>();
         foreach (var ep in _vm.PresetStore.LoadEditPresets())
-            items.Add(new($"[Edit] {ep.Name}", ep, null));
+            items.Add(new($"{Localizer.L("[Edit]")} {ep.Name}", ep, null));
         foreach (var lp in _vm.PresetStore.LoadLookPresets())
-            items.Add(new($"[Combo] {lp.Name}", null, lp));
+            items.Add(new($"{Localizer.L("[Combo]")} {lp.Name}", null, lp));
         CmbSavedPresets.ItemsSource = items;
     }
 
@@ -67,7 +73,7 @@ public partial class EditRailView : UserControl
             HistView.Bins = _vm.HistogramBins;
             TxtSampler.Text = _vm.SampledRgbText;
             BtnPasteSettings.IsEnabled = _vm.HasClipboard && _vm.CanMutateFrame;
-            BtnPasteSettings.ToolTip = _vm.HasClipboard ? "Apply clipboard groups" : "Copy settings from a frame first";
+            BtnPasteSettings.ToolTip = Localizer.L(_vm.HasClipboard ? "Apply clipboard groups" : "Copy settings from a frame first");
 
             var adj = _vm.Edit.Adjustments;
             ChkLayer2Enabled.IsChecked = adj.Enabled;
@@ -191,7 +197,7 @@ public partial class EditRailView : UserControl
             var cur = GetZone(ed.Adjustments.ColorBalance);
             var next = cur with { HueDeg = hueDeg, Saturation = sat };
             return ed with { Adjustments = ed.Adjustments with { ColorBalance = WithZone(ed.Adjustments.ColorBalance, next) } };
-        });
+        }, recordHistory: !CbWheel.IsDragging);
     }
 
     private void OnCbLumCommitted(double lum)
@@ -249,8 +255,12 @@ public partial class EditRailView : UserControl
             : CurveChannel.Rgb;
     }
 
-    private void OnEditCurveChanged(CurveSet cs) =>
-        _vm?.CommitEdit(ed => ed with { Adjustments = ed.Adjustments with { Curves = cs } });
+    private void OnEditCurveChanged(CurveSet cs)
+    {
+        if (_syncing || _vm == null) return;
+        _vm.CommitEdit(ed => ed with { Adjustments = ed.Adjustments with { Curves = cs } },
+            recordHistory: !EditCurveEditor.IsDragging);
+    }
 
     private void OnResetCurve(object sender, RoutedEventArgs e) =>
         _vm?.CommitEdit(ed => ed.ResetScope(PageResetScope.Curve, _vm.OpenSession?.SourceSize ?? new PixelSize(3000, 2000)));
@@ -258,7 +268,7 @@ public partial class EditRailView : UserControl
     private void OnImportLutClick(object sender, RoutedEventArgs e)
     {
         if (_vm == null) return;
-        var dlg = new OpenFileDialog { Filter = "3D LUT (*.cube)|*.cube" };
+        var dlg = new OpenFileDialog { Filter = $"{Localizer.L("3D LUT")} (*.cube)|*.cube" };
         if (dlg.ShowDialog() != true) return;
         try
         {
@@ -274,7 +284,7 @@ public partial class EditRailView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "LUT Import Failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            _vm.ReportError(Localizer.L("LUT Import Failed: %@", ex.Message));
         }
     }
 
@@ -337,7 +347,7 @@ public partial class EditRailView : UserControl
     {
         if (_vm == null) return;
         var list = _vm.PresetStore.LoadEditPresets();
-        list.Add(new EditPreset { Name = $"Preset {list.Count + 1}", Groups = EditPresetGroups.All, Adjustments = _vm.Edit.Adjustments });
+        list.Add(new EditPreset { Name = Localizer.L("Preset %d", list.Count + 1), Groups = EditPresetGroups.All, Adjustments = _vm.Edit.Adjustments });
         _vm.PresetStore.SaveEditPresets(list);
         RefreshPresets();
     }
@@ -346,7 +356,7 @@ public partial class EditRailView : UserControl
     {
         if (_vm == null) return;
         var list = _vm.PresetStore.LoadLookPresets();
-        list.Add(new LookPreset { Name = $"Look {list.Count + 1}", Clip = new SettingsClip(ClipboardGroups.All, _vm.Edit) });
+        list.Add(new LookPreset { Name = Localizer.L("Look %d", list.Count + 1), Clip = new SettingsClip(ClipboardGroups.All, _vm.Edit) });
         _vm.PresetStore.SaveLookPresets(list);
         RefreshPresets();
     }

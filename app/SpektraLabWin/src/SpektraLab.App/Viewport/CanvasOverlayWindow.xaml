@@ -5,6 +5,7 @@
         AllowsTransparency="True"
         Background="#01000000"
         ShowInTaskbar="False"
+        ShowActivated="False"
         ResizeMode="NoResize"
         Focusable="False"
         UseLayoutRounding="True">
@@ -12,5 +13,6 @@
             MouseLeftButtonDown="OnMouseDown"
             MouseMove="OnMouseMove"
             MouseLeftButtonUp="OnMouseUp"
+            LostMouseCapture="OnLostMouseCapture"
             MouseWheel="OnMouseWheel"/>
 </Window>

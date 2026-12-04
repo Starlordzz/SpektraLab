@@ -848,7 +848,8 @@ bool create_float_buffer_srv(ID3D11Device* dev, const float* data, UINT count,
     bd.ByteWidth = std::max<UINT>(4u, count * sizeof(float));
     bd.Usage = D3D11_USAGE_DEFAULT;
     bd.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-    std::vector<float> zero(1, 0.0f);
+    std::vector<float> zero;
+    if (!data || count == 0) zero.resize(std::max<UINT>(1, count));
     D3D11_SUBRESOURCE_DATA init{};
     init.pSysMem = (data && count > 0) ? data : zero.data();
     if (FAILED(dev->CreateBuffer(&bd, &init, buf.put()))) return false;
@@ -1108,7 +1109,13 @@ SPKWIN_API spkwin_viewport* spkwin_viewport_create(HWND parent_hwnd, spkwin_engi
             spkwin::set_err(out_error, "engine is null");
             return nullptr;
         }
-        auto* vp = new spkwin_viewport();
+        std::unique_ptr<spkwin_viewport, decltype(&spkwin_viewport_destroy)> owner(
+            new spkwin_viewport(), &spkwin_viewport_destroy);
+        auto* vp = owner.get();
+        auto fail = [&](const char* message) {
+            spkwin::set_err(out_error, message);
+            return static_cast<spkwin_viewport*>(nullptr);
+        };
         vp->engine = engine;
         vp->width = std::max(1, width);
         vp->height = std::max(1, height);
@@ -1124,7 +1131,6 @@ SPKWIN_API spkwin_viewport* spkwin_viewport_create(HWND parent_hwnd, spkwin_engi
                 parent_hwnd, nullptr, GetModuleHandleW(nullptr), nullptr);
             if (!vp->hwnd) {
                 spkwin::set_err(out_error, "CreateWindowExW failed for D3D11 viewport");
-                delete vp;
                 return nullptr;
             }
         }
@@ -1142,7 +1148,6 @@ SPKWIN_API spkwin_viewport* spkwin_viewport_create(HWND parent_hwnd, spkwin_engi
         }
         if (FAILED(hr)) {
             spkwin::set_err(out_error, "D3D11CreateDevice failed (hardware and WARP)");
-            spkwin_viewport_destroy(vp);
             return nullptr;
         }
 
@@ -1165,6 +1170,8 @@ SPKWIN_API spkwin_viewport* spkwin_viewport_create(HWND parent_hwnd, spkwin_engi
                     update_backbuffer(vp);
                 }
             }
+            if (!vp->swapchain || !vp->backbufferRtv)
+                return fail("D3D11 swap chain or backbuffer could not be created");
         }
 
         ComPtr<ID3DBlob> vsBlob, psBlob, errBlob;
@@ -1176,7 +1183,6 @@ SPKWIN_API spkwin_viewport* spkwin_viewport_create(HWND parent_hwnd, spkwin_engi
             std::string msg = "VS compile failed";
             if (errBlob) msg.assign(static_cast<const char*>(errBlob->GetBufferPointer()), errBlob->GetBufferSize());
             spkwin::set_err(out_error, msg);
-            spkwin_viewport_destroy(vp);
             return nullptr;
         }
         errBlob.reset();
@@ -1186,18 +1192,19 @@ SPKWIN_API spkwin_viewport* spkwin_viewport_create(HWND parent_hwnd, spkwin_engi
             std::string msg = "PS compile failed";
             if (errBlob) msg.assign(static_cast<const char*>(errBlob->GetBufferPointer()), errBlob->GetBufferSize());
             spkwin::set_err(out_error, msg);
-            spkwin_viewport_destroy(vp);
             return nullptr;
         }
-        vp->device->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, vp->vs.put());
-        vp->device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, vp->ps.put());
+        if (FAILED(vp->device->CreateVertexShader(vsBlob->GetBufferPointer(), vsBlob->GetBufferSize(), nullptr, vp->vs.put())) ||
+            FAILED(vp->device->CreatePixelShader(psBlob->GetBufferPointer(), psBlob->GetBufferSize(), nullptr, vp->ps.put())))
+            return fail("D3D11 viewport shader creation failed");
 
         D3D11_BUFFER_DESC cbd{};
         cbd.ByteWidth = UINT((sizeof(ViewportCB) + 15) & ~size_t(15));
         cbd.Usage = D3D11_USAGE_DYNAMIC;
         cbd.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
         cbd.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-        vp->device->CreateBuffer(&cbd, nullptr, vp->cb.put());
+        if (FAILED(vp->device->CreateBuffer(&cbd, nullptr, vp->cb.put())))
+            return fail("D3D11 viewport constant buffer creation failed");
 
         D3D11_SAMPLER_DESC samp{};
         samp.Filter = D3D11_FILTER_MIN_MAG_MIP_LINEAR;
@@ -1205,7 +1212,8 @@ SPKWIN_API spkwin_viewport* spkwin_viewport_create(HWND parent_hwnd, spkwin_engi
         samp.AddressV = D3D11_TEXTURE_ADDRESS_CLAMP;
         samp.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
         samp.MaxLOD = D3D11_FLOAT32_MAX;
-        vp->device->CreateSamplerState(&samp, vp->sampler.put());
+        if (FAILED(vp->device->CreateSamplerState(&samp, vp->sampler.put())))
+            return fail("D3D11 viewport sampler creation failed");
 
         // Dummy 1x1 mask & default buffers
         uint16_t dummy4[4] = {0, 0, 0, 65535};
@@ -1222,15 +1230,18 @@ SPKWIN_API spkwin_viewport* spkwin_viewport_create(HWND parent_hwnd, spkwin_engi
 
         std::string xfErr;
         vp->p3ToSrgb = spkwin::get_transform(engine, "Display P3", "sRGB", xfErr);
-        if (vp->p3ToSrgb && vp->p3ToSrgb->cmax && vp->p3ToSrgb->nl * vp->p3ToSrgb->nh > 0) {
-            create_float_buffer_srv(vp->device.ptr, vp->p3ToSrgb->cmax,
-                                    vp->p3ToSrgb->nl * vp->p3ToSrgb->nh, vp->bufCmax, vp->srvCmax);
-        } else {
-            create_float_buffer_srv(vp->device.ptr, nullptr, 4, vp->bufCmax, vp->srvCmax);
+        if (!vp->p3ToSrgb) {
+            spkwin::set_err(out_error, xfErr);
+            return nullptr;
         }
-        create_float_buffer_srv(vp->device.ptr, vp->layer2.curves, 5 * 256, vp->bufCurve, vp->srvCurve);
-        create_float_buffer_srv(vp->device.ptr, nullptr, 12, vp->bufLut, vp->srvLut);
-        return vp;
+        const auto& transform = *vp->p3ToSrgb;
+        const UINT cmax_count = transform.cmax ? transform.nl * transform.nh : 0;
+        if (!vp->dummyMaskSrv ||
+            !create_float_buffer_srv(vp->device.ptr, transform.cmax, cmax_count, vp->bufCmax, vp->srvCmax) ||
+            !create_float_buffer_srv(vp->device.ptr, vp->layer2.curves, 5 * 256, vp->bufCurve, vp->srvCurve) ||
+            !create_float_buffer_srv(vp->device.ptr, nullptr, 12, vp->bufLut, vp->srvLut))
+            return fail("D3D11 viewport resource creation failed");
+        return owner.release();
     } catch (const std::exception& e) {
         spkwin::set_err(out_error, e.what());
         return nullptr;
@@ -1255,10 +1266,12 @@ SPKWIN_API spkwin_status spkwin_viewport_resize(spkwin_viewport* vp, int32_t wid
     vp->height = std::max(1, height);
     if (vp->hwnd) SetWindowPos(vp->hwnd, nullptr, 0, 0, vp->width, vp->height, SWP_NOZORDER | SWP_NOACTIVATE);
     if (vp->swapchain) {
+        vp->context->OMSetRenderTargets(0, nullptr, nullptr);
         vp->backbufferRtv.reset();
-        if (SUCCEEDED(vp->swapchain->ResizeBuffers(0, UINT(vp->width), UINT(vp->height), DXGI_FORMAT_UNKNOWN, 0))) {
-            update_backbuffer(vp);
-        }
+        if (FAILED(vp->swapchain->ResizeBuffers(0, UINT(vp->width), UINT(vp->height), DXGI_FORMAT_UNKNOWN, 0)))
+            return SPKWIN_ERR_GPU;
+        update_backbuffer(vp);
+        if (!vp->backbufferRtv) return SPKWIN_ERR_GPU;
     }
     return SPKWIN_OK;
 }
@@ -1340,8 +1353,10 @@ SPKWIN_API spkwin_status spkwin_viewport_set_source(spkwin_viewport* vp,
                 md.Usage = D3D11_USAGE_DEFAULT;
                 md.BindFlags = D3D11_BIND_SHADER_RESOURCE;
                 D3D11_SUBRESOURCE_DATA minit{local_layers[l].mask_u16, local_layers[l].width * 2u, 0};
-                if (SUCCEEDED(vp->device->CreateTexture2D(&md, &minit, vp->texMasks[l].put()))) {
-                    vp->device->CreateShaderResourceView(vp->texMasks[l].ptr, nullptr, vp->srvMasks[l].put());
+                if (FAILED(vp->device->CreateTexture2D(&md, &minit, vp->texMasks[l].put())) ||
+                    FAILED(vp->device->CreateShaderResourceView(vp->texMasks[l].ptr, nullptr, vp->srvMasks[l].put()))) {
+                    spkwin::set_err(out_error, "D3D11 local mask upload failed");
+                    return SPKWIN_ERR_GPU;
                 }
             }
         }
@@ -1360,16 +1375,24 @@ SPKWIN_API spkwin_status spkwin_viewport_set_layer2(spkwin_viewport* vp,
     try {
         if (!vp || !layer2) return SPKWIN_ERR_USER;
         vp->layer2 = *layer2;
-        create_float_buffer_srv(vp->device.ptr, vp->layer2.curves, 5 * 256, vp->bufCurve, vp->srvCurve);
+        if (!create_float_buffer_srv(vp->device.ptr, vp->layer2.curves, 5 * 256, vp->bufCurve, vp->srvCurve)) {
+            spkwin::set_err(out_error, "D3D11 curve upload failed");
+            return SPKWIN_ERR_GPU;
+        }
+        bool lut_uploaded;
         if (layer2->lut_enabled && layer2->lut_table && layer2->lut_size >= 2) {
             const size_t n = size_t(layer2->lut_size) * layer2->lut_size * layer2->lut_size * 3u;
             vp->lutStorage.assign(layer2->lut_table, layer2->lut_table + n);
             vp->layer2.lut_table = vp->lutStorage.data();
-            create_float_buffer_srv(vp->device.ptr, vp->lutStorage.data(), UINT(n), vp->bufLut, vp->srvLut);
+            lut_uploaded = create_float_buffer_srv(vp->device.ptr, vp->lutStorage.data(), UINT(n), vp->bufLut, vp->srvLut);
         } else {
             vp->lutStorage.clear();
             vp->layer2.lut_table = nullptr;
-            create_float_buffer_srv(vp->device.ptr, nullptr, 12, vp->bufLut, vp->srvLut);
+            lut_uploaded = create_float_buffer_srv(vp->device.ptr, nullptr, 12, vp->bufLut, vp->srvLut);
+        }
+        if (!lut_uploaded) {
+            spkwin::set_err(out_error, "D3D11 LUT upload failed");
+            return SPKWIN_ERR_GPU;
         }
         return SPKWIN_OK;
     } catch (const std::exception& e) {
@@ -1390,12 +1413,19 @@ SPKWIN_API spkwin_status spkwin_viewport_set_view_state(spkwin_viewport* vp,
 SPKWIN_API spkwin_status spkwin_viewport_render(spkwin_viewport* vp, char** out_error) noexcept {
     try {
         if (!vp) return SPKWIN_ERR_USER;
-        if (!vp->swapchain || !vp->backbufferRtv) return SPKWIN_OK;
+        if (!vp->hwnd) return SPKWIN_OK;
+        if (!vp->swapchain || !vp->backbufferRtv) {
+            spkwin::set_err(out_error, "D3D11 viewport backbuffer is unavailable");
+            return SPKWIN_ERR_GPU;
+        }
         if (!render_into_rtv(vp, vp->backbufferRtv.ptr, vp->width, vp->height)) {
             spkwin::set_err(out_error, "D3D11 viewport draw failed");
             return SPKWIN_ERR_GPU;
         }
-        vp->swapchain->Present(1, 0);
+        if (FAILED(vp->swapchain->Present(1, 0))) {
+            spkwin::set_err(out_error, "D3D11 Present failed");
+            return SPKWIN_ERR_GPU;
+        }
         return SPKWIN_OK;
     } catch (const std::exception& e) {
         spkwin::set_err(out_error, e.what());

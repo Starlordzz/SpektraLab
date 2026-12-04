@@ -1,0 +1,2216 @@
+{
+  "%@ MB freed": {
+    "en": "%@ MB freed",
+    "ja": "%@ MB を解放",
+    "zh-Hans": "已释放 %@ MB",
+    "zh-Hant": "已釋放 %@ MB"
+  },
+  "%d spot(s) placed": {
+    "en": "%d spot(s) placed",
+    "ja": "%d 個の修復点を配置",
+    "zh-Hans": "已放置 %d 个修复点",
+    "zh-Hant": "已放置 %d 個修復點"
+  },
+  "(Last used)": {
+    "en": "(Last used)",
+    "ja": "（前回使用）",
+    "zh-Hans": "（上次使用）",
+    "zh-Hant": "（上次使用）"
+  },
+  "(None)": {
+    "en": "(None)",
+    "ja": "（なし）",
+    "zh-Hans": "（无）",
+    "zh-Hant": "（無）"
+  },
+  "+ Edit Mask": {
+    "en": "+ Edit Mask",
+    "ja": "＋編集マスク",
+    "zh-Hans": "＋编辑蒙版",
+    "zh-Hant": "＋編輯遮色片"
+  },
+  "+ Image Mark": {
+    "en": "+ Image Mark",
+    "ja": "＋画像透かし",
+    "zh-Hans": "＋图像水印",
+    "zh-Hant": "＋圖像水印"
+  },
+  "+ Scene Mask": {
+    "en": "+ Scene Mask",
+    "ja": "＋シーンマスク",
+    "zh-Hans": "＋场景蒙版",
+    "zh-Hant": "＋場景遮色片"
+  },
+  "+ Text Mark": {
+    "en": "+ Text Mark",
+    "ja": "＋テキスト透かし",
+    "zh-Hans": "＋文字水印",
+    "zh-Hant": "＋文字水印"
+  },
+  "0 exports full native resolution": {
+    "en": "0 exports full native resolution",
+    "ja": "0 はフル解像度で書き出し",
+    "zh-Hans": "0 表示以完整分辨率导出",
+    "zh-Hant": "0 表示以完整解析度導出"
+  },
+  "10-bit DPX": {
+    "en": "10-bit DPX",
+    "ja": "10 ビット DPX",
+    "zh-Hans": "10 位 DPX",
+    "zh-Hant": "10 位 DPX"
+  },
+  "11 × 14 in": {
+    "en": "11 × 14 in",
+    "ja": "11 × 14 インチ",
+    "zh-Hans": "11 × 14 英寸",
+    "zh-Hant": "11 × 14 英吋"
+  },
+  "135 (35 mm)": {
+    "en": "135 (35 mm)",
+    "ja": "135 (35 mm)",
+    "zh-Hans": "135 (35 mm)",
+    "zh-Hant": "135 (35 mm)"
+  },
+  "135 Full Width": {
+    "en": "135 Full Width",
+    "ja": "135 全幅",
+    "zh-Hans": "135 全宽",
+    "zh-Hant": "135 全寬"
+  },
+  "16 mm Cine": {
+    "en": "16 mm Cine",
+    "ja": "16 mm シネマ",
+    "zh-Hans": "16 mm 电影胶片",
+    "zh-Hant": "16 mm 電影膠片"
+  },
+  "16-bit PNG": {
+    "en": "16-bit PNG",
+    "ja": "16 ビット PNG",
+    "zh-Hans": "16 位 PNG",
+    "zh-Hant": "16 位 PNG"
+  },
+  "16-bit TIFF": {
+    "en": "16-bit TIFF",
+    "ja": "16 ビット TIFF",
+    "zh-Hans": "16 位 TIFF",
+    "zh-Hant": "16 位 TIFF"
+  },
+  "3-Way Colour Balance": {
+    "en": "3-Way Colour Balance",
+    "ja": "3 ウェイカラーバランス",
+    "zh-Hans": "三向色彩平衡",
+    "zh-Hant": "三向色彩平衡"
+  },
+  "35 mm Cine": {
+    "en": "35 mm Cine",
+    "ja": "35 mm シネマ",
+    "zh-Hans": "35 mm 电影胶片",
+    "zh-Hant": "35 mm 電影膠片"
+  },
+  "3D LUT": {
+    "en": "3D LUT",
+    "ja": "3D LUT",
+    "zh-Hans": "3D LUT",
+    "zh-Hant": "3D LUT"
+  },
+  "3D LUT (.cube)": {
+    "en": "3D LUT (.cube)",
+    "ja": "3D LUT (.cube)",
+    "zh-Hans": "3D LUT (.cube)",
+    "zh-Hant": "3D LUT (.cube)"
+  },
+  "4 × 6 in": {
+    "en": "4 × 6 in",
+    "ja": "4 × 6 インチ",
+    "zh-Hans": "4 × 6 英寸",
+    "zh-Hant": "4 × 6 英吋"
+  },
+  "5 × 7 in": {
+    "en": "5 × 7 in",
+    "ja": "5 × 7 インチ",
+    "zh-Hans": "5 × 7 英寸",
+    "zh-Hant": "5 × 7 英吋"
+  },
+  "645": {
+    "en": "645",
+    "ja": "645",
+    "zh-Hans": "645",
+    "zh-Hant": "645"
+  },
+  "65 mm 15-perf": {
+    "en": "65 mm 15-perf",
+    "ja": "65 mm 15 パーフォレーション",
+    "zh-Hans": "65 mm 15 孔",
+    "zh-Hant": "65 mm 15 孔"
+  },
+  "65 mm 5-perf": {
+    "en": "65 mm 5-perf",
+    "ja": "65 mm 5 パーフォレーション",
+    "zh-Hans": "65 mm 5 孔",
+    "zh-Hant": "65 mm 5 孔"
+  },
+  "6×12": {
+    "en": "6×12",
+    "ja": "6×12",
+    "zh-Hans": "6×12",
+    "zh-Hant": "6×12"
+  },
+  "6×17": {
+    "en": "6×17",
+    "ja": "6×17",
+    "zh-Hans": "6×17",
+    "zh-Hant": "6×17"
+  },
+  "6×6": {
+    "en": "6×6",
+    "ja": "6×6",
+    "zh-Hans": "6×6",
+    "zh-Hant": "6×6"
+  },
+  "6×7": {
+    "en": "6×7",
+    "ja": "6×7",
+    "zh-Hans": "6×7",
+    "zh-Hant": "6×7"
+  },
+  "6×8": {
+    "en": "6×8",
+    "ja": "6×8",
+    "zh-Hans": "6×8",
+    "zh-Hant": "6×8"
+  },
+  "6×9": {
+    "en": "6×9",
+    "ja": "6×9",
+    "zh-Hans": "6×9",
+    "zh-Hant": "6×9"
+  },
+  "8 × 10 in": {
+    "en": "8 × 10 in",
+    "ja": "8 × 10 インチ",
+    "zh-Hans": "8 × 10 英寸",
+    "zh-Hant": "8 × 10 英吋"
+  },
+  "8-Band HSL": {
+    "en": "8-Band HSL",
+    "ja": "8 色の HSL",
+    "zh-Hans": "八色 HSL",
+    "zh-Hant": "八色 HSL"
+  },
+  "8-bit PNG": {
+    "en": "8-bit PNG",
+    "ja": "8 ビット PNG",
+    "zh-Hans": "8 位 PNG",
+    "zh-Hant": "8 位 PNG"
+  },
+  "A3": {
+    "en": "A3",
+    "ja": "A3",
+    "zh-Hans": "A3",
+    "zh-Hant": "A3"
+  },
+  "A4": {
+    "en": "A4",
+    "ja": "A4",
+    "zh-Hans": "A4",
+    "zh-Hant": "A4"
+  },
+  "A5": {
+    "en": "A5",
+    "ja": "A5",
+    "zh-Hans": "A5",
+    "zh-Hant": "A5"
+  },
+  "AE Method": {
+    "en": "AE Method",
+    "ja": "自動露出方式",
+    "zh-Hans": "自动曝光方式",
+    "zh-Hant": "自動曝光方式"
+  },
+  "Add Layer": {
+    "en": "Add Layer",
+    "ja": "レイヤーを追加",
+    "zh-Hans": "添加图层",
+    "zh-Hant": "添加圖層"
+  },
+  "Add to Album": {
+    "en": "Add to Album",
+    "ja": "アルバムに追加",
+    "zh-Hans": "添加到相册",
+    "zh-Hant": "添加到相冊"
+  },
+  "Additive": {
+    "en": "Additive",
+    "ja": "加算",
+    "zh-Hans": "相加",
+    "zh-Hant": "相加"
+  },
+  "Album name (press + to create)": {
+    "en": "Album name (press + to create)",
+    "ja": "アルバム名（＋で作成）",
+    "zh-Hans": "相册名称（按＋创建）",
+    "zh-Hant": "相冊名稱（按＋創建）"
+  },
+  "Albums": {
+    "en": "Albums",
+    "ja": "アルバム",
+    "zh-Hans": "相册",
+    "zh-Hant": "相冊"
+  },
+  "All Files": {
+    "en": "All Files",
+    "ja": "すべてのファイル",
+    "zh-Hans": "所有文件",
+    "zh-Hant": "所有檔案"
+  },
+  "Apply LUT": {
+    "en": "Apply LUT",
+    "ja": "LUT を適用",
+    "zh-Hans": "应用 LUT",
+    "zh-Hant": "應用 LUT"
+  },
+  "Apply Selected Preset / Combination": {
+    "en": "Apply Selected Preset / Combination",
+    "ja": "選択したプリセットまたは組み合わせを適用",
+    "zh-Hans": "应用所选预设或组合",
+    "zh-Hant": "應用所選預設或組合"
+  },
+  "Apply clipboard groups": {
+    "en": "Apply clipboard groups",
+    "ja": "クリップボードの設定グループを適用",
+    "zh-Hans": "应用剪贴板参数分组",
+    "zh-Hant": "應用剪貼板參數分組"
+  },
+  "As Shot WB": {
+    "en": "As Shot WB",
+    "ja": "撮影時のホワイトバランス",
+    "zh-Hans": "拍摄时白平衡",
+    "zh-Hant": "拍攝時白平衡"
+  },
+  "Auto Fit Window": {
+    "en": "Auto Fit Window",
+    "ja": "ラチチュードを自動調整",
+    "zh-Hans": "自动匹配宽容度",
+    "zh-Hant": "自動匹配寬容度"
+  },
+  "Baffle": {
+    "en": "Baffle",
+    "ja": "遮光板",
+    "zh-Hans": "挡光板",
+    "zh-Hant": "擋光板"
+  },
+  "Balance (A ↔ B)": {
+    "en": "Balance (A ↔ B)",
+    "ja": "バランス (A ↔ B)",
+    "zh-Hans": "平衡 (A ↔ B)",
+    "zh-Hant": "平衡 (A ↔ B)"
+  },
+  "Balanced": {
+    "en": "Balanced",
+    "ja": "バランス",
+    "zh-Hans": "平衡",
+    "zh-Hant": "平衡"
+  },
+  "Batch cancelled after %d files.": {
+    "en": "Batch cancelled after %d files.",
+    "ja": "%d 件を書き出した時点で一括処理をキャンセルしました。",
+    "zh-Hans": "批量导出已取消，已完成 %d 个文件。",
+    "zh-Hant": "批量導出已取消，已完成 %d 個檔案。"
+  },
+  "Batch complete. Exported %1$d, skipped %2$d, failed %3$d.": {
+    "en": "Batch complete. Exported %1$d, skipped %2$d, failed %3$d.",
+    "ja": "一括書き出し完了。成功 %1$d 枚、スキップ %2$d 枚、失敗 %3$d 枚。",
+    "zh-Hans": "批量导出完成。成功 %1$d 张，跳过 %2$d 张，失败 %3$d 张。",
+    "zh-Hant": "批量導出完成。成功 %1$d 張，跳過 %2$d 張，失敗 %3$d 張。"
+  },
+  "Blend Mode": {
+    "en": "Blend Mode",
+    "ja": "合成モード",
+    "zh-Hans": "混合模式",
+    "zh-Hant": "混合模式"
+  },
+  "Blue Input": {
+    "en": "Blue Input",
+    "ja": "青の入力",
+    "zh-Hans": "蓝色输入",
+    "zh-Hant": "藍色輸入"
+  },
+  "Blue Output": {
+    "en": "Blue Output",
+    "ja": "青の出力",
+    "zh-Hans": "蓝色输出",
+    "zh-Hant": "藍色輸出"
+  },
+  "Bottom Left": {
+    "en": "Bottom Left",
+    "ja": "左下",
+    "zh-Hans": "左下",
+    "zh-Hant": "左下"
+  },
+  "Bottom Right": {
+    "en": "Bottom Right",
+    "ja": "右下",
+    "zh-Hans": "右下",
+    "zh-Hant": "右下"
+  },
+  "Brush Size": {
+    "en": "Brush Size",
+    "ja": "ブラシサイズ",
+    "zh-Hans": "画笔大小",
+    "zh-Hant": "畫筆大小"
+  },
+  "Burn active watermarks into output": {
+    "en": "Burn active watermarks into output",
+    "ja": "有効な透かしを焼き込む",
+    "zh-Hans": "写入已启用的水印",
+    "zh-Hant": "寫入已啓用的水印"
+  },
+  "By Film Stock": {
+    "en": "By Film Stock",
+    "ja": "フィルム銘柄別",
+    "zh-Hans": "按胶片型号",
+    "zh-Hant": "按膠片型號"
+  },
+  "Camera Body Seed": {
+    "en": "Camera Body Seed",
+    "ja": "カメラボディのシード",
+    "zh-Hans": "机身随机种子",
+    "zh-Hant": "機身隨機種子"
+  },
+  "Cancelling...": {
+    "en": "Cancelling...",
+    "ja": "キャンセル中…",
+    "zh-Hans": "正在取消…",
+    "zh-Hant": "正在取消…"
+  },
+  "Capture One Catalog...": {
+    "en": "Capture One Catalog...",
+    "ja": "Capture One カタログ…",
+    "zh-Hans": "Capture One 目录…",
+    "zh-Hant": "Capture One 目錄…"
+  },
+  "Carrier": {
+    "en": "Carrier",
+    "ja": "キャリア",
+    "zh-Hans": "片夹",
+    "zh-Hant": "片夾"
+  },
+  "Centre": {
+    "en": "Centre",
+    "ja": "中央",
+    "zh-Hans": "居中",
+    "zh-Hant": "居中"
+  },
+  "Channel Mixer": {
+    "en": "Channel Mixer",
+    "ja": "チャンネルミキサー",
+    "zh-Hans": "通道混合器",
+    "zh-Hant": "色版混合器"
+  },
+  "Clear All Spots": {
+    "en": "Clear All Spots",
+    "ja": "すべての修復点を消去",
+    "zh-Hans": "清除所有修复点",
+    "zh-Hant": "清除所有修復點"
+  },
+  "Clear LUT": {
+    "en": "Clear LUT",
+    "ja": "LUT を解除",
+    "zh-Hans": "清除 LUT",
+    "zh-Hant": "清除 LUT"
+  },
+  "Click pins on the photograph to heal dust and scratches before film grain develops over them.": {
+    "en": "Click pins on the photograph to heal dust and scratches before film grain develops over them.",
+    "ja": "写真上のホコリや傷をクリックし、粒状感を加える前に修復します。",
+    "zh-Hans": "在照片上点选灰尘和划痕，在胶片颗粒生成前修复。",
+    "zh-Hant": "在照片上點選灰塵和划痕，在膠片顆粒生成前修復。"
+  },
+  "Color Space": {
+    "en": "Color Space",
+    "ja": "色空間",
+    "zh-Hans": "色彩空间",
+    "zh-Hant": "色彩空間"
+  },
+  "Columns": {
+    "en": "Columns",
+    "ja": "列数",
+    "zh-Hans": "列数",
+    "zh-Hant": "列數"
+  },
+  "Compare (\\)": {
+    "en": "Compare (\\)",
+    "ja": "比較 (\\)",
+    "zh-Hans": "对比 (\\)",
+    "zh-Hant": "對比 (\\)"
+  },
+  "Contact sheet export cancelled.": {
+    "en": "Contact sheet export cancelled.",
+    "ja": "密着焼きの書き出しをキャンセルしました。",
+    "zh-Hans": "接触印相导出已取消。",
+    "zh-Hant": "接觸印相導出已取消。"
+  },
+  "Contact sheet export failed. %@": {
+    "en": "Contact sheet export failed. %@",
+    "ja": "コンタクトシートを書き出せませんでした。%@",
+    "zh-Hans": "接触印相导出失败。%@",
+    "zh-Hant": "接觸印相導出失敗。%@"
+  },
+  "Contact sheet exported to %@.": {
+    "en": "Contact sheet exported to %@.",
+    "ja": "コンタクトシートを %@ に書き出しました。",
+    "zh-Hans": "接触印相已导出到 %@。",
+    "zh-Hant": "接觸印相已導出到 %@。"
+  },
+  "Contact sheet exported with %d skipped photographs.": {
+    "en": "Contact sheet exported with %d skipped photographs.",
+    "ja": "コンタクトシートを書き出しました。%d 枚の写真をスキップしました。",
+    "zh-Hans": "接触印相已导出，跳过 %d 张照片。",
+    "zh-Hant": "接觸印相已導出，跳過 %d 張照片。"
+  },
+  "Copy originals into SpektraLab library folder": {
+    "en": "Copy originals into SpektraLab library folder",
+    "ja": "元画像を SpektraLab のライブラリフォルダーにコピー",
+    "zh-Hans": "将原片复制到 SpektraLab 图库文件夹",
+    "zh-Hant": "將原片複製到 SpektraLab 圖庫資料夾"
+  },
+  "Copy settings first": {
+    "en": "Copy settings first",
+    "ja": "設定を先にコピー",
+    "zh-Hans": "请先复制设置",
+    "zh-Hant": "請先複製設定"
+  },
+  "Copy settings from a frame first": {
+    "en": "Copy settings from a frame first",
+    "ja": "先に写真から設定をコピーしてください",
+    "zh-Hans": "请先从照片复制设置",
+    "zh-Hant": "請先從照片複製設定"
+  },
+  "Coupler Strength": {
+    "en": "Coupler Strength",
+    "ja": "カプラーの強さ",
+    "zh-Hans": "按色剂强度",
+    "zh-Hant": "按色劑強度"
+  },
+  "Create Double": {
+    "en": "Create Double",
+    "ja": "多重露光を作成",
+    "zh-Hans": "创建双重曝光",
+    "zh-Hant": "創建雙重曝光"
+  },
+  "Create Pair": {
+    "en": "Create Pair",
+    "ja": "ペアを作成",
+    "zh-Hans": "创建半格拼接",
+    "zh-Hant": "創建半格拼接"
+  },
+  "Crop Marks": {
+    "en": "Crop Marks",
+    "ja": "トンボ",
+    "zh-Hans": "裁切标记",
+    "zh-Hant": "裁切標記"
+  },
+  "Crop Tool (C)": {
+    "en": "Crop Tool (C)",
+    "ja": "クロップツール (C)",
+    "zh-Hans": "裁剪工具 (C)",
+    "zh-Hant": "裁剪工具 (C)"
+  },
+  "Crop re-maps effective film format gauge & grain size": {
+    "en": "Crop re-maps effective film format gauge & grain size",
+    "ja": "クロップ後の有効な画面サイズに粒状感を合わせる",
+    "zh-Hans": "裁剪后按有效画幅调整颗粒大小",
+    "zh-Hant": "裁剪後按有效畫幅調整顆粒大小"
+  },
+  "Current Frame (%@)": {
+    "en": "Current Frame (%@)",
+    "ja": "現在の写真（%@）",
+    "zh-Hans": "当前照片（%@）",
+    "zh-Hant": "當前照片（%@）"
+  },
+  "Current Frame (none open)": {
+    "en": "Current Frame (none open)",
+    "ja": "現在の写真（未表示）",
+    "zh-Hans": "当前照片（未打开）",
+    "zh-Hant": "當前照片（未打開）"
+  },
+  "Custom Export": {
+    "en": "Custom Export",
+    "ja": "カスタム書き出し",
+    "zh-Hans": "自定义导出",
+    "zh-Hant": "自訂導出"
+  },
+  "DI TIFF": {
+    "en": "DI TIFF",
+    "ja": "DI TIFF",
+    "zh-Hans": "数字中间片 TIFF",
+    "zh-Hant": "數字中間片 TIFF"
+  },
+  "DIR Couplers": {
+    "en": "DIR Couplers",
+    "ja": "DIR カプラー",
+    "zh-Hans": "DIR 按色剂",
+    "zh-Hant": "DIR 按色劑"
+  },
+  "Dark": {
+    "en": "Dark",
+    "ja": "ダーク",
+    "zh-Hans": "深色",
+    "zh-Hant": "深色"
+  },
+  "Darkroom Pipeline Defaults": {
+    "en": "Darkroom Pipeline Defaults",
+    "ja": "暗室処理の既定値",
+    "zh-Hans": "冲洗默认设置",
+    "zh-Hant": "沖洗默認設定"
+  },
+  "Data": {
+    "en": "Data",
+    "ja": "データ",
+    "zh-Hans": "数据行",
+    "zh-Hant": "數據行"
+  },
+  "Date Glow": {
+    "en": "Date Glow",
+    "ja": "日付の発光",
+    "zh-Hans": "日期发光",
+    "zh-Hant": "日期發光"
+  },
+  "Date Imprint Back": {
+    "en": "Date Imprint Back",
+    "ja": "デートバック",
+    "zh-Hans": "日期后背",
+    "zh-Hant": "日期後背"
+  },
+  "Date Size": {
+    "en": "Date Size",
+    "ja": "日付のサイズ",
+    "zh-Hans": "日期字号",
+    "zh-Hant": "日期字號"
+  },
+  "Decode Scene Curve": {
+    "en": "Decode Scene Curve",
+    "ja": "デコード時のシーンカーブ",
+    "zh-Hans": "解码场景曲线",
+    "zh-Hant": "解碼場景曲線"
+  },
+  "Decode Temp": {
+    "en": "Decode Temp",
+    "ja": "デコードの色温度",
+    "zh-Hans": "解码色温",
+    "zh-Hant": "解碼色溫"
+  },
+  "Decode Tint": {
+    "en": "Decode Tint",
+    "ja": "デコードの色かぶり補正",
+    "zh-Hans": "解码色调",
+    "zh-Hant": "解碼色調"
+  },
+  "Decode White Balance & Lens": {
+    "en": "Decode White Balance & Lens",
+    "ja": "デコードのホワイトバランスとレンズ",
+    "zh-Hans": "解码白平衡与镜头",
+    "zh-Hant": "解碼白平衡與鏡頭"
+  },
+  "Decoding & developing...": {
+    "en": "Decoding & developing...",
+    "ja": "デコードして現像中…",
+    "zh-Hans": "正在解码和冲洗…",
+    "zh-Hant": "正在解碼和沖洗…"
+  },
+  "Default Film": {
+    "en": "Default Film",
+    "ja": "既定のフィルム",
+    "zh-Hans": "默认胶片",
+    "zh-Hant": "默認膠片"
+  },
+  "Default New-Frame Film": {
+    "en": "Default New-Frame Film",
+    "ja": "新しい写真の既定フィルム",
+    "zh-Hans": "新照片默认胶片",
+    "zh-Hant": "新照片默認膠片"
+  },
+  "Default New-Frame Paper": {
+    "en": "Default New-Frame Paper",
+    "ja": "新しい写真の既定印画紙",
+    "zh-Hans": "新照片默认相纸",
+    "zh-Hant": "新照片默認相紙"
+  },
+  "Default Paper": {
+    "en": "Default Paper",
+    "ja": "既定の印画紙",
+    "zh-Hans": "默认相纸",
+    "zh-Hant": "默認相紙"
+  },
+  "Del": {
+    "en": "Del",
+    "ja": "削除",
+    "zh-Hans": "删除",
+    "zh-Hant": "刪除"
+  },
+  "Develop Crop & Geometry": {
+    "en": "Develop Crop & Geometry",
+    "ja": "現像クロップとジオメトリ",
+    "zh-Hans": "冲洗裁剪与几何",
+    "zh-Hant": "沖洗裁剪與幾何"
+  },
+  "Digital Intermediate (DI) blue-channel compensation": {
+    "en": "Digital Intermediate (DI) blue-channel compensation",
+    "ja": "デジタルインターミディエイト (DI) の青チャンネル補正",
+    "zh-Hans": "数字中间片（DI）蓝通道补偿",
+    "zh-Hant": "數字中間片（DI）藍色版補償"
+  },
+  "Digital Intermediate reads negative printing density directly into Cineon log.": {
+    "en": "Digital Intermediate reads negative printing density directly into Cineon log.",
+    "ja": "デジタルインターミディエイトはネガの印画濃度を直接 Cineon ログに読み取ります。",
+    "zh-Hans": "数字中间片直接读取负片印样密度并输出为 Cineon 对数信号。",
+    "zh-Hant": "數字中間片直接讀取負片印樣密度並輸出為 Cineon 對數信號。"
+  },
+  "Distortion K1": {
+    "en": "Distortion K1",
+    "ja": "歪曲 K1",
+    "zh-Hans": "畸变 K1",
+    "zh-Hant": "畸變 K1"
+  },
+  "Door Seal": {
+    "en": "Door Seal",
+    "ja": "裏蓋のシール",
+    "zh-Hans": "后盖缝",
+    "zh-Hant": "後蓋縫"
+  },
+  "Dots": {
+    "en": "Dots",
+    "ja": "ドット",
+    "zh-Hans": "点阵",
+    "zh-Hant": "點陣"
+  },
+  "Double": {
+    "en": "Double",
+    "ja": "多重露光",
+    "zh-Hans": "双重曝光",
+    "zh-Hant": "雙重曝光"
+  },
+  "Double Exposure Composer": {
+    "en": "Double Exposure Composer",
+    "ja": "多重露光の合成",
+    "zh-Hans": "双重曝光合成",
+    "zh-Hant": "雙重曝光合成"
+  },
+  "Drag Watermarks on Canvas": {
+    "en": "Drag Watermarks on Canvas",
+    "ja": "キャンバスで透かしを移動",
+    "zh-Hans": "在画布上拖放水印",
+    "zh-Hant": "在畫布上拖放水印"
+  },
+  "Draw crop marks": {
+    "en": "Draw crop marks",
+    "ja": "トンボを表示",
+    "zh-Hans": "绘制裁切标记",
+    "zh-Hant": "繪制裁切標記"
+  },
+  "Eared": {
+    "en": "Eared",
+    "ja": "耳付き",
+    "zh-Hans": "带耳",
+    "zh-Hant": "帶耳"
+  },
+  "Edge Burn": {
+    "en": "Edge Burn",
+    "ja": "縁の光焼け",
+    "zh-Hans": "边缘曝光",
+    "zh-Hant": "邊緣曝光"
+  },
+  "Edge Text": {
+    "en": "Edge Text",
+    "ja": "フィルム縁の文字",
+    "zh-Hans": "胶片边缘文字",
+    "zh-Hant": "膠片邊緣文字"
+  },
+  "Edit Crop & Presets": {
+    "en": "Edit Crop & Presets",
+    "ja": "編集クロップとプリセット",
+    "zh-Hans": "编辑裁剪与预设",
+    "zh-Hant": "編輯裁剪與預設"
+  },
+  "Edit Mask %d": {
+    "en": "Edit Mask %d",
+    "ja": "編集マスク %d",
+    "zh-Hans": "编辑蒙版 %d",
+    "zh-Hant": "編輯遮色片 %d"
+  },
+  "Embed EXIF & camera metadata": {
+    "en": "Embed EXIF & camera metadata",
+    "ja": "EXIF とカメラの情報を埋め込む",
+    "zh-Hans": "嵌入 EXIF 与相机元数据",
+    "zh-Hant": "嵌入 EXIF 與相機元數據"
+  },
+  "Enable 135 Half-Frame Film Edge": {
+    "en": "Enable 135 Half-Frame Film Edge",
+    "ja": "135 ハーフ判のフィルム縁を表示",
+    "zh-Hans": "显示 135 半格胶片边缘",
+    "zh-Hant": "顯示 135 半格膠片邊緣"
+  },
+  "Enable Extended Dynamic Range (EDR) by default (mutually exclusive with HDR)": {
+    "en": "Enable Extended Dynamic Range (EDR) by default (mutually exclusive with HDR)",
+    "ja": "拡張ダイナミックレンジ EDR を既定で有効化（HDR と排他）",
+    "zh-Hans": "默认启用扩展动态范围 EDR（与 HDR 互斥）",
+    "zh-Hant": "默認啓用擴展動態範圍 EDR（與 HDR 互斥）"
+  },
+  "Enable Film Edge Rebate": {
+    "en": "Enable Film Edge Rebate",
+    "ja": "フィルムの縁を表示",
+    "zh-Hans": "显示胶片边缘",
+    "zh-Hant": "顯示膠片邊緣"
+  },
+  "Enable HDR Print Roll-off by default (mutually exclusive with EDR)": {
+    "en": "Enable HDR Print Roll-off by default (mutually exclusive with EDR)",
+    "ja": "HDR のプリントロールオフを既定で有効化（EDR と排他）",
+    "zh-Hans": "默认启用 HDR 印放过渡（与 EDR 互斥）",
+    "zh-Hant": "默認啓用 HDR 印放過渡（與 EDR 互斥）"
+  },
+  "Engine Memory Pool": {
+    "en": "Engine Memory Pool",
+    "ja": "エンジンのメモリプール",
+    "zh-Hans": "引擎内存池",
+    "zh-Hant": "引擎內存池"
+  },
+  "Engine, Memory & Notices": {
+    "en": "Engine, Memory & Notices",
+    "ja": "エンジン、メモリ、ライセンス",
+    "zh-Hans": "引擎、内存与许可",
+    "zh-Hant": "引擎、內存與許可"
+  },
+  "English": {
+    "en": "English",
+    "ja": "英語 (English)",
+    "zh-Hans": "英语 (English)",
+    "zh-Hant": "英文 (English)"
+  },
+  "Export Contact Sheet...": {
+    "en": "Export Contact Sheet...",
+    "ja": "コンタクトシートを書き出す…",
+    "zh-Hans": "导出接触印相…",
+    "zh-Hant": "導出接觸印相…"
+  },
+  "Export Print Sheet...": {
+    "en": "Export Print Sheet...",
+    "ja": "プリントシートを書き出す…",
+    "zh-Hans": "导出打印页…",
+    "zh-Hant": "導出打印頁…"
+  },
+  "Export Recipes": {
+    "en": "Export Recipes",
+    "ja": "書き出しレシピ",
+    "zh-Hans": "导出配方",
+    "zh-Hant": "導出配方"
+  },
+  "Export Scope": {
+    "en": "Export Scope",
+    "ja": "書き出し範囲",
+    "zh-Hans": "导出范围",
+    "zh-Hant": "導出範圍"
+  },
+  "Export cancelled.": {
+    "en": "Export cancelled.",
+    "ja": "書き出しをキャンセルしました。",
+    "zh-Hans": "导出已取消。",
+    "zh-Hant": "導出已取消。"
+  },
+  "Export failed. %@": {
+    "en": "Export failed. %@",
+    "ja": "書き出せませんでした。%@",
+    "zh-Hans": "导出失败。%@",
+    "zh-Hant": "導出失敗。%@"
+  },
+  "Exported to %@.": {
+    "en": "Exported to %@.",
+    "ja": "%@ に書き出しました。",
+    "zh-Hans": "已导出到 %@。",
+    "zh-Hant": "已導出到 %@。"
+  },
+  "Exporting %@…": {
+    "en": "Exporting %@…",
+    "ja": "%@ を書き出し中…",
+    "zh-Hans": "正在导出 %@…",
+    "zh-Hant": "正在導出 %@…"
+  },
+  "Exporting contact sheet…": {
+    "en": "Exporting contact sheet…",
+    "ja": "コンタクトシートを書き出し中…",
+    "zh-Hans": "正在导出接触印相…",
+    "zh-Hant": "正在導出接觸印相…"
+  },
+  "Exporting print sheet…": {
+    "en": "Exporting print sheet…",
+    "ja": "プリントシートを書き出し中…",
+    "zh-Hans": "正在导出打印页…",
+    "zh-Hant": "正在導出打印頁…"
+  },
+  "Exporting...": {
+    "en": "Exporting...",
+    "ja": "書き出し中…",
+    "zh-Hans": "正在导出…",
+    "zh-Hant": "正在導出…"
+  },
+  "Exposure (EV)": {
+    "en": "Exposure (EV)",
+    "ja": "露出 (EV)",
+    "zh-Hans": "曝光 (EV)",
+    "zh-Hant": "曝光 (EV)"
+  },
+  "Exposure A": {
+    "en": "Exposure A",
+    "ja": "露光 A",
+    "zh-Hans": "曝光 A",
+    "zh-Hant": "曝光 A"
+  },
+  "Exposure B": {
+    "en": "Exposure B",
+    "ja": "露光 B",
+    "zh-Hans": "曝光 B",
+    "zh-Hant": "曝光 B"
+  },
+  "Face": {
+    "en": "Face",
+    "ja": "表示形式",
+    "zh-Hans": "字样",
+    "zh-Hant": "字樣"
+  },
+  "Felt Wash": {
+    "en": "Felt Wash",
+    "ja": "フェルトの拡散",
+    "zh-Hans": "绒布散射",
+    "zh-Hant": "絨布散射"
+  },
+  "Filed": {
+    "en": "Filed",
+    "ja": "削り縁",
+    "zh-Hans": "锉边",
+    "zh-Hant": "銼邊"
+  },
+  "Filename Suffix": {
+    "en": "Filename Suffix",
+    "ja": "ファイル名の接尾辞",
+    "zh-Hans": "文件名后缀",
+    "zh-Hant": "檔案名稱後綴"
+  },
+  "Fill": {
+    "en": "Fill",
+    "ja": "塗り足し",
+    "zh-Hans": "填满",
+    "zh-Hant": "填滿"
+  },
+  "Fill image region exceeds memory ceiling; lower PPI or margin.": {
+    "en": "Fill image region exceeds memory ceiling; lower PPI or margin.",
+    "ja": "全面配置の画像領域がメモリ上限を超えています。PPI または余白を下げてください。",
+    "zh-Hans": "铺满区域图像超出内存上限，请降低 PPI 或边距。",
+    "zh-Hant": "鋪滿區域圖像超出記憶體上限，請降低 PPI 或邊距。"
+  },
+  "Film Pairs and Doubles": {
+    "en": "Film Pairs and Doubles",
+    "ja": "ペアと多重露光",
+    "zh-Hans": "半格拼接和双重曝光",
+    "zh-Hant": "半格拼接和雙重曝光"
+  },
+  "Film: %@": {
+    "en": "Film: %@",
+    "ja": "フィルム：%@",
+    "zh-Hans": "胶片：%@",
+    "zh-Hant": "膠片：%@"
+  },
+  "Filter 121 film stocks": {
+    "en": "Filter 121 film stocks",
+    "ja": "フィルム銘柄を検索",
+    "zh-Hans": "搜索胶片型号",
+    "zh-Hant": "搜尋膠片型號"
+  },
+  "Flip H": {
+    "en": "Flip H",
+    "ja": "左右反転",
+    "zh-Hans": "水平翻转",
+    "zh-Hant": "水平翻轉"
+  },
+  "Flip V": {
+    "en": "Flip V",
+    "ja": "上下反転",
+    "zh-Hans": "垂直翻转",
+    "zh-Hant": "垂直翻轉"
+  },
+  "Format & Colour Space": {
+    "en": "Format & Colour Space",
+    "ja": "形式と色空間",
+    "zh-Hans": "格式与色彩空间",
+    "zh-Hant": "格式與色彩空間"
+  },
+  "Format (mm)": {
+    "en": "Format (mm)",
+    "ja": "フォーマット (mm)",
+    "zh-Hans": "画幅 (mm)",
+    "zh-Hant": "畫幅 (mm)"
+  },
+  "Frame A": {
+    "en": "Frame A",
+    "ja": "コマ A",
+    "zh-Hans": "画格 A",
+    "zh-Hant": "畫格 A"
+  },
+  "Frame A Exposure": {
+    "en": "Frame A Exposure",
+    "ja": "コマ A の露出",
+    "zh-Hans": "画格 A 曝光",
+    "zh-Hant": "畫格 A 曝光"
+  },
+  "Frame B": {
+    "en": "Frame B",
+    "ja": "コマ B",
+    "zh-Hans": "画格 B",
+    "zh-Hant": "畫格 B"
+  },
+  "Frame B Exposure": {
+    "en": "Frame B Exposure",
+    "ja": "コマ B の露出",
+    "zh-Hans": "画格 B 曝光",
+    "zh-Hant": "畫格 B 曝光"
+  },
+  "Full Renders": {
+    "en": "Full Renders",
+    "ja": "フル解像度のレンダー",
+    "zh-Hans": "全分辨率成片",
+    "zh-Hant": "全解析度成片"
+  },
+  "GPU & Engine Capabilities": {
+    "en": "GPU & Engine Capabilities",
+    "ja": "GPU とエンジンの機能",
+    "zh-Hans": "GPU 与引擎能力",
+    "zh-Hant": "GPU 與引擎能力"
+  },
+  "Gate / Holes": {
+    "en": "Gate / Holes",
+    "ja": "ゲート / パーフォレーション",
+    "zh-Hans": "片门 / 齿孔",
+    "zh-Hant": "片門 / 齒孔"
+  },
+  "Gauge": {
+    "en": "Gauge",
+    "ja": "フィルム規格",
+    "zh-Hans": "胶片规格",
+    "zh-Hant": "膠片規格"
+  },
+  "General & Rendering": {
+    "en": "General & Rendering",
+    "ja": "一般とレンダリング",
+    "zh-Hans": "通用与渲染",
+    "zh-Hant": "通用與渲染"
+  },
+  "Glare Amount": {
+    "en": "Glare Amount",
+    "ja": "グレアの強さ",
+    "zh-Hans": "眩光强度",
+    "zh-Hant": "眩光強度"
+  },
+  "Grain Amount": {
+    "en": "Grain Amount",
+    "ja": "粒状感の強さ",
+    "zh-Hans": "颗粒强度",
+    "zh-Hant": "顆粒強度"
+  },
+  "Green Input": {
+    "en": "Green Input",
+    "ja": "緑の入力",
+    "zh-Hans": "绿色输入",
+    "zh-Hant": "綠色輸入"
+  },
+  "Green Output": {
+    "en": "Green Output",
+    "ja": "緑の出力",
+    "zh-Hans": "绿色输出",
+    "zh-Hant": "綠色輸出"
+  },
+  "H (mm)": {
+    "en": "H (mm)",
+    "ja": "高さ (mm)",
+    "zh-Hans": "高 (mm)",
+    "zh-Hant": "高 (mm)"
+  },
+  "HEIF": {
+    "en": "HEIF",
+    "ja": "HEIF",
+    "zh-Hans": "HEIF",
+    "zh-Hant": "HEIF"
+  },
+  "Halation Area": {
+    "en": "Halation Area",
+    "ja": "ハレーションの範囲",
+    "zh-Hans": "光晕范围",
+    "zh-Hant": "光暈範圍"
+  },
+  "Halation Scatter": {
+    "en": "Halation Scatter",
+    "ja": "ハレーションの散乱",
+    "zh-Hans": "光晕散射",
+    "zh-Hant": "光暈散射"
+  },
+  "Half Frame": {
+    "en": "Half Frame",
+    "ja": "ハーフ判",
+    "zh-Hans": "半格",
+    "zh-Hant": "半格"
+  },
+  "Half-Frame Pair (135 Septum)": {
+    "en": "Half-Frame Pair (135 Septum)",
+    "ja": "ハーフ判ペア（135 の仕切り）",
+    "zh-Hans": "半格拼接（135 隔片）",
+    "zh-Hant": "半格拼接（135 隔片）"
+  },
+  "Half-Frame Pair Composer": {
+    "en": "Half-Frame Pair Composer",
+    "ja": "ハーフ判ペアの合成",
+    "zh-Hans": "半格拼接",
+    "zh-Hant": "半格拼接"
+  },
+  "Highlight Pull-back": {
+    "en": "Highlight Pull-back",
+    "ja": "ハイライトの圧縮",
+    "zh-Hans": "高光压缩",
+    "zh-Hant": "高光壓縮"
+  },
+  "Hinge": {
+    "en": "Hinge",
+    "ja": "ヒンジ",
+    "zh-Hans": "铰链",
+    "zh-Hant": "鉸鏈"
+  },
+  "Images & RAW": {
+    "en": "Images & RAW",
+    "ja": "画像・RAW ファイル",
+    "zh-Hans": "图像与 RAW 文件",
+    "zh-Hant": "圖像與 RAW 檔案"
+  },
+  "Import & Link Sources": {
+    "en": "Import & Link Sources",
+    "ja": "読み込みとリンク元",
+    "zh-Hans": "导入与链接来源",
+    "zh-Hant": "導入與鏈接來源"
+  },
+  "Import .cube...": {
+    "en": "Import .cube...",
+    "ja": ".cube を読み込む…",
+    "zh-Hans": "导入 .cube…",
+    "zh-Hant": "導入 .cube…"
+  },
+  "Import Image Files...": {
+    "en": "Import Image Files...",
+    "ja": "画像ファイルを読み込む…",
+    "zh-Hans": "导入图像文件…",
+    "zh-Hant": "導入圖像檔案…"
+  },
+  "Import Photographs": {
+    "en": "Import Photographs",
+    "ja": "写真を読み込む",
+    "zh-Hans": "导入照片",
+    "zh-Hant": "輸入照片"
+  },
+  "Import at least one image into the library first.": {
+    "en": "Import at least one image into the library first.",
+    "ja": "先に少なくとも 1 枚の画像をライブラリに読み込んでください。",
+    "zh-Hans": "请先至少向图库导入一张图像。",
+    "zh-Hant": "請先至少向圖庫輸入一張圖像。"
+  },
+  "Import or select photographs in Library to compare them on the Light Table.": {
+    "en": "Import or select photographs in Library to compare them on the Light Table.",
+    "ja": "写真を読み込むか、ライブラリで選んでライトテーブルに並べます。",
+    "zh-Hans": "导入照片或在图库中选择照片，放到灯箱上比较。",
+    "zh-Hant": "導入照片或在圖庫中選擇照片，放到燈箱上比較。"
+  },
+  "Imported %d photograph(s).": {
+    "en": "Imported %d photograph(s).",
+    "ja": "%d 枚の写真を読み込みました。",
+    "zh-Hans": "已导入 %d 张照片。",
+    "zh-Hant": "已輸入 %d 張照片。"
+  },
+  "In 11 x 14": {
+    "en": "In 11 x 14",
+    "ja": "11 × 14 インチ",
+    "zh-Hans": "11 × 14 英寸",
+    "zh-Hant": "11 × 14 英吋"
+  },
+  "In 4 x 6": {
+    "en": "In 4 x 6",
+    "ja": "4 × 6 インチ",
+    "zh-Hans": "4 × 6 英寸",
+    "zh-Hant": "4 × 6 英吋"
+  },
+  "In 5 x 7": {
+    "en": "In 5 x 7",
+    "ja": "5 × 7 インチ",
+    "zh-Hans": "5 × 7 英寸",
+    "zh-Hant": "5 × 7 英吋"
+  },
+  "In 8 x 10": {
+    "en": "In 8 x 10",
+    "ja": "8 × 10 インチ",
+    "zh-Hans": "8 × 10 英寸",
+    "zh-Hant": "8 × 10 英吋"
+  },
+  "In-Camera Double Exposure": {
+    "en": "In-Camera Double Exposure",
+    "ja": "カメラ内多重露光",
+    "zh-Hans": "机内双重曝光",
+    "zh-Hant": "機內雙重曝光"
+  },
+  "Interface & Language": {
+    "en": "Interface & Language",
+    "ja": "インターフェースと言語",
+    "zh-Hans": "界面与语言",
+    "zh-Hant": "界面與語言"
+  },
+  "Invalid print layout.": {
+    "en": "Invalid print layout.",
+    "ja": "無効なプリントレイアウトです。",
+    "zh-Hans": "无效的印相排版。",
+    "zh-Hant": "無效的印相排版。"
+  },
+  "Invert Mask": {
+    "en": "Invert Mask",
+    "ja": "マスクを反転",
+    "zh-Hans": "反转蒙版",
+    "zh-Hant": "反轉遮色片"
+  },
+  "JPEG": {
+    "en": "JPEG",
+    "ja": "JPEG",
+    "zh-Hans": "JPEG",
+    "zh-Hant": "JPEG"
+  },
+  "Japan": {
+    "en": "Japan",
+    "ja": "年月日",
+    "zh-Hans": "年月日",
+    "zh-Hant": "年月日"
+  },
+  "Japanese": {
+    "en": "Japanese",
+    "ja": "日本語",
+    "zh-Hans": "日语 (日本語)",
+    "zh-Hant": "日文 (日本語)"
+  },
+  "Kicked": {
+    "en": "Kicked",
+    "ja": "隅切り",
+    "zh-Hans": "切角",
+    "zh-Hant": "切角"
+  },
+  "Kind": {
+    "en": "Kind",
+    "ja": "種類",
+    "zh-Hans": "类型",
+    "zh-Hant": "類型"
+  },
+  "LCD": {
+    "en": "LCD",
+    "ja": "LCD",
+    "zh-Hans": "LCD",
+    "zh-Hant": "LCD"
+  },
+  "LUT Import Failed: %@": {
+    "en": "LUT Import Failed: %@",
+    "ja": "LUT の読み込みに失敗しました: %@",
+    "zh-Hans": "LUT 导入失败：%@",
+    "zh-Hant": "LUT 輸入失敗：%@"
+  },
+  "LUT Intensity": {
+    "en": "LUT Intensity",
+    "ja": "LUT の強さ",
+    "zh-Hans": "LUT 强度",
+    "zh-Hant": "LUT 強度"
+  },
+  "Leader": {
+    "en": "Leader",
+    "ja": "リーダー",
+    "zh-Hans": "片头",
+    "zh-Hant": "片頭"
+  },
+  "Leak Amount": {
+    "en": "Leak Amount",
+    "ja": "光漏れの強さ",
+    "zh-Hans": "漏光强度",
+    "zh-Hant": "漏光強度"
+  },
+  "Lens / Preset": {
+    "en": "Lens / Preset",
+    "ja": "レンズ / プリセット",
+    "zh-Hans": "镜头 / 预设",
+    "zh-Hant": "鏡頭 / 預設"
+  },
+  "Lens Falloff K1": {
+    "en": "Lens Falloff K1",
+    "ja": "周辺光量 K1",
+    "zh-Hans": "周边光衰 K1",
+    "zh-Hant": "周邊光衰 K1"
+  },
+  "Lens Optical Effects": {
+    "en": "Lens Optical Effects",
+    "ja": "レンズの光学効果",
+    "zh-Hans": "镜头光学效果",
+    "zh-Hant": "鏡頭光學效果"
+  },
+  "Letter": {
+    "en": "Letter",
+    "ja": "レター",
+    "zh-Hans": "Letter（信纸）",
+    "zh-Hant": "Letter（信紙）"
+  },
+  "Licenses & Profile Attributions (GPL-3.0-or-later / CC BY-SA 4.0)": {
+    "en": "Licenses & Profile Attributions (GPL-3.0-or-later / CC BY-SA 4.0)",
+    "ja": "ライセンスとプロファイルの帰属（GPL-3.0-or-later / CC BY-SA 4.0）",
+    "zh-Hans": "许可与材料归属（GPL-3.0-or-later / CC BY-SA 4.0）",
+    "zh-Hant": "許可與材料歸屬（GPL-3.0-or-later / CC BY-SA 4.0）"
+  },
+  "Linear": {
+    "en": "Linear",
+    "ja": "線形",
+    "zh-Hans": "线性",
+    "zh-Hant": "線性"
+  },
+  "Link Folder...": {
+    "en": "Link Folder...",
+    "ja": "フォルダーをリンク…",
+    "zh-Hans": "链接文件夹…",
+    "zh-Hant": "鏈接資料夾…"
+  },
+  "Link Photograph Folder": {
+    "en": "Link Photograph Folder",
+    "ja": "写真フォルダーをリンク",
+    "zh-Hans": "链接照片文件夹",
+    "zh-Hant": "鏈接照片資料夾"
+  },
+  "Link all 4 margins": {
+    "en": "Link all 4 margins",
+    "ja": "四辺の余白を連動",
+    "zh-Hans": "联动四边边距",
+    "zh-Hant": "聯動四邊邊距"
+  },
+  "Linked '%1$@': %2$d added, %3$d missing.": {
+    "en": "Linked '%1$@': %2$d added, %3$d missing.",
+    "ja": "「%1$@」をリンクしました: %2$d 枚追加、%3$d 枚見つかりません。",
+    "zh-Hans": "已链接“%1$@”：新增 %2$d 张，缺失 %3$d 张。",
+    "zh-Hant": "已鏈接「%1$@」：新增 %2$d 張，缺失 %3$d 張。"
+  },
+  "Linked Capture One source (read-only): %1$d photograph(s) indexed, %2$d missing.": {
+    "en": "Linked Capture One source (read-only): %1$d photograph(s) indexed, %2$d missing.",
+    "ja": "Capture One ソース（読み取り専用）をリンクしました: %1$d 枚を登録、%2$d 枚見つかりません。",
+    "zh-Hans": "已链接 Capture One 来源（只读）：索引 %1$d 张照片，缺失 %2$d 张。",
+    "zh-Hant": "已鏈接 Capture One 來源（唯讀）：索引 %1$d 張照片，缺失 %2$d 張。"
+  },
+  "Linked Folders": {
+    "en": "Linked Folders",
+    "ja": "リンク済みフォルダー",
+    "zh-Hans": "已链接的文件夹",
+    "zh-Hant": "已鏈接的資料夾"
+  },
+  "Loading": {
+    "en": "Loading",
+    "ja": "読み込み中",
+    "zh-Hans": "正在加载",
+    "zh-Hant": "正在載入"
+  },
+  "Local Edit Adjustments": {
+    "en": "Local Edit Adjustments",
+    "ja": "部分編集",
+    "zh-Hans": "局部编辑",
+    "zh-Hant": "局部編輯"
+  },
+  "Locate Missing Originals Folder": {
+    "en": "Locate Missing Originals Folder",
+    "ja": "見つからない元画像フォルダーを指定",
+    "zh-Hans": "定位缺失原片文件夹",
+    "zh-Hant": "定位缺失原片資料夾"
+  },
+  "Locate Missing...": {
+    "en": "Locate Missing...",
+    "ja": "見つからない元画像を探す…",
+    "zh-Hans": "定位缺失原片…",
+    "zh-Hant": "定位缺失原片…"
+  },
+  "Locked": {
+    "en": "Locked",
+    "ja": "ロック中",
+    "zh-Hans": "已锁定",
+    "zh-Hant": "已鎖定"
+  },
+  "Look %d": {
+    "en": "Look %d",
+    "ja": "組み合わせ %d",
+    "zh-Hans": "组合 %d",
+    "zh-Hant": "組合 %d"
+  },
+  "Loupe Size": {
+    "en": "Loupe Size",
+    "ja": "サムネイルサイズ",
+    "zh-Hans": "缩略图尺寸",
+    "zh-Hant": "縮略圖尺寸"
+  },
+  "Low source resolution: placed photograph prints at %1$d effective PPI (requested %2$d PPI).": {
+    "en": "Low source resolution: placed photograph prints at %1$d effective PPI (requested %2$d PPI).",
+    "ja": "元画像の解像度が不足しています: 配置解像度は %1$d PPI です（指定 %2$d PPI）。",
+    "zh-Hans": "原片分辨率偏低：所放照片实际有效分辨率为 %1$d PPI（目标 %2$d PPI）。",
+    "zh-Hant": "原片解析度偏低：所放照片實際有效解析度為 %1$d PPI（目標 %2$d PPI）。"
+  },
+  "Magenta Filter": {
+    "en": "Magenta Filter",
+    "ja": "マゼンタフィルター",
+    "zh-Hans": "品红滤色",
+    "zh-Hant": "品紅濾色"
+  },
+  "Margins (mm) & Border": {
+    "en": "Margins (mm) & Border",
+    "ja": "余白 (mm) とマット枠",
+    "zh-Hans": "边距 (mm) 与装裱边框",
+    "zh-Hant": "邊距 (mm) 與裝裱邊框"
+  },
+  "Margins and border leave no printable space on this paper.": {
+    "en": "Margins and border leave no printable space on this paper.",
+    "ja": "余白と縁取りにより用紙に印画領域が残りません。",
+    "zh-Hans": "页边距与白边过大，纸张上已无可用打印区域。",
+    "zh-Hant": "頁邊距與白邊過大，紙張上已無可用列印區域。"
+  },
+  "Mask Tools & Overlay": {
+    "en": "Mask Tools & Overlay",
+    "ja": "マスクツールとオーバーレイ",
+    "zh-Hans": "蒙版工具与叠加层",
+    "zh-Hant": "遮色片工具與疊加層"
+  },
+  "Mat Border (mm)": {
+    "en": "Mat Border (mm)",
+    "ja": "マット枠 (mm)",
+    "zh-Hans": "装裱边框 (mm)",
+    "zh-Hant": "裝裱邊框 (mm)"
+  },
+  "Max Long Edge (px)": {
+    "en": "Max Long Edge (px)",
+    "ja": "長辺の上限 (px)",
+    "zh-Hans": "最长边上限 (px)",
+    "zh-Hant": "最長邊上限 (px)"
+  },
+  "Maximum %d layers per stage.": {
+    "en": "Maximum %d layers per stage.",
+    "ja": "各ステージの最大レイヤー数は %d です。",
+    "zh-Hans": "每个阶段最多支持 %d 个图层。",
+    "zh-Hant": "每個階段最多支援 %d 個圖層。"
+  },
+  "Multiply": {
+    "en": "Multiply",
+    "ja": "乗算",
+    "zh-Hans": "正片叠底",
+    "zh-Hant": "正片疊底"
+  },
+  "New Random Leak Seed": {
+    "en": "New Random Leak Seed",
+    "ja": "光漏れをランダムに変更",
+    "zh-Hans": "随机更换漏光",
+    "zh-Hant": "隨機更換漏光"
+  },
+  "Next page": {
+    "en": "Next page",
+    "ja": "次のページ",
+    "zh-Hans": "下一页",
+    "zh-Hant": "下一頁"
+  },
+  "No Anti-Halation": {
+    "en": "No Anti-Halation",
+    "ja": "ハレーション防止層なし",
+    "zh-Hans": "移除防光晕层",
+    "zh-Hant": "移除防光暈層"
+  },
+  "No open frame": {
+    "en": "No open frame",
+    "ja": "写真が開かれていません",
+    "zh-Hans": "尚未打开照片",
+    "zh-Hant": "尚未打開照片"
+  },
+  "No photographs could be developed for the contact sheet.": {
+    "en": "No photographs could be developed for the contact sheet.",
+    "ja": "コンタクトシートに載せられる写真がありません。",
+    "zh-Hans": "没有可冲洗的照片用于接触印相。",
+    "zh-Hant": "沒有可沖洗的照片用於接觸印相。"
+  },
+  "No photographs match this view.": {
+    "en": "No photographs match this view.",
+    "ja": "条件に合う写真がありません。",
+    "zh-Hans": "当前视图中没有符合条件的照片。",
+    "zh-Hant": "當前視圖中沒有符合條件的照片。"
+  },
+  "No photos yet": {
+    "en": "No photos yet",
+    "ja": "写真がありません",
+    "zh-Hans": "暂无照片",
+    "zh-Hant": "暫無照片"
+  },
+  "Offset X": {
+    "en": "Offset X",
+    "ja": "水平オフセット",
+    "zh-Hans": "水平偏移",
+    "zh-Hant": "水平偏移"
+  },
+  "Offset Y": {
+    "en": "Offset Y",
+    "ja": "垂直オフセット",
+    "zh-Hans": "垂直偏移",
+    "zh-Hant": "垂直偏移"
+  },
+  "Oldest First": {
+    "en": "Oldest First",
+    "ja": "撮影日の古い順",
+    "zh-Hans": "最早拍摄优先",
+    "zh-Hant": "最早拍攝優先"
+  },
+  "Open Photo...": {
+    "en": "Open Photo...",
+    "ja": "写真を開く…",
+    "zh-Hans": "打开照片…",
+    "zh-Hant": "打開照片…"
+  },
+  "Open a photograph in Develop or Edit to compose a print sheet.": {
+    "en": "Open a photograph in Develop or Edit to compose a print sheet.",
+    "ja": "プリントシートを作成するには、現像または編集で写真を開いてください。",
+    "zh-Hans": "请在冲洗或编辑中打开一张照片以编排印相排版。",
+    "zh-Hant": "請在沖洗或編輯中打開一張照片以編排印相排版。"
+  },
+  "Open or drop a RAW, TIFF, JPEG, HEIF, or PNG file to develop with spectral film simulation.": {
+    "en": "Open or drop a RAW, TIFF, JPEG, HEIF, or PNG file to develop with spectral film simulation.",
+    "ja": "RAW、TIFF、JPEG、HEIF、PNGを開くか、ドロップして分光フィルム現像を始めます。",
+    "zh-Hans": "打开或拖入 RAW、TIFF、JPEG、HEIF 或 PNG，使用光谱胶片模拟冲洗。",
+    "zh-Hant": "打開或拖入 RAW、TIFF、JPEG、HEIF 或 PNG，使用光譜膠片模擬沖洗。"
+  },
+  "Open or select a frame before exporting.": {
+    "en": "Open or select a frame before exporting.",
+    "ja": "書き出す写真を開くか選択してください。",
+    "zh-Hans": "请先打开或选择要导出的照片。",
+    "zh-Hant": "請先打開或選擇要導出的照片。"
+  },
+  "Order / Text": {
+    "en": "Order / Text",
+    "ja": "日付順 / 文字",
+    "zh-Hans": "日期顺序 / 文字",
+    "zh-Hant": "日期順序 / 文字"
+  },
+  "Originals stay untouched where they live. SpektraLab never writes sidecar files beside your photographs.": {
+    "en": "Originals stay untouched where they live. SpektraLab never writes sidecar files beside your photographs.",
+    "ja": "元画像はそのまま保持され、編集データは SpektraLab のライブラリに保存されます。",
+    "zh-Hans": "原片保留在原处，编辑数据存入 SpektraLab 图库。",
+    "zh-Hant": "原片保留在原處，編輯數據存入 SpektraLab 圖庫。"
+  },
+  "Output Sharpen": {
+    "en": "Output Sharpen",
+    "ja": "出力シャープ",
+    "zh-Hans": "输出锐化",
+    "zh-Hant": "輸出銳化"
+  },
+  "Overlay (O)": {
+    "en": "Overlay (O)",
+    "ja": "オーバーレイ (O)",
+    "zh-Hans": "叠加层 (O)",
+    "zh-Hant": "疊加層 (O)"
+  },
+  "Overwrite existing destination file(s)": {
+    "en": "Overwrite existing destination file(s)",
+    "ja": "出力先の既存ファイルを上書き",
+    "zh-Hans": "覆盖目标中的已有文件",
+    "zh-Hant": "覆蓋目標中的已有檔案"
+  },
+  "PNG": {
+    "en": "PNG",
+    "ja": "PNG",
+    "zh-Hans": "PNG",
+    "zh-Hant": "PNG"
+  },
+  "PNG Logo": {
+    "en": "PNG Logo",
+    "ja": "PNG ロゴ",
+    "zh-Hans": "PNG 标志",
+    "zh-Hant": "PNG 標誌"
+  },
+  "Paper & Orientation": {
+    "en": "Paper & Orientation",
+    "ja": "用紙と向き",
+    "zh-Hans": "纸张与方向",
+    "zh-Hant": "紙張與方向"
+  },
+  "Paste settings onto selected photographs": {
+    "en": "Paste settings onto selected photographs",
+    "ja": "選択した写真に設定をペースト",
+    "zh-Hans": "将设置粘贴到所选照片",
+    "zh-Hant": "將設定粘貼到所選照片"
+  },
+  "Perfs": {
+    "en": "Perfs",
+    "ja": "パーフォレーション",
+    "zh-Hans": "齿孔",
+    "zh-Hant": "齒孔"
+  },
+  "Place Repair Spot on Canvas": {
+    "en": "Place Repair Spot on Canvas",
+    "ja": "キャンバスに修復点を置く",
+    "zh-Hans": "在画布上添加修复点",
+    "zh-Hant": "在畫布上添加修復點"
+  },
+  "Placement & Grid Alignment": {
+    "en": "Placement & Grid Alignment",
+    "ja": "配置とグリッドの整列",
+    "zh-Hans": "放置与九宫格对齐",
+    "zh-Hant": "放置與九宮格對齊"
+  },
+  "Positive / No print profile scans the developed film directly.": {
+    "en": "Positive / No print profile scans the developed film directly.",
+    "ja": "ポジ／印画紙プロファイルなしでは、現像済みフィルムを直接スキャンします。",
+    "zh-Hans": "正片 / 无相纸配置模式将直接扫描已显影的胶片。",
+    "zh-Hant": "正片 / 無相紙配置模式將直接掃描已顯影的膠片。"
+  },
+  "Pre-Flash": {
+    "en": "Pre-Flash",
+    "ja": "プリフラッシュ",
+    "zh-Hans": "预曝光",
+    "zh-Hant": "預曝光"
+  },
+  "Preset %d": {
+    "en": "Preset %d",
+    "ja": "プリセット %d",
+    "zh-Hans": "预设 %d",
+    "zh-Hant": "預設 %d"
+  },
+  "Preview Copies": {
+    "en": "Preview Copies",
+    "ja": "プレビューコピー",
+    "zh-Hans": "预览副本",
+    "zh-Hant": "預覽副本"
+  },
+  "Preview Long Edge": {
+    "en": "Preview Long Edge",
+    "ja": "プレビュー長辺",
+    "zh-Hans": "预览长边分辨率",
+    "zh-Hant": "預覽長邊解析度"
+  },
+  "Preview failed": {
+    "en": "Preview failed",
+    "ja": "プレビューに失敗",
+    "zh-Hans": "预览失败",
+    "zh-Hant": "預覽失敗"
+  },
+  "Previous page": {
+    "en": "Previous page",
+    "ja": "前のページ",
+    "zh-Hans": "上一页",
+    "zh-Hant": "上一頁"
+  },
+  "Print EXIF Data Line": {
+    "en": "Print EXIF Data Line",
+    "ja": "EXIF データを焼き込む",
+    "zh-Hans": "印入 EXIF 数据行",
+    "zh-Hant": "印入 EXIF 數據行"
+  },
+  "Print Recipes": {
+    "en": "Print Recipes",
+    "ja": "プリントレシピ",
+    "zh-Hans": "打印配方",
+    "zh-Hant": "打印配方"
+  },
+  "Print layout cannot be rendered: %@": {
+    "en": "Print layout cannot be rendered: %@",
+    "ja": "プリントレイアウトを描画できません: %@",
+    "zh-Hans": "无法渲染印相排版：%@",
+    "zh-Hant": "無法渲染印相排版：%@"
+  },
+  "Print sheet export cancelled.": {
+    "en": "Print sheet export cancelled.",
+    "ja": "プリントシートの書き出しをキャンセルしました。",
+    "zh-Hans": "打印页导出已取消。",
+    "zh-Hant": "打印頁導出已取消。"
+  },
+  "Print sheet export failed. %@": {
+    "en": "Print sheet export failed. %@",
+    "ja": "プリントシートを書き出せませんでした。%@",
+    "zh-Hans": "打印页导出失败。%@",
+    "zh-Hant": "打印頁導出失敗。%@"
+  },
+  "Pro": {
+    "en": "Pro",
+    "ja": "詳細",
+    "zh-Hans": "专业",
+    "zh-Hant": "專業"
+  },
+  "Pro-Control (unlock advanced film grain, halation & coupler curves)": {
+    "en": "Pro-Control (unlock advanced film grain, halation & coupler curves)",
+    "ja": "詳細設定（粒状感、ハレーション、カプラーカーブ）",
+    "zh-Hans": "专业设置（颗粒、光晕和按色剂曲线）",
+    "zh-Hant": "專業設定（顆粒、光暈和按色劑曲線）"
+  },
+  "Protect highlights": {
+    "en": "Protect highlights",
+    "ja": "ハイライトを保護",
+    "zh-Hans": "保护高光",
+    "zh-Hant": "保護高光"
+  },
+  "Protect shadows": {
+    "en": "Protect shadows",
+    "ja": "シャドウを保護",
+    "zh-Hans": "保护暗部",
+    "zh-Hant": "保護暗部"
+  },
+  "Quality (JPEG/HEIF)": {
+    "en": "Quality (JPEG/HEIF)",
+    "ja": "画質 (JPEG/HEIF)",
+    "zh-Hans": "画质 (JPEG/HEIF)",
+    "zh-Hant": "畫質 (JPEG/HEIF)"
+  },
+  "RAW Extended Headroom Decode": {
+    "en": "RAW Extended Headroom Decode",
+    "ja": "RAW のハイライト余裕を拡張",
+    "zh-Hans": "扩展 RAW 高光余量",
+    "zh-Hant": "擴展 RAW 高光餘量"
+  },
+  "Radial": {
+    "en": "Radial",
+    "ja": "円形",
+    "zh-Hans": "径向",
+    "zh-Hant": "徑向"
+  },
+  "Rated 3 Plus": {
+    "en": "Rated 3 Plus",
+    "ja": "星 3 以上",
+    "zh-Hans": "三星及以上",
+    "zh-Hant": "三星及以上"
+  },
+  "Raw Only": {
+    "en": "Raw Only",
+    "ja": "RAW のみ",
+    "zh-Hans": "仅 RAW",
+    "zh-Hant": "僅 RAW"
+  },
+  "Ready to export.": {
+    "en": "Ready to export.",
+    "ja": "書き出しの準備ができました。",
+    "zh-Hans": "可以导出。",
+    "zh-Hant": "可以導出。"
+  },
+  "Ready to import files, folders, or Capture One packages (read-only).": {
+    "en": "Ready to import files, folders, or Capture One packages (read-only).",
+    "ja": "ファイル、フォルダー、Capture One パッケージを読み込めます（読み取り専用）。",
+    "zh-Hans": "可以导入文件、文件夹或 Capture One 资料库（只读）。",
+    "zh-Hant": "可以導入檔案、資料夾或 Capture One 資料庫（只讀）。"
+  },
+  "Rebate": {
+    "en": "Rebate",
+    "ja": "フィルムの縁",
+    "zh-Hans": "胶片边缘",
+    "zh-Hant": "膠片邊緣"
+  },
+  "Rebate Fog": {
+    "en": "Rebate Fog",
+    "ja": "フィルム縁のかぶり",
+    "zh-Hans": "胶片边缘灰雾",
+    "zh-Hant": "膠片邊緣灰霧"
+  },
+  "Rebate Leaks": {
+    "en": "Rebate Leaks",
+    "ja": "フィルム縁の光漏れ",
+    "zh-Hans": "胶片边缘漏光",
+    "zh-Hant": "膠片邊緣漏光"
+  },
+  "Recipe Name": {
+    "en": "Recipe Name",
+    "ja": "レシピ名",
+    "zh-Hans": "配方名称",
+    "zh-Hant": "配方名稱"
+  },
+  "Reconnected %d missing original(s).": {
+    "en": "Reconnected %d missing original(s).",
+    "ja": "%d 件の元画像を再接続しました。",
+    "zh-Hans": "已重新连接 %d 个缺失的原片。",
+    "zh-Hant": "已重新連接 %d 個缺失的原片。"
+  },
+  "Red Input": {
+    "en": "Red Input",
+    "ja": "赤の入力",
+    "zh-Hans": "红色输入",
+    "zh-Hant": "紅色輸入"
+  },
+  "Red Output": {
+    "en": "Red Output",
+    "ja": "赤の出力",
+    "zh-Hans": "红色输出",
+    "zh-Hant": "紅色輸出"
+  },
+  "Redo (Ctrl+Shift+Z)": {
+    "en": "Redo (Ctrl+Shift+Z)",
+    "ja": "やり直し (Ctrl+Shift+Z)",
+    "zh-Hans": "重做 (Ctrl+Shift+Z)",
+    "zh-Hant": "重做 (Ctrl+Shift+Z)"
+  },
+  "Refresh": {
+    "en": "Refresh",
+    "ja": "更新",
+    "zh-Hans": "刷新",
+    "zh-Hant": "刷新"
+  },
+  "Repair": {
+    "en": "Repair",
+    "ja": "修復",
+    "zh-Hans": "修复",
+    "zh-Hant": "修復"
+  },
+  "Repair %d": {
+    "en": "Repair %d",
+    "ja": "修復 %d",
+    "zh-Hans": "修复 %d",
+    "zh-Hant": "修復 %d"
+  },
+  "Repair Layer Active": {
+    "en": "Repair Layer Active",
+    "ja": "修復レイヤーを有効化",
+    "zh-Hans": "启用修复层",
+    "zh-Hant": "啓用修復層"
+  },
+  "Reset Colour": {
+    "en": "Reset Colour",
+    "ja": "色をリセット",
+    "zh-Hans": "重置色彩",
+    "zh-Hant": "重置色彩"
+  },
+  "Reset Crop": {
+    "en": "Reset Crop",
+    "ja": "クロップをリセット",
+    "zh-Hans": "重置裁剪",
+    "zh-Hant": "重置裁剪"
+  },
+  "Reset Curve": {
+    "en": "Reset Curve",
+    "ja": "カーブをリセット",
+    "zh-Hans": "重置曲线",
+    "zh-Hant": "重置曲線"
+  },
+  "Reset Light": {
+    "en": "Reset Light",
+    "ja": "明暗をリセット",
+    "zh-Hans": "重置明暗",
+    "zh-Hant": "重置明暗"
+  },
+  "Reset Placement": {
+    "en": "Reset Placement",
+    "ja": "配置をリセット",
+    "zh-Hans": "重置配置",
+    "zh-Hant": "重置配置"
+  },
+  "Roll %@": {
+    "en": "Roll %@",
+    "ja": "フィルムロール %@",
+    "zh-Hans": "胶卷 %@",
+    "zh-Hant": "膠卷 %@"
+  },
+  "Rotate 90°": {
+    "en": "Rotate 90°",
+    "ja": "90°回転",
+    "zh-Hans": "旋转 90°",
+    "zh-Hant": "旋轉 90°"
+  },
+  "Rounded": {
+    "en": "Rounded",
+    "ja": "角丸",
+    "zh-Hans": "圆角",
+    "zh-Hant": "圓角"
+  },
+  "Ruby Window": {
+    "en": "Ruby Window",
+    "ja": "赤窓",
+    "zh-Hans": "红窗",
+    "zh-Hant": "紅窗"
+  },
+  "Save Edit Preset": {
+    "en": "Save Edit Preset",
+    "ja": "編集プリセットを保存",
+    "zh-Hans": "保存编辑预设",
+    "zh-Hant": "保存編輯預設"
+  },
+  "Save Recipe": {
+    "en": "Save Recipe",
+    "ja": "レシピを保存",
+    "zh-Hans": "保存配方",
+    "zh-Hant": "保存配方"
+  },
+  "Scale B": {
+    "en": "Scale B",
+    "ja": "B の拡大率",
+    "zh-Hans": "B 的缩放",
+    "zh-Hant": "B 的縮放"
+  },
+  "Scan Only": {
+    "en": "Scan Only",
+    "ja": "フィルムスキャンのみ",
+    "zh-Hans": "仅扫描胶片",
+    "zh-Hant": "僅掃描膠片"
+  },
+  "Scene": {
+    "en": "Scene",
+    "ja": "シーン",
+    "zh-Hans": "场景",
+    "zh-Hant": "場景"
+  },
+  "Scene Latitude Placement": {
+    "en": "Scene Latitude Placement",
+    "ja": "シーンラチチュードの配置",
+    "zh-Hans": "场景宽容度配置",
+    "zh-Hant": "場景寬容度配置"
+  },
+  "Scene Mask %d": {
+    "en": "Scene Mask %d",
+    "ja": "シーンマスク %d",
+    "zh-Hans": "场景蒙版 %d",
+    "zh-Hant": "場景遮色片 %d"
+  },
+  "Scene Stage Adjustments": {
+    "en": "Scene Stage Adjustments",
+    "ja": "シーンの調整",
+    "zh-Hans": "场景调整",
+    "zh-Hant": "場景調整"
+  },
+  "Screen": {
+    "en": "Screen",
+    "ja": "スクリーン",
+    "zh-Hans": "滤色",
+    "zh-Hant": "濾色"
+  },
+  "Search filename, camera, lens, film stock": {
+    "en": "Search filename, camera, lens, film stock",
+    "ja": "ファイル名、カメラ、レンズ、フィルムで検索",
+    "zh-Hans": "搜索文件名、机身、镜头或胶片",
+    "zh-Hant": "搜尋檔案名稱、機身、鏡頭或膠片"
+  },
+  "Select Batch Export Destination Folder": {
+    "en": "Select Batch Export Destination Folder",
+    "ja": "一括書き出し先フォルダーを選択",
+    "zh-Hans": "选择批量导出文件夹",
+    "zh-Hant": "選擇批量導出資料夾"
+  },
+  "Select Capture One Catalog or Session Database (Read-Only)": {
+    "en": "Select Capture One Catalog or Session Database (Read-Only)",
+    "ja": "Capture One カタログまたはセッションデータベースを選択（読み取り専用）",
+    "zh-Hans": "选择 Capture One 目录或会话数据库（只读）",
+    "zh-Hant": "選擇 Capture One 目錄或會話資料庫（唯讀）"
+  },
+  "Selected Frames (%d)": {
+    "en": "Selected Frames (%d)",
+    "ja": "選択した写真（%d 枚）",
+    "zh-Hans": "所选照片（%d 张）",
+    "zh-Hant": "所選照片（%d 張）"
+  },
+  "Septum Gap Ratio": {
+    "en": "Septum Gap Ratio",
+    "ja": "仕切りの間隔比",
+    "zh-Hans": "隔片间距比例",
+    "zh-Hant": "隔片間距比例"
+  },
+  "Settings (Ctrl+,)": {
+    "en": "Settings (Ctrl+,)",
+    "ja": "設定 (Ctrl+,)",
+    "zh-Hans": "设置 (Ctrl+,)",
+    "zh-Hant": "設定 (Ctrl+,)"
+  },
+  "Settings are persisted immediately in %LOCALAPPDATA%\\SpektraLab\\settings.json.": {
+    "en": "Settings are persisted immediately in %LOCALAPPDATA%\\SpektraLab\\settings.json.",
+    "ja": "設定は %LOCALAPPDATA%\\SpektraLab\\settings.json に直ちに保存されます。",
+    "zh-Hans": "设置会立即保存到 %LOCALAPPDATA%\\SpektraLab\\settings.json。",
+    "zh-Hant": "設定會立即保存到 %LOCALAPPDATA%\\SpektraLab\\settings.json。"
+  },
+  "Shadow Pull-back": {
+    "en": "Shadow Pull-back",
+    "ja": "シャドウの回復",
+    "zh-Hans": "阴影回收",
+    "zh-Hant": "陰影回收"
+  },
+  "Sheet exceeds %@ MP limit; lower PPI or paper size.": {
+    "en": "Sheet exceeds %@ MP limit; lower PPI or paper size.",
+    "ja": "シートが %@ MP の上限を超えています。PPI または用紙サイズを下げてください。",
+    "zh-Hans": "印相页面超出 %@ MP 上限，请降低 PPI 或缩小纸张尺寸。",
+    "zh-Hant": "印相頁面超出 %@ MP 上限，請降低 PPI 或縮小紙張尺寸。"
+  },
+  "Sheet: %1$@ × %2$@ mm (%3$d × %4$d px · %5$@ MP @ %6$d PPI)": {
+    "en": "Sheet: %1$@ × %2$@ mm (%3$d × %4$d px · %5$@ MP @ %6$d PPI)",
+    "ja": "シート: %1$@ × %2$@ mm (%3$d × %4$d px · %5$@ MP @ %6$d PPI)",
+    "zh-Hans": "页面：%1$@ × %2$@ mm（%3$d × %4$d px · %5$@ MP @ %6$d PPI）",
+    "zh-Hant": "頁面：%1$@ × %2$@ mm（%3$d × %4$d px · %5$@ MP @ %6$d PPI）"
+  },
+  "Shouldered": {
+    "en": "Shouldered",
+    "ja": "肩付き",
+    "zh-Hans": "带肩",
+    "zh-Hant": "帶肩"
+  },
+  "Side by Side": {
+    "en": "Side by Side",
+    "ja": "横並び",
+    "zh-Hans": "并排",
+    "zh-Hant": "並排"
+  },
+  "Simplified": {
+    "en": "Simplified Chinese",
+    "ja": "簡体字中国語 (简体中文)",
+    "zh-Hans": "简体中文",
+    "zh-Hant": "簡體中文"
+  },
+  "Slide film has a positive image and is scanned directly rather than printed.": {
+    "en": "Slide film has a positive image and is scanned directly rather than printed.",
+    "ja": "リバーサルフィルムはポジ画像のため、プリントではなく直接スキャンされます。",
+    "zh-Hans": "反转片为正像胶片，将直接进行扫描而不经过相纸放大。",
+    "zh-Hant": "反轉片為正像膠片，將直接進行掃描而不經過相紙放大。"
+  },
+  "Smart Filters": {
+    "en": "Smart Filters",
+    "ja": "スマートフィルター",
+    "zh-Hans": "智能筛选",
+    "zh-Hant": "智能篩選"
+  },
+  "Source exposure": {
+    "en": "Source exposure",
+    "ja": "元の露出",
+    "zh-Hans": "原始曝光",
+    "zh-Hant": "原始曝光"
+  },
+  "Source resolution": {
+    "en": "Source resolution",
+    "ja": "元画像の解像度",
+    "zh-Hans": "源图分辨率",
+    "zh-Hant": "源圖解析度"
+  },
+  "SpektraLab Startup Error": {
+    "en": "SpektraLab Startup Error",
+    "ja": "SpektraLab 起動エラー",
+    "zh-Hans": "SpektraLab 启动错误",
+    "zh-Hant": "SpektraLab 啟動錯誤"
+  },
+  "SpektraLab is licensed under GPL-3.0-or-later. Measured profiles under engine/resources/profiles/ are licensed under CC BY-SA 4.0.": {
+    "en": "SpektraLab is licensed under GPL-3.0-or-later. Measured profiles under engine/resources/profiles/ are licensed under CC BY-SA 4.0.",
+    "ja": "SpektraLab は GPL-3.0-or-later の下でライセンスされています。engine/resources/profiles/ の実測プロファイルは CC BY-SA 4.0 の下で提供されます。",
+    "zh-Hans": "SpektraLab 采用 GPL-3.0-or-later 许可证授权；engine/resources/profiles/ 下的实测特性曲线采用 CC BY-SA 4.0 许可证授权。",
+    "zh-Hant": "SpektraLab 採用 GPL-3.0-or-later 許可證授權；engine/resources/profiles/ 下的實測特性曲線採用 CC BY-SA 4.0 許可證授權。"
+  },
+  "Spill": {
+    "en": "Spill",
+    "ja": "漏れ光",
+    "zh-Hans": "溢光",
+    "zh-Hant": "溢光"
+  },
+  "Spot Radius": {
+    "en": "Spot Radius",
+    "ja": "修復点の半径",
+    "zh-Hans": "修复半径",
+    "zh-Hant": "修復半徑"
+  },
+  "Square": {
+    "en": "Square",
+    "ja": "四角",
+    "zh-Hans": "直角",
+    "zh-Hant": "直角"
+  },
+  "Stacked": {
+    "en": "Stacked",
+    "ja": "縦並び",
+    "zh-Hans": "上下排列",
+    "zh-Hant": "上下排列"
+  },
+  "Storage & Cache Limits (GB)": {
+    "en": "Storage & Cache Limits (GB)",
+    "ja": "ストレージとキャッシュ上限 (GB)",
+    "zh-Hans": "存储与缓存上限 (GB)",
+    "zh-Hant": "存儲與緩存上限 (GB)"
+  },
+  "Strength": {
+    "en": "Strength",
+    "ja": "強さ",
+    "zh-Hans": "强度",
+    "zh-Hant": "強度"
+  },
+  "Strip": {
+    "en": "Strip",
+    "ja": "ストリップ",
+    "zh-Hans": "胶片条",
+    "zh-Hant": "膠片條"
+  },
+  "Subject Mask": {
+    "en": "Subject Mask",
+    "ja": "被写体マスク",
+    "zh-Hans": "主体蒙版",
+    "zh-Hant": "主體遮色片"
+  },
+  "Super 8": {
+    "en": "Super 8",
+    "ja": "スーパー 8",
+    "zh-Hans": "超 8 毫米",
+    "zh-Hant": "超 8 毫米"
+  },
+  "Sync": {
+    "en": "Sync",
+    "ja": "同期",
+    "zh-Hans": "同步",
+    "zh-Hant": "同步"
+  },
+  "This format requires film simulation.": {
+    "en": "This format requires film simulation.",
+    "ja": "この形式ではフィルムシミュレーションを有効にする必要があります。",
+    "zh-Hans": "此导出格式需要启用胶片模拟。",
+    "zh-Hant": "此導出格式需要啟用膠片模擬。"
+  },
+  "Top Left": {
+    "en": "Top Left",
+    "ja": "左上",
+    "zh-Hans": "左上",
+    "zh-Hant": "左上"
+  },
+  "Top Right": {
+    "en": "Top Right",
+    "ja": "右上",
+    "zh-Hans": "右上",
+    "zh-Hant": "右上"
+  },
+  "Traditional": {
+    "en": "Traditional Chinese",
+    "ja": "繁体字中国語 (繁體中文)",
+    "zh-Hans": "繁体中文",
+    "zh-Hant": "繁體中文"
+  },
+  "Trim Pool (0 MB)": {
+    "en": "Trim Pool (0 MB)",
+    "ja": "未使用のメモリプールを解放",
+    "zh-Hans": "释放空闲内存池",
+    "zh-Hant": "釋放空閒內存池"
+  },
+  "UI Scale": {
+    "en": "UI Scale",
+    "ja": "UI の倍率",
+    "zh-Hans": "界面缩放",
+    "zh-Hant": "界面縮放"
+  },
+  "US": {
+    "en": "US",
+    "ja": "月日年",
+    "zh-Hans": "月日年",
+    "zh-Hant": "月日年"
+  },
+  "Undo (Ctrl+Z)": {
+    "en": "Undo (Ctrl+Z)",
+    "ja": "取り消し (Ctrl+Z)",
+    "zh-Hans": "撤销 (Ctrl+Z)",
+    "zh-Hant": "撤銷 (Ctrl+Z)"
+  },
+  "Undo Last Spot": {
+    "en": "Undo Last Spot",
+    "ja": "最後の修復点を取り消す",
+    "zh-Hans": "撤销最后一个修复点",
+    "zh-Hant": "撤銷最後一個修復點"
+  },
+  "Visible": {
+    "en": "Visible",
+    "ja": "表示",
+    "zh-Hans": "可见",
+    "zh-Hant": "可見"
+  },
+  "W (mm)": {
+    "en": "W (mm)",
+    "ja": "幅 (mm)",
+    "zh-Hans": "宽 (mm)",
+    "zh-Hant": "寬 (mm)"
+  },
+  "Weighted": {
+    "en": "Weighted",
+    "ja": "重み付き",
+    "zh-Hans": "加权",
+    "zh-Hant": "加權"
+  },
+  "Windows.CanvasGamutSdrNote": {
+    "en": "SDR D3D11 canvas previews in Display P3 → sRGB CAM16; exports write the chosen colour space.",
+    "ja": "SDR の D3D11 キャンバスは Display P3 → sRGB CAM16 でプレビュー表示され、書き出し時は選択した色空間で出力されます。",
+    "zh-Hans": "SDR D3D11 画布以 Display P3 → sRGB CAM16 预览；导出时会写入所选色彩空间。",
+    "zh-Hant": "SDR D3D11 畫布以 Display P3 → sRGB CAM16 預覽；導出時會寫入所選色彩空間。"
+  },
+  "Windows.Compare": {
+    "en": "Compare (\\)",
+    "ja": "比較 (\\)",
+    "zh-Hans": "对比 (\\)",
+    "zh-Hant": "對比 (\\)"
+  },
+  "Windows.SettingsArePersistedImmediatelyInLOCALAPPDATASpektraLabSettingsJson": {
+    "en": "Settings are persisted immediately in %LOCALAPPDATA%\\SpektraLab\\settings.json.",
+    "ja": "設定は %LOCALAPPDATA%\\SpektraLab\\settings.json に直ちに保存されます。",
+    "zh-Hans": "设置会立即保存到 %LOCALAPPDATA%\\SpektraLab\\settings.json。",
+    "zh-Hant": "設定會立即保存到 %LOCALAPPDATA%\\SpektraLab\\settings.json。"
+  },
+  "Working Canvas Gamut": {
+    "en": "Working Canvas Gamut",
+    "ja": "キャンバスの作業色域",
+    "zh-Hans": "画布工作色域",
+    "zh-Hant": "畫布工作色域"
+  },
+  "Working Copies": {
+    "en": "Working Copies",
+    "ja": "作業コピー",
+    "zh-Hans": "工作副本",
+    "zh-Hant": "工作副本"
+  },
+  "XPan (65×24)": {
+    "en": "XPan (65×24)",
+    "ja": "XPan (65×24)",
+    "zh-Hans": "XPan (65×24)",
+    "zh-Hant": "XPan (65×24)"
+  },
+  "Yellow Filter": {
+    "en": "Yellow Filter",
+    "ja": "イエローフィルター",
+    "zh-Hans": "黄滤色",
+    "zh-Hant": "黃濾色"
+  },
+  "Zone Luminance": {
+    "en": "Zone Luminance",
+    "ja": "ゾーンの輝度",
+    "zh-Hans": "分区亮度",
+    "zh-Hant": "分區亮度"
+  },
+  "[Combo]": {
+    "en": "[Combo]",
+    "ja": "[組み合わせ]",
+    "zh-Hans": "[组合]",
+    "zh-Hant": "[組合]"
+  },
+  "[Edit]": {
+    "en": "[Edit]",
+    "ja": "[編集]",
+    "zh-Hans": "[编辑]",
+    "zh-Hant": "[編輯]"
+  },
+  "camera": {
+    "en": "camera",
+    "ja": "カメラ",
+    "zh-Hans": "相机",
+    "zh-Hant": "相機"
+  },
+  "date": {
+    "en": "date",
+    "ja": "日付",
+    "zh-Hans": "日期",
+    "zh-Hant": "日期"
+  },
+  "film": {
+    "en": "film",
+    "ja": "フィルム",
+    "zh-Hans": "胶片",
+    "zh-Hant": "膠片"
+  },
+  "frames": {
+    "en": "frames",
+    "ja": "枚の写真",
+    "zh-Hans": "张照片",
+    "zh-Hant": "張照片"
+  },
+  "lens": {
+    "en": "lens",
+    "ja": "レンズ",
+    "zh-Hans": "镜头",
+    "zh-Hant": "鏡頭"
+  }
+}

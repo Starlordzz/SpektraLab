@@ -29,7 +29,7 @@
                         <CheckBox x:Name="ChkFilmEmulation" Style="{StaticResource DarkCheckBoxStyle}"
                                   Content="{loc:Loc Apply Film Emulation}" Click="OnFilmEmulationToggled"/>
                         <CheckBox x:Name="ChkProControl" DockPanel.Dock="Right" HorizontalAlignment="Right"
-                                  Style="{StaticResource DarkCheckBoxStyle}" Content="Pro"
+                                  Style="{StaticResource DarkCheckBoxStyle}" Content="{loc:Loc Key='Pro'}"
                                   Click="OnProControlToggled"/>
                     </DockPanel>
 
@@ -37,169 +37,173 @@
                     <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="{loc:Loc Film}" Margin="0,2,0,4"/>
 
                     <TextBox x:Name="TxtFilmSearch" Style="{StaticResource DarkTextBoxStyle}" Margin="0,0,0,6"
-                             ToolTip="Filter 121 film stocks" TextChanged="OnFilmSearchChanged"/>
+                             ToolTip="{loc:Loc Key='Filter 121 film stocks'}" TextChanged="OnFilmSearchChanged"/>
                     <UniformGrid Rows="1" Margin="0,0,0,6">
-                        <RadioButton x:Name="CatAll" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" IsChecked="True" Content="All" Click="OnCategoryChanged"/>
+                        <RadioButton x:Name="CatAll" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" IsChecked="True" Content="{loc:Loc Key='All'}" Click="OnCategoryChanged"/>
                         <RadioButton x:Name="CatNeg" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" Content="C-41" Click="OnCategoryChanged"/>
                         <RadioButton x:Name="CatSlide" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" Content="E-6" Click="OnCategoryChanged"/>
-                        <RadioButton x:Name="CatBw" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" Content="B&amp;W" Click="OnCategoryChanged"/>
+                        <RadioButton x:Name="CatBw" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" Content="{loc:Loc Key='B&amp;W'}" Click="OnCategoryChanged"/>
                         <RadioButton x:Name="CatCine" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" Content="ECN-2" Click="OnCategoryChanged"/>
                     </UniformGrid>
-                    <ComboBox x:Name="CmbFilmStock" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="Name"
+                    <ComboBox x:Name="CmbFilmStock" Style="{StaticResource DarkComboBoxStyle}" ItemTemplate="{StaticResource StockSwatchTemplate}"
                               SelectionChanged="OnFilmStockChanged"/>
 
-                    <ctrl:DarkroomSlider x:Name="SldFilmExposure" Label="Exposure (EV)" Minimum="-8" Maximum="8" DefaultValue="0"
+                    <ctrl:DarkroomSlider x:Name="SldFilmExposure" Label="{loc:Loc Key='Exposure (EV)'}" Minimum="-8" Maximum="8" DefaultValue="0"
                                          ValueFormat="+0.0;-0.0;0.0" Unit="EV" Margin="0,8,0,2"
                                          ValueCommitted="OnFilmExposureCommitted"/>
                     <DockPanel Margin="0,4">
-                        <TextBlock Text="AE Method" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center" Width="88"/>
-                        <ComboBox x:Name="CmbAeMethod" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnAeMethodChanged"/>
+                        <TextBlock Text="{loc:Loc Key='AE Method'}" Foreground="{DynamicResource BrushTextSecondary}" VerticalAlignment="Center" Width="88"/>
+                        <ComboBox x:Name="CmbAeMethod" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnAeMethodChanged">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate><TextBlock Text="{loc:LocEnum Path=Item2}"/></DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                     </DockPanel>
                     <DockPanel Margin="0,4">
-                        <TextBlock Text="Format (mm)" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center" Width="88"/>
+                        <TextBlock Text="{loc:Loc Key='Format (mm)'}" Foreground="{DynamicResource BrushTextSecondary}" VerticalAlignment="Center" Width="88"/>
                         <ComboBox x:Name="CmbFilmSideLen" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnFormatChanged"/>
                     </DockPanel>
 
                     <WrapPanel Margin="0,4">
-                        <CheckBox x:Name="ChkGrain" Style="{StaticResource DarkCheckBoxStyle}" Content="Grain" Margin="0,2,12,2" Click="OnSwitchesChanged"/>
-                        <CheckBox x:Name="ChkHalation" Style="{StaticResource DarkCheckBoxStyle}" Content="Halation" Margin="0,2,12,2" Click="OnSwitchesChanged"/>
-                        <CheckBox x:Name="ChkNoRemjet" Style="{StaticResource DarkCheckBoxStyle}" Content="No Anti-Halation" Click="OnSwitchesChanged"/>
+                        <CheckBox x:Name="ChkGrain" Style="{StaticResource DarkCheckBoxStyle}" Content="{loc:Loc Key='Grain'}" Margin="0,2,12,2" Click="OnSwitchesChanged"/>
+                        <CheckBox x:Name="ChkHalation" Style="{StaticResource DarkCheckBoxStyle}" Content="{loc:Loc Key='Halation'}" Margin="0,2,12,2" Click="OnSwitchesChanged"/>
+                        <CheckBox x:Name="ChkNoRemjet" Style="{StaticResource DarkCheckBoxStyle}" Content="{loc:Loc Key='No Anti-Halation'}" Click="OnSwitchesChanged"/>
                     </WrapPanel>
                     <StackPanel x:Name="ProFilmEffectsBox" Visibility="Collapsed">
-                        <ctrl:DarkroomSlider x:Name="SldGrainAmount" Label="Grain Amount" Minimum="0" Maximum="2" DefaultValue="1" ValueFormat="0.00" Unit="×" ValueCommitted="OnEffectsCommitted"/>
-                        <ctrl:DarkroomSlider x:Name="SldGrainSoftness" Label="Grain Softness" Minimum="0" Maximum="16" DefaultValue="0" ValueFormat="0.0" Unit="µm" ValueCommitted="OnEffectsCommitted"/>
-                        <ctrl:DarkroomSlider x:Name="SldHalationAmount" Label="Halation Area" Minimum="0" Maximum="4" DefaultValue="1" ValueFormat="0.00" Unit="×" ValueCommitted="OnEffectsCommitted"/>
-                        <ctrl:DarkroomSlider x:Name="SldHalationScatter" Label="Halation Scatter" Minimum="0" Maximum="1" DefaultValue="1" ValueFormat="0.00" ValueCommitted="OnEffectsCommitted"/>
-                        <CheckBox x:Name="ChkCouplers" Style="{StaticResource DarkCheckBoxStyle}" Content="DIR Couplers" Click="OnSwitchesChanged"/>
-                        <ctrl:DarkroomSlider x:Name="SldCouplersAmount" Label="Coupler Strength" Minimum="0" Maximum="1.5" DefaultValue="1" ValueFormat="0.00" ValueCommitted="OnEffectsCommitted"/>
+                        <ctrl:DarkroomSlider x:Name="SldGrainAmount" Label="{loc:Loc Key='Grain Amount'}" Minimum="0" Maximum="2" DefaultValue="1" ValueFormat="0.00" Unit="×" ValueCommitted="OnEffectsCommitted"/>
+                        <ctrl:DarkroomSlider x:Name="SldGrainSoftness" Label="{loc:Loc Key='Grain Softness'}" Minimum="0" Maximum="16" DefaultValue="0" ValueFormat="0.0" Unit="µm" ValueCommitted="OnEffectsCommitted"/>
+                        <ctrl:DarkroomSlider x:Name="SldHalationAmount" Label="{loc:Loc Key='Halation Area'}" Minimum="0" Maximum="4" DefaultValue="1" ValueFormat="0.00" Unit="×" ValueCommitted="OnEffectsCommitted"/>
+                        <ctrl:DarkroomSlider x:Name="SldHalationScatter" Label="{loc:Loc Key='Halation Scatter'}" Minimum="0" Maximum="1" DefaultValue="1" ValueFormat="0.00" ValueCommitted="OnEffectsCommitted"/>
+                        <CheckBox x:Name="ChkCouplers" Style="{StaticResource DarkCheckBoxStyle}" Content="{loc:Loc Key='DIR Couplers'}" Click="OnSwitchesChanged"/>
+                        <ctrl:DarkroomSlider x:Name="SldCouplersAmount" Label="{loc:Loc Key='Coupler Strength'}" Minimum="0" Maximum="1.5" DefaultValue="1" ValueFormat="0.00" ValueCommitted="OnEffectsCommitted"/>
                     </StackPanel>
 
                     <Border Style="{StaticResource HairlineDividerStyle}"/>
                     <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="{loc:Loc Paper}" Margin="0,2,0,4"/>
 
-                    <ComboBox x:Name="CmbPrintStock" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="Name"
+                    <ComboBox x:Name="CmbPrintStock" Style="{StaticResource DarkComboBoxStyle}" ItemTemplate="{StaticResource StockSwatchTemplate}"
                               SelectionChanged="OnPrintStockChanged"/>
-                    <TextBlock x:Name="TxtPaperReason" Foreground="{StaticResource BrushTextMuted}" FontSize="11"
+                    <TextBlock x:Name="TxtPaperReason" Foreground="{DynamicResource BrushTextMuted}" FontSize="11"
                                TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
                     <WrapPanel Margin="0,4">
-                        <CheckBox x:Name="ChkScanFilm" Style="{StaticResource DarkCheckBoxStyle}" Content="Scan Only" Margin="0,2,12,2" Click="OnPrintModeChanged"/>
-                        <CheckBox x:Name="ChkDigitalIntermediate" Style="{StaticResource DarkCheckBoxStyle}" Content="Digital Intermediate" Click="OnPrintModeChanged"/>
+                        <CheckBox x:Name="ChkScanFilm" Style="{StaticResource DarkCheckBoxStyle}" Content="{loc:Loc Key='Scan Only'}" Margin="0,2,12,2" Click="OnPrintModeChanged"/>
+                        <CheckBox x:Name="ChkDigitalIntermediate" Style="{StaticResource DarkCheckBoxStyle}" Content="{loc:Loc Key='Digital Intermediate'}" Click="OnPrintModeChanged"/>
                     </WrapPanel>
 
                     <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="{loc:Loc Enlarger}"/>
-                    <ctrl:DarkroomSlider x:Name="SldPrintBrightness" Label="Brightness" Minimum="-3" Maximum="3" DefaultValue="0" ValueFormat="+0.0;-0.0;0.0" Unit="EV" ValueCommitted="OnEnlargerCommitted"/>
-                    <ctrl:DarkroomSlider x:Name="SldYFilter" Label="Yellow Filter" Minimum="-1" Maximum="1" DefaultValue="0" ValueFormat="+0.00;-0.00;0.00" ValueCommitted="OnEnlargerCommitted"/>
-                    <ctrl:DarkroomSlider x:Name="SldMFilter" Label="Magenta Filter" Minimum="-1" Maximum="1" DefaultValue="0" ValueFormat="+0.00;-0.00;0.00" ValueCommitted="OnEnlargerCommitted"/>
-                    <ctrl:DarkroomSlider x:Name="SldPreflash" Label="Pre-Flash" Minimum="0" Maximum="0.2" DefaultValue="0" ValueFormat="0.000" ValueCommitted="OnEnlargerCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldPrintBrightness" Label="{loc:Loc Key='Brightness'}" Minimum="-3" Maximum="3" DefaultValue="0" ValueFormat="+0.0;-0.0;0.0" Unit="EV" ValueCommitted="OnEnlargerCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldYFilter" Label="{loc:Loc Key='Yellow Filter'}" Minimum="-1" Maximum="1" DefaultValue="0" ValueFormat="+0.00;-0.00;0.00" ValueCommitted="OnEnlargerCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldMFilter" Label="{loc:Loc Key='Magenta Filter'}" Minimum="-1" Maximum="1" DefaultValue="0" ValueFormat="+0.00;-0.00;0.00" ValueCommitted="OnEnlargerCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldPreflash" Label="{loc:Loc Key='Pre-Flash'}" Minimum="0" Maximum="0.2" DefaultValue="0" ValueFormat="0.000" ValueCommitted="OnEnlargerCommitted"/>
                     <WrapPanel Margin="0,4">
-                        <CheckBox x:Name="ChkGlare" Style="{StaticResource DarkCheckBoxStyle}" Content="Glare" Margin="0,2,12,2" Click="OnSwitchesChanged"/>
+                        <CheckBox x:Name="ChkGlare" Style="{StaticResource DarkCheckBoxStyle}" Content="{loc:Loc Key='Glare'}" Margin="0,2,12,2" Click="OnSwitchesChanged"/>
                         <CheckBox x:Name="ChkEdr" Style="{StaticResource DarkCheckBoxStyle}" Content="EDR" Margin="0,2,12,2" Click="OnEdrChanged"/>
                         <CheckBox x:Name="ChkHdr" Style="{StaticResource DarkCheckBoxStyle}" Content="HDR" Click="OnHdrChanged"/>
                     </WrapPanel>
-                    <ctrl:DarkroomSlider x:Name="SldGlareAmount" Label="Glare Amount" Minimum="0" Maximum="30" DefaultValue="1" ValueFormat="0.0" Unit="×" ValueCommitted="OnEffectsCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldGlareAmount" Label="{loc:Loc Key='Glare Amount'}" Minimum="0" Maximum="30" DefaultValue="1" ValueFormat="0.0" Unit="×" ValueCommitted="OnEffectsCommitted"/>
                 </StackPanel>
 
                 <!-- PANEL 2: Scene Placement, Decode Curve & Light Leaks -->
                 <StackPanel x:Name="PanelSceneCurve" Visibility="Collapsed">
-                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="Scene Latitude Placement" Margin="0,2,0,4"/>
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="{loc:Loc Key='Scene Latitude Placement'}" Margin="0,2,0,4"/>
                     <ctrl:LatitudeCardControl x:Name="LatCard" Height="96" Margin="0,2,0,6"/>
-                    <ctrl:DarkroomSlider x:Name="SldHighlightPull" Label="Highlight Pull-back" Minimum="0" Maximum="6" DefaultValue="0" ValueFormat="0.00" Unit="EV" ValueCommitted="OnPullBackChanged"/>
-                    <ctrl:DarkroomSlider x:Name="SldShadowPull" Label="Shadow Pull-back" Minimum="0" Maximum="6" DefaultValue="0" ValueFormat="0.00" Unit="EV" ValueCommitted="OnPullBackChanged"/>
+                    <ctrl:DarkroomSlider x:Name="SldHighlightPull" Label="{loc:Loc Key='Highlight Pull-back'}" Minimum="0" Maximum="6" DefaultValue="0" ValueFormat="0.00" Unit="EV" ValueCommitted="OnPullBackChanged"/>
+                    <ctrl:DarkroomSlider x:Name="SldShadowPull" Label="{loc:Loc Key='Shadow Pull-back'}" Minimum="0" Maximum="6" DefaultValue="0" ValueFormat="0.00" Unit="EV" ValueCommitted="OnPullBackChanged"/>
                     <UniformGrid Rows="1" Margin="0,4">
-                        <Button Style="{StaticResource AccentButtonStyle}" Content="Auto Fit Window" Margin="0,0,4,0" Click="OnAutoFitLatitude"/>
-                        <Button Style="{StaticResource DarkButtonStyle}" Content="Reset Placement" Click="OnResetLatitude"/>
+                        <Button Style="{StaticResource AccentButtonStyle}" Content="{loc:Loc Key='Auto Fit Window'}" Margin="0,0,4,0" Click="OnAutoFitLatitude"/>
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="{loc:Loc Key='Reset Placement'}" Click="OnResetLatitude"/>
                     </UniformGrid>
 
                     <Border Style="{StaticResource HairlineDividerStyle}"/>
                     <DockPanel Margin="0,2,0,4">
-                        <TextBlock Text="Decode Scene Curve" Foreground="{StaticResource BrushTextSecondary}" FontWeight="SemiBold" FontSize="11"/>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource DarkButtonStyle}" Height="22" Padding="8,0" Content="Reset" Click="OnResetSceneCurve"/>
+                        <TextBlock Text="{loc:Loc Key='Decode Scene Curve'}" Foreground="{DynamicResource BrushTextSecondary}" FontWeight="SemiBold" FontSize="11"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource DarkButtonStyle}" Height="22" Padding="8,0" Content="{loc:Loc Key='Reset'}" Click="OnResetSceneCurve"/>
                     </DockPanel>
                     <ctrl:CurveEditorControl x:Name="SceneCurveEditor" Height="140" Margin="0,2,0,8" CurveChanged="OnSceneCurveChanged"/>
 
                     <Border Style="{StaticResource HairlineDividerStyle}"/>
-                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="Light Leak"/>
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="{loc:Loc Key='Light Leak'}"/>
                     <DockPanel Margin="0,4">
-                        <TextBlock Text="Kind" Foreground="{StaticResource BrushTextSecondary}" Width="72" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="CmbLeakKind" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnLeakChanged"/>
+                        <TextBlock Text="{loc:Loc Key='Kind'}" Foreground="{DynamicResource BrushTextSecondary}" Width="72" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="CmbLeakKind" ItemTemplate="{StaticResource LocalizedOptionTemplate}" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnLeakChanged"/>
                     </DockPanel>
-                    <ctrl:DarkroomSlider x:Name="SldLeakAmount" Label="Leak Amount" Minimum="0" Maximum="2" DefaultValue="0.5" ValueFormat="0.00" ValueCommitted="OnLeakCommitted"/>
-                    <ctrl:DarkroomSlider x:Name="SldLeakEdge" Label="Edge Burn" Minimum="0" Maximum="2" DefaultValue="0" ValueFormat="0.00" ValueCommitted="OnLeakCommitted"/>
-                    <Button Style="{StaticResource DarkButtonStyle}" Content="New Random Leak Seed" Margin="0,4" Click="OnReseedLeak"/>
+                    <ctrl:DarkroomSlider x:Name="SldLeakAmount" Label="{loc:Loc Key='Leak Amount'}" Minimum="0" Maximum="2" DefaultValue="0.5" ValueFormat="0.00" ValueCommitted="OnLeakCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldLeakEdge" Label="{loc:Loc Key='Edge Burn'}" Minimum="0" Maximum="2" DefaultValue="0" ValueFormat="0.00" ValueCommitted="OnLeakCommitted"/>
+                    <Button Style="{StaticResource DarkButtonStyle}" Content="{loc:Loc Key='New Random Leak Seed'}" Margin="0,4" Click="OnReseedLeak"/>
                 </StackPanel>
 
                 <!-- PANEL 3: Film Edge & Date Back -->
                 <StackPanel x:Name="PanelEdgeDate" Visibility="Collapsed">
-                    <CheckBox x:Name="ChkFilmEdge" Style="{StaticResource DarkCheckBoxStyle}" Content="Enable Film Edge Rebate" Click="OnFilmEdgeChanged"/>
+                    <CheckBox x:Name="ChkFilmEdge" Style="{StaticResource DarkCheckBoxStyle}" Content="{loc:Loc Key='Enable Film Edge Rebate'}" Click="OnFilmEdgeChanged"/>
                     <DockPanel Margin="0,4">
-                        <TextBlock Text="Gauge" Foreground="{StaticResource BrushTextSecondary}" Width="76" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="CmbEdgeFormat" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnFilmEdgeComboChanged"/>
+                        <TextBlock Text="{loc:Loc Key='Gauge'}" Foreground="{DynamicResource BrushTextSecondary}" Width="76" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="CmbEdgeFormat" ItemTemplate="{StaticResource LocalizedOptionTemplate}" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnFilmEdgeComboChanged"/>
                     </DockPanel>
                     <DockPanel Margin="0,4">
-                        <TextBlock Text="Carrier" Foreground="{StaticResource BrushTextSecondary}" Width="76" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="CmbEdgeView" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnFilmEdgeComboChanged"/>
+                        <TextBlock Text="{loc:Loc Key='Carrier'}" Foreground="{DynamicResource BrushTextSecondary}" Width="76" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="CmbEdgeView" ItemTemplate="{StaticResource LocalizedOptionTemplate}" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnFilmEdgeComboChanged"/>
                     </DockPanel>
                     <DockPanel Margin="0,4">
-                        <TextBlock Text="Gate / Holes" Foreground="{StaticResource BrushTextSecondary}" Width="76" VerticalAlignment="Center"/>
+                        <TextBlock Text="{loc:Loc Key='Gate / Holes'}" Foreground="{DynamicResource BrushTextSecondary}" Width="76" VerticalAlignment="Center"/>
                         <UniformGrid Columns="2">
-                            <ComboBox x:Name="CmbEdgeGate" Style="{StaticResource DarkComboBoxStyle}" Margin="0,0,4,0" SelectionChanged="OnFilmEdgeComboChanged"/>
-                            <ComboBox x:Name="CmbEdgeHoles" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnFilmEdgeComboChanged"/>
+                            <ComboBox x:Name="CmbEdgeGate" ItemTemplate="{StaticResource LocalizedOptionTemplate}" Style="{StaticResource DarkComboBoxStyle}" Margin="0,0,4,0" SelectionChanged="OnFilmEdgeComboChanged"/>
+                            <ComboBox x:Name="CmbEdgeHoles" ItemTemplate="{StaticResource LocalizedOptionTemplate}" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnFilmEdgeComboChanged"/>
                         </UniformGrid>
                     </DockPanel>
-                    <ctrl:DarkroomSlider x:Name="SldEdgeFog" Label="Rebate Fog" Minimum="0" Maximum="1" DefaultValue="0" ValueFormat="0.00" ValueCommitted="OnFilmEdgeSliderCommitted"/>
-                    <ctrl:DarkroomSlider x:Name="SldEdgeLeaks" Label="Rebate Leaks" Minimum="0" Maximum="1" DefaultValue="0" ValueFormat="0.00" ValueCommitted="OnFilmEdgeSliderCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldEdgeFog" Label="{loc:Loc Key='Rebate Fog'}" Minimum="0" Maximum="1" DefaultValue="0" ValueFormat="0.00" ValueCommitted="OnFilmEdgeSliderCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldEdgeLeaks" Label="{loc:Loc Key='Rebate Leaks'}" Minimum="0" Maximum="1" DefaultValue="0" ValueFormat="0.00" ValueCommitted="OnFilmEdgeSliderCommitted"/>
                     <DockPanel Margin="0,4">
-                        <TextBlock Text="Edge Text" Foreground="{StaticResource BrushTextSecondary}" Width="76" VerticalAlignment="Center"/>
+                        <TextBlock Text="{loc:Loc Key='Edge Text'}" Foreground="{DynamicResource BrushTextSecondary}" Width="76" VerticalAlignment="Center"/>
                         <TextBox x:Name="TxtEdgeText" Style="{StaticResource DarkTextBoxStyle}" TextChanged="OnEdgeTextChanged"/>
                     </DockPanel>
 
                     <Border Style="{StaticResource HairlineDividerStyle}"/>
-                    <CheckBox x:Name="ChkDateBack" Style="{StaticResource DarkCheckBoxStyle}" Content="Date Imprint Back" Click="OnDateBackChanged"/>
+                    <CheckBox x:Name="ChkDateBack" Style="{StaticResource DarkCheckBoxStyle}" Content="{loc:Loc Key='Date Imprint Back'}" Click="OnDateBackChanged"/>
                     <DockPanel Margin="0,4">
-                        <TextBlock Text="Face" Foreground="{StaticResource BrushTextSecondary}" Width="76" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="CmbDateFace" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnDateBackComboChanged"/>
+                        <TextBlock Text="{loc:Loc Key='Face'}" Foreground="{DynamicResource BrushTextSecondary}" Width="76" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="CmbDateFace" ItemTemplate="{StaticResource LocalizedOptionTemplate}" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnDateBackComboChanged"/>
                     </DockPanel>
                     <DockPanel Margin="0,4">
-                        <TextBlock Text="Corner" Foreground="{StaticResource BrushTextSecondary}" Width="76" VerticalAlignment="Center"/>
+                        <TextBlock Text="{loc:Loc Key='Corner'}" Foreground="{DynamicResource BrushTextSecondary}" Width="76" VerticalAlignment="Center"/>
                         <UniformGrid Columns="2">
-                            <ComboBox x:Name="CmbDatePlacement" Style="{StaticResource DarkComboBoxStyle}" Margin="0,0,4,0" SelectionChanged="OnDateBackComboChanged"/>
-                            <ComboBox x:Name="CmbDateCorner" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnDateBackComboChanged"/>
+                            <ComboBox x:Name="CmbDatePlacement" ItemTemplate="{StaticResource LocalizedOptionTemplate}" Style="{StaticResource DarkComboBoxStyle}" Margin="0,0,4,0" SelectionChanged="OnDateBackComboChanged"/>
+                            <ComboBox x:Name="CmbDateCorner" ItemTemplate="{StaticResource LocalizedOptionTemplate}" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnDateBackComboChanged"/>
                         </UniformGrid>
                     </DockPanel>
                     <DockPanel Margin="0,4">
-                        <TextBlock Text="Order / Text" Foreground="{StaticResource BrushTextSecondary}" Width="76" VerticalAlignment="Center"/>
-                        <ComboBox x:Name="CmbDateOrder" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnDateBackComboChanged"/>
+                        <TextBlock Text="{loc:Loc Key='Order / Text'}" Foreground="{DynamicResource BrushTextSecondary}" Width="76" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="CmbDateOrder" ItemTemplate="{StaticResource LocalizedOptionTemplate}" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnDateBackComboChanged"/>
                     </DockPanel>
-                    <ctrl:DarkroomSlider x:Name="SldDateSize" Label="Date Size" Minimum="0.5" Maximum="2.0" DefaultValue="1.0" ValueFormat="0.00" ValueCommitted="OnDateBackSliderCommitted"/>
-                    <ctrl:DarkroomSlider x:Name="SldDateBrightness" Label="Date Glow" Minimum="0.25" Maximum="4.0" DefaultValue="1.0" ValueFormat="0.00" Unit="×" ValueCommitted="OnDateBackSliderCommitted"/>
-                    <CheckBox x:Name="ChkAlsoData" Style="{StaticResource DarkCheckBoxStyle}" Content="Print EXIF Data Line" Click="OnDateBackChanged"/>
+                    <ctrl:DarkroomSlider x:Name="SldDateSize" Label="{loc:Loc Key='Date Size'}" Minimum="0.5" Maximum="2.0" DefaultValue="1.0" ValueFormat="0.00" ValueCommitted="OnDateBackSliderCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldDateBrightness" Label="{loc:Loc Key='Date Glow'}" Minimum="0.25" Maximum="4.0" DefaultValue="1.0" ValueFormat="0.00" Unit="×" ValueCommitted="OnDateBackSliderCommitted"/>
+                    <CheckBox x:Name="ChkAlsoData" Style="{StaticResource DarkCheckBoxStyle}" Content="{loc:Loc Key='Print EXIF Data Line'}" Click="OnDateBackChanged"/>
                 </StackPanel>
 
                 <!-- PANEL 4: Develop Crop & RAW Decode -->
                 <StackPanel x:Name="PanelDecodeCrop" Visibility="Collapsed">
-                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="Develop Crop &amp; Geometry" Margin="0,2,0,4"/>
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="{loc:Loc Key='Develop Crop &amp; Geometry'}" Margin="0,2,0,4"/>
                     <UniformGrid Rows="1" Margin="0,4">
-                        <ToggleButton x:Name="BtnInteractiveCrop" Style="{StaticResource PillToggleStyle}" Content="Crop Tool (C)" Margin="0,0,4,0" Click="OnInteractiveCropToggle"/>
-                        <Button Style="{StaticResource DarkButtonStyle}" Content="Rotate 90°" Margin="0,0,4,0" Click="OnRotateQuarterTurn"/>
-                        <Button Style="{StaticResource DarkButtonStyle}" Content="Reset Crop" Click="OnResetDevelopCrop"/>
+                        <ToggleButton x:Name="BtnInteractiveCrop" Style="{StaticResource PillToggleStyle}" Content="{loc:Loc Key='Crop Tool (C)'}" Margin="0,0,4,0" Click="OnInteractiveCropToggle"/>
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="{loc:Loc Key='Rotate 90°'}" Margin="0,0,4,0" Click="OnRotateQuarterTurn"/>
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="{loc:Loc Key='Reset Crop'}" Click="OnResetDevelopCrop"/>
                     </UniformGrid>
                     <UniformGrid Rows="1" Margin="0,4">
-                        <ToggleButton x:Name="BtnFlipH" Style="{StaticResource PillToggleStyle}" Content="Flip H" Margin="0,0,4,0" Click="OnFlipChanged"/>
-                        <ToggleButton x:Name="BtnFlipV" Style="{StaticResource PillToggleStyle}" Content="Flip V" Click="OnFlipChanged"/>
+                        <ToggleButton x:Name="BtnFlipH" Style="{StaticResource PillToggleStyle}" Content="{loc:Loc Key='Flip H'}" Margin="0,0,4,0" Click="OnFlipChanged"/>
+                        <ToggleButton x:Name="BtnFlipV" Style="{StaticResource PillToggleStyle}" Content="{loc:Loc Key='Flip V'}" Click="OnFlipChanged"/>
                     </UniformGrid>
-                    <ctrl:DarkroomSlider x:Name="SldStraighten" Label="Straighten" Minimum="-45" Maximum="45" DefaultValue="0" ValueFormat="+0.0;-0.0;0.0" Unit="°" ValueCommitted="OnGeometryCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldStraighten" Label="{loc:Loc Key='Straighten'}" Minimum="-45" Maximum="45" DefaultValue="0" ValueFormat="+0.0;-0.0;0.0" Unit="°" ValueCommitted="OnGeometryCommitted"/>
 
                     <Border Style="{StaticResource HairlineDividerStyle}"/>
-                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="Decode White Balance &amp; Lens"/>
-                    <CheckBox x:Name="ChkRawHeadroom" Style="{StaticResource DarkCheckBoxStyle}" Content="RAW Extended Headroom Decode" Click="OnDecodeChanged"/>
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="{loc:Loc Key='Decode White Balance &amp; Lens'}"/>
+                    <CheckBox x:Name="ChkRawHeadroom" Style="{StaticResource DarkCheckBoxStyle}" Content="{loc:Loc Key='RAW Extended Headroom Decode'}" Click="OnDecodeChanged"/>
                     <UniformGrid Rows="1" Margin="0,4">
-                        <Button Style="{StaticResource DarkButtonStyle}" Content="As Shot WB" Margin="0,0,4,0" Click="OnResetDecodeWb"/>
-                        <CheckBox x:Name="ChkLensCorr" Style="{StaticResource DarkCheckBoxStyle}" Content="Lens Correction" VerticalAlignment="Center" Click="OnDecodeChanged"/>
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="{loc:Loc Key='As Shot WB'}" Margin="0,0,4,0" Click="OnResetDecodeWb"/>
+                        <CheckBox x:Name="ChkLensCorr" Style="{StaticResource DarkCheckBoxStyle}" Content="{loc:Loc Key='Lens Correction'}" VerticalAlignment="Center" Click="OnDecodeChanged"/>
                     </UniformGrid>
-                    <ctrl:DarkroomSlider x:Name="SldDecodeTemp" Label="Decode Temp" Minimum="2000" Maximum="12000" DefaultValue="5500" ValueFormat="0" Unit="K" ValueCommitted="OnDecodeSliderCommitted"/>
-                    <ctrl:DarkroomSlider x:Name="SldDecodeTint" Label="Decode Tint" Minimum="-150" Maximum="150" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnDecodeSliderCommitted"/>
-                    <ctrl:DarkroomSlider x:Name="SldLensDistort" Label="Distortion K1" Minimum="-0.5" Maximum="0.5" DefaultValue="0" ValueFormat="+0.000;-0.000;0.000" ValueCommitted="OnDecodeSliderCommitted"/>
-                    <ctrl:DarkroomSlider x:Name="SldLensVignette" Label="Lens Falloff K1" Minimum="-0.5" Maximum="0.5" DefaultValue="0" ValueFormat="+0.00;-0.00;0.00" ValueCommitted="OnDecodeSliderCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldDecodeTemp" Label="{loc:Loc Key='Decode Temp'}" Minimum="2000" Maximum="12000" DefaultValue="5500" ValueFormat="0" Unit="K" ValueCommitted="OnDecodeSliderCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldDecodeTint" Label="{loc:Loc Key='Decode Tint'}" Minimum="-150" Maximum="150" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnDecodeSliderCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldLensDistort" Label="{loc:Loc Key='Distortion K1'}" Minimum="-0.5" Maximum="0.5" DefaultValue="0" ValueFormat="+0.000;-0.000;0.000" ValueCommitted="OnDecodeSliderCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldLensVignette" Label="{loc:Loc Key='Lens Falloff K1'}" Minimum="-0.5" Maximum="0.5" DefaultValue="0" ValueFormat="+0.00;-0.00;0.00" ValueCommitted="OnDecodeSliderCommitted"/>
                 </StackPanel>
             </Grid>
         </ScrollViewer>

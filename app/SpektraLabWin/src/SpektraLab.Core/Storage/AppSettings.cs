@@ -73,8 +73,9 @@ public sealed class AppSettingsStore
             BodySeed = Math.Max(1, next.BodySeed)
         };
 
-        _data = next;
+        if (next == prev) return;
         SaveAtomic(_paths.SettingsPath, next);
+        _data = next;
         Changed?.Invoke(next);
     }
 

@@ -3,28 +3,31 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ctrl="clr-namespace:SpektraLab.App.Controls"
              xmlns:loc="clr-namespace:SpektraLab.App.Localization">
-    <Grid Background="{StaticResource BrushBgBase}">
+    <Grid Background="{DynamicResource BrushBgBase}">
         <Grid.RowDefinitions>
             <RowDefinition Height="44"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Background="{StaticResource BrushBgSurface}"
-                BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="0,0,0,1" Padding="12,0">
+        <Border Grid.Row="0" Background="{DynamicResource BrushBgSurface}"
+                BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="0,0,0,1" Padding="12,0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="{loc:Loc Light Table}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0"/>
-                    <TextBlock Text="Columns" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBlock Text="{loc:Loc Key='Columns'}" Foreground="{DynamicResource BrushTextSecondary}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                     <ComboBox x:Name="CmbCols" Style="{StaticResource DarkComboBoxStyle}" Width="64" Margin="0,0,10,0"/>
-                    <CheckBox x:Name="ChkCropMarks" Style="{StaticResource DarkCheckBoxStyle}" Content="Crop Marks" Margin="0,0,12,0"/>
-                    <TextBox x:Name="TxtHeader" Style="{StaticResource DarkTextBoxStyle}" Width="180" Text="SpektraLab Contact Sheet"/>
+                    <CheckBox x:Name="ChkCropMarks" Style="{StaticResource DarkCheckBoxStyle}" Content="{loc:Loc Key='Crop Marks'}" Margin="0,0,12,0"/>
+                    <TextBox x:Name="TxtHeader" Style="{StaticResource DarkTextBoxStyle}" Width="180" Text="{loc:Loc Key='SpektraLab Contact Sheet'}"/>
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
-                    <TextBlock Text="Loupe Size" Foreground="{StaticResource BrushTextSecondary}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBlock Text="{loc:Loc Key='Loupe Size'}" Foreground="{DynamicResource BrushTextSecondary}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                     <Slider x:Name="SldTileSize" Width="120" Minimum="140" Maximum="420" Value="240" VerticalAlignment="Center"
                             Margin="0,0,12,0" ValueChanged="OnTileSizeChanged"/>
-                    <Button Style="{StaticResource AccentButtonStyle}" Content="Export Contact Sheet..." Click="OnExportSheetClick"/>
+                    <Button x:Name="BtnCancelSheet" Style="{StaticResource DarkButtonStyle}" Content="{loc:Loc Key='Cancel'}" Margin="0,0,6,0" IsEnabled="False" Click="OnCancelSheetClick"/>
+                    <Button x:Name="BtnExportSheet" Style="{StaticResource AccentButtonStyle}" Content="{loc:Loc Key='Export Contact Sheet...'}" Click="OnExportSheetClick"/>
                 </StackPanel>
                 <Grid/>
             </DockPanel>
@@ -41,19 +44,33 @@
             </ListBox.ItemsPanel>
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                    <Border Background="#F5F3EE" CornerRadius="2" Margin="8" Padding="8">
+                    <Border Background="{DynamicResource BrushPaper}" CornerRadius="2" Margin="8" Padding="8">
                         <StackPanel>
-                            <Border Background="#111113" Margin="0,0,0,4">
+                            <Border Background="{DynamicResource BrushBgBase}" Margin="0,0,0,4">
                                 <Image Source="{Binding Thumbnail}" Width="{Binding TileWidth}" Height="{Binding TileHeight}" Stretch="Uniform"/>
                             </Border>
-                            <TextBlock Text="{Binding Caption}" Foreground="#18181B" FontSize="11" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding Caption}" Foreground="{DynamicResource BrushPaperText}" FontSize="11" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding StateBadge}" ToolTip="{Binding ThumbnailError}" Foreground="{DynamicResource BrushTextMuted}" FontSize="10" HorizontalAlignment="Center"/>
                         </StackPanel>
                     </Border>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <TextBlock x:Name="TxtLightEmpty" Grid.Row="1" Text="Import or select photographs in Library to compare them on the Light Table."
-                   HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
+        <StackPanel x:Name="PageBar" Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="12,4" Visibility="Collapsed">
+            <Button x:Name="BtnPreviousPage" Style="{StaticResource DarkButtonStyle}" Content="←"
+                    ToolTip="{loc:Loc Key='Previous page'}" AutomationProperties.Name="{loc:Loc Key='Previous page'}"
+                    Click="OnPreviousPage"/>
+            <TextBlock x:Name="PageCount" Margin="8,0" Style="{StaticResource TabularTextStyle}"/>
+            <Button x:Name="BtnNextPage" Style="{StaticResource DarkButtonStyle}" Content="→"
+                    ToolTip="{loc:Loc Key='Next page'}" AutomationProperties.Name="{loc:Loc Key='Next page'}"
+                    Click="OnNextPage"/>
+        </StackPanel>
+
+        <TextBlock x:Name="TxtLightEmpty" Grid.Row="1" Text="{loc:Loc Key='Import or select photographs in Library to compare them on the Light Table.'}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource BrushTextSecondary}"/>
+        <TextBlock x:Name="TxtSheetStatus" Grid.Row="3" Margin="12,4,12,8" TextWrapping="Wrap"
+                   Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"
+                   Foreground="{DynamicResource BrushTextSecondary}"/>
     </Grid>
 </UserControl>

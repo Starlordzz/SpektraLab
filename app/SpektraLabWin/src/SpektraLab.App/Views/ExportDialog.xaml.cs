@@ -1,14 +1,15 @@
 using System.Globalization;
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using SpektraLab.App.Interop;
 using SpektraLab.App.Services;
 using SpektraLab.App.ViewModels;
 using SpektraLab.Core.Interop;
+using SpektraLab.Core.Localization;
 using SpektraLab.Core.Model;
 using SpektraLab.Core.Session;
 using SpektraLab.Core.Storage;
@@ -26,16 +27,71 @@ public partial class ExportDialog : Window
     private PrintLayout _printLayout = new();
     private CancellationTokenSource? _exportCts;
     private bool _syncingPrint;
+    private BitmapSource? _printPicture;
+    private readonly CancellationTokenSource _printPreviewCancellation = new();
 
     public ExportDialog(MainViewModel vm)
     {
-        InitializeComponent();
-        DwmHelper.ApplyDarkTitleBar(this);
         _vm = vm;
+        _syncingPrint = true;
+        InitializeComponent();
+        DwmHelper.Track(this);
 
         InitExportControls();
         InitPrintControls();
         SyncScopeAvailability();
+        Loaded += async (_, _) => await LoadPrintPictureAsync();
+        Closed += (_, _) =>
+        {
+            _printPreviewCancellation.Cancel();
+            _printPreviewCancellation.Dispose();
+        };
+        Closing += (_, args) =>
+        {
+            if (_exportCts == null) return;
+            args.Cancel = true;
+            _exportCts.Cancel();
+        };
+    }
+
+    private async Task LoadPrintPictureAsync()
+    {
+        if (_vm.OpenSession is not { } session) return;
+        var token = _printPreviewCancellation.Token;
+        try
+        {
+            var bitmap = await _vm.Engine.RunAsync(() =>
+            {
+                if (session.DevelopedFrame is not { } frame) return null;
+                var picture = session.Edit.PrintCrop.OutputDimensions(session.DevelopedSize);
+                double ratio = Math.Min(1, 512.0 / Math.Max(picture.Width, picture.Height));
+                int width = Math.Max(1, (int)Math.Round(picture.Width * ratio));
+                int height = Math.Max(1, (int)Math.Round(picture.Height * ratio));
+                return session.WithLayer2AndLocalLayers((layer2, locals) =>
+                {
+                    using var view = NativeViewportBridge.Create(0, _vm.Engine, width, height);
+                    view.SetSource(frame, null, locals);
+                    view.SetLayer2(layer2);
+                    view.SetViewState(session.BuildViewState());
+                    var pixels = view.ReadbackRgba8(width, height);
+                    for (int i = 0; i < pixels.Length; i += 4)
+                        (pixels[i], pixels[i + 2]) = (pixels[i + 2], pixels[i]);
+                    var image = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgra32, null, pixels, width * 4);
+                    image.Freeze();
+                    return image;
+                });
+            }, token);
+            if (token.IsCancellationRequested) return;
+            _printPicture = bitmap;
+            RedrawPrintPreview();
+        }
+        catch (OperationCanceledException) { }
+        catch (EngineException ex)
+        {
+            if (token.IsCancellationRequested) return;
+            BannerPrintNotice.Visibility = Visibility.Visible;
+            TxtPrintNotice.Text = ex.Message;
+        }
     }
 
     private void InitExportControls()
@@ -85,17 +141,17 @@ public partial class ExportDialog : Window
                 ? _vm.OpenSession.DevelopedSize
                 : _vm.OpenSession.SourceSize;
             TxtFrameHeader.Text = $"{_vm.OpenSession.Frame.FileName} · {sz.Width}×{sz.Height}";
-            RadScopeCurrent.Content = $"Current Frame ({_vm.OpenSession.Frame.FileName})";
+            RadScopeCurrent.Content = Localizer.L("Current Frame (%@)", _vm.OpenSession.Frame.FileName);
             RadScopeCurrent.IsEnabled = true;
         }
         else
         {
-            TxtFrameHeader.Text = "No open frame";
-            RadScopeCurrent.Content = "Current Frame (none open)";
+            TxtFrameHeader.Text = Localizer.L("No open frame");
+            RadScopeCurrent.Content = Localizer.L("Current Frame (none open)");
             RadScopeCurrent.IsEnabled = false;
         }
 
-        RadScopeSelected.Content = $"Selected Frames ({selCount})";
+        RadScopeSelected.Content = Localizer.L("Selected Frames (%d)", selCount);
         RadScopeSelected.IsEnabled = selCount > 0;
         if (!hasCurrent && selCount > 0)
             RadScopeSelected.IsChecked = true;
@@ -105,6 +161,7 @@ public partial class ExportDialog : Window
 
     private void UpdateActionButtons()
     {
+        if (BtnRunExport == null || BtnExportPrintSheet == null || RadScopeSelected == null) return;
         bool isExportTab = TabExport.IsChecked == true;
         bool busy = _exportCts != null;
         bool canRunExport = (RadScopeCurrent.IsChecked == true && _vm.OpenSession != null)
@@ -163,7 +220,7 @@ public partial class ExportDialog : Window
         if (!int.TryParse(TxtExportDpi.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int dpi))
             dpi = 300;
 
-        string title = string.IsNullOrWhiteSpace(TxtRecipeName.Text) ? "Custom Export" : TxtRecipeName.Text.Trim();
+        string title = string.IsNullOrWhiteSpace(TxtRecipeName.Text) ? Localizer.L("Custom Export") : TxtRecipeName.Text.Trim();
         return new ExportRecipe
         {
             Title = title,
@@ -233,6 +290,7 @@ public partial class ExportDialog : Window
 
     private async void OnRunExportClick(object sender, RoutedEventArgs e)
     {
+        if (_exportCts != null) return;
         var recipe = ReadRecipeFromUi();
         _vm.Settings.Update(s => s with { DefaultExportRecipe = recipe });
 
@@ -250,7 +308,7 @@ public partial class ExportDialog : Window
         {
             FileName = baseName,
             DefaultExt = ext,
-            Filter = $"{recipe.Format} (*{ext})|*{ext}|All Files|*.*"
+            Filter = $"{recipe.Format} (*{ext})|*{ext}|{Localizer.L("All Files")}|*.*"
         };
         if (dlg.ShowDialog(this) != true) return;
 
@@ -259,11 +317,11 @@ public partial class ExportDialog : Window
         BtnClose.IsEnabled = false;
         UpdateActionButtons();
         PrgExport.IsIndeterminate = true;
-        TxtExportStatus.Text = $"Exporting {System.IO.Path.GetFileName(dlg.FileName)}...";
+        TxtExportStatus.Text = Localizer.L("Exporting %@…", System.IO.Path.GetFileName(dlg.FileName));
 
         try
         {
-            await using var batchScope = _vm.Scheduler.BeginBatchExport();
+            await using var batchScope = await _vm.Scheduler.BeginBatchExportAsync(_exportCts.Token);
             byte[]? wmBytes = null;
             uint wmW = 0, wmH = 0;
             if (recipe.IncludeWatermarks)
@@ -276,17 +334,17 @@ public partial class ExportDialog : Window
             await session.ExportAsync(dlg.FileName, recipe, wmBytes, wmW, wmH, fullResolution: true, _exportCts.Token);
             PrgExport.IsIndeterminate = false;
             PrgExport.Value = 100;
-            TxtExportStatus.Text = $"Exported: {dlg.FileName}";
+            TxtExportStatus.Text = Localizer.L("Exported to %@.", dlg.FileName);
         }
         catch (OperationCanceledException)
         {
             PrgExport.IsIndeterminate = false;
-            TxtExportStatus.Text = "Export cancelled.";
+            TxtExportStatus.Text = Localizer.L("Export cancelled.");
         }
         catch (Exception ex)
         {
             PrgExport.IsIndeterminate = false;
-            TxtExportStatus.Text = $"Export failed: {ex.Message}";
+            TxtExportStatus.Text = Localizer.L("Export failed. %@", ex.Message);
         }
         finally
         {
@@ -300,7 +358,7 @@ public partial class ExportDialog : Window
 
     private async Task RunBatchExportAsync(List<LibraryFrameRecord> frames, ExportRecipe recipe)
     {
-        var folderDlg = new OpenFolderDialog { Title = "Select Batch Export Destination Folder" };
+        var folderDlg = new OpenFolderDialog { Title = Localizer.L("Select Batch Export Destination Folder") };
         if (folderDlg.ShowDialog(this) != true || string.IsNullOrWhiteSpace(folderDlg.FolderName)) return;
 
         _exportCts = new CancellationTokenSource();
@@ -313,55 +371,69 @@ public partial class ExportDialog : Window
         PrgExport.Value = 0;
 
         int succeeded = 0, skipped = 0;
+        var failures = new List<string>();
+        var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         string ext = recipe.Format.DefaultExtension();
+        var token = _exportCts.Token;
 
         try
         {
-            await using var batchScope = _vm.Scheduler.BeginBatchExport();
-            using var batchScheduler = new RenderScheduler();
+            await using var batchScope = await _vm.Scheduler.BeginBatchExportAsync(token);
+            await using var batchScheduler = new RenderScheduler();
 
-            for (int i = 0; i < frames.Count; i++)
+            var sources = frames.Select(frame => _vm.Catalog.GetFrame(frame.Id) ?? frame).ToList();
+            for (int i = 0; i < sources.Count; i++)
             {
-                _exportCts.Token.ThrowIfCancellationRequested();
-                var f = frames[i];
-                string stem = System.IO.Path.GetFileNameWithoutExtension(f.FileName);
-                string outPath = System.IO.Path.Combine(folderDlg.FolderName, stem + recipe.FilenameSuffix + ext);
-                TxtExportStatus.Text = $"[{i + 1}/{frames.Count}] Exporting {f.FileName}...";
+                token.ThrowIfCancellationRequested();
+                var f = sources[i];
+                TxtExportStatus.Text = $"[{i + 1}/{sources.Count}] " + Localizer.L("Exporting %@…", f.FileName);
 
-                if (f.OriginalState != OriginalStateKind.Available || !System.IO.File.Exists(f.SourcePath))
+                try
                 {
-                    skipped++;
+                    if (f.OriginalState != OriginalStateKind.Available || !System.IO.File.Exists(f.SourcePath))
+                    {
+                        skipped++;
+                        continue;
+                    }
+
+                    string stem = System.IO.Path.GetFileNameWithoutExtension(f.FileName) + recipe.FilenameSuffix;
+                    string output = ReserveBatchPath(folderDlg.FolderName, stem, ext, recipe.OverwriteExisting, reserved);
+                    await using var session = await OpenFrameSession.OpenAsync(
+                        _vm.Engine, batchScheduler, _vm.Settings, f, _vm.StockCatalog, tier: "preview", ct: token);
+
+                    byte[]? watermark = null;
+                    uint width = 0, height = 0;
+                    if (recipe.IncludeWatermarks && session.Edit.Watermarks.Any(mark => mark.On))
+                    {
+                        int w = session.DevelopedSize.Width > 0 ? session.DevelopedSize.Width : Math.Max(1, session.SourceSize.Width);
+                        int h = session.DevelopedSize.Height > 0 ? session.DevelopedSize.Height : Math.Max(1, session.SourceSize.Height);
+                        (watermark, width, height) = RasterizeWatermarksOnUi(session.Edit, session.Probe, w, h);
+                    }
+                    await session.ExportAsync(output, recipe, watermark, width, height, fullResolution: true, token);
+                    succeeded++;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    failures.Add($"{f.FileName}: {ex.Message}");
+                }
+                finally
+                {
                     PrgExport.Value = i + 1;
-                    continue;
                 }
-
-                await using var ses = await OpenFrameSession.OpenAsync(
-                    _vm.Engine, batchScheduler, _vm.Settings, f, _vm.StockCatalog, tier: "preview", ct: _exportCts.Token);
-
-                byte[]? wmBytes = null;
-                uint wmW = 0, wmH = 0;
-                if (recipe.IncludeWatermarks && ses.Edit.Watermarks.Any(wm => wm.On))
-                {
-                    int w = ses.DevelopedSize.Width > 0 ? ses.DevelopedSize.Width : Math.Max(1, ses.SourceSize.Width);
-                    int h = ses.DevelopedSize.Height > 0 ? ses.DevelopedSize.Height : Math.Max(1, ses.SourceSize.Height);
-                    (wmBytes, wmW, wmH) = RasterizeWatermarksOnUi(ses.Edit, ses.Probe, w, h);
-                }
-
-                await ses.ExportAsync(outPath, recipe, wmBytes, wmW, wmH, fullResolution: true, _exportCts.Token);
-                succeeded++;
-                PrgExport.Value = i + 1;
             }
 
-            TxtExportStatus.Text = $"Batch complete: {succeeded} exported" +
-                                   (skipped > 0 ? $", {skipped} skipped (missing source)." : ".");
+            TxtExportStatus.Text = Localizer.L("Batch complete. Exported %1$d, skipped %2$d, failed %3$d.",
+                succeeded, skipped, failures.Count);
+            if (failures.Count > 0)
+                TxtExportStatus.Text += Environment.NewLine + string.Join(Environment.NewLine, failures);
         }
         catch (OperationCanceledException)
         {
-            TxtExportStatus.Text = $"Batch cancelled after {succeeded} file(s).";
+            TxtExportStatus.Text = Localizer.L("Batch cancelled after %d files.", succeeded);
         }
         catch (Exception ex)
         {
-            TxtExportStatus.Text = $"Batch stopped ({succeeded} completed): {ex.Message}";
+            TxtExportStatus.Text = Localizer.L("Export failed. %@", ex.Message);
         }
         finally
         {
@@ -373,6 +445,16 @@ public partial class ExportDialog : Window
         }
     }
 
+    private static string ReserveBatchPath(string directory, string stem, string extension, bool overwrite,
+        ISet<string> reserved)
+    {
+        string path = System.IO.Path.Combine(directory, stem + extension);
+        for (int index = 2; reserved.Contains(path) || (!overwrite && System.IO.File.Exists(path)); index++)
+            path = System.IO.Path.Combine(directory, $"{stem} ({index}){extension}");
+        reserved.Add(path);
+        return path;
+    }
+
     private void OnCancelExportClick(object sender, RoutedEventArgs e) => _exportCts?.Cancel();
 
     // ---------------- PRINT LAYOUT SHEET COMPOSER ----------------
@@ -381,10 +463,7 @@ public partial class ExportDialog : Window
     {
         if (_vm.OpenSession == null) return new PixelSize(0, 0);
         var sz = _vm.OpenSession.DevelopedSize.Width > 0 ? _vm.OpenSession.DevelopedSize : _vm.OpenSession.SourceSize;
-        var crop = _vm.Edit.PrintCrop.Crop;
-        int cw = Math.Max(1, (int)Math.Round(sz.Width * crop.W));
-        int ch = Math.Max(1, (int)Math.Round(sz.Height * crop.H));
-        return _vm.Edit.PrintCrop.NormalizedTurns % 2 == 1 ? new PixelSize(ch, cw) : new PixelSize(cw, ch);
+        return _vm.Edit.PrintCrop.OutputDimensions(sz);
     }
 
     private void SyncPrintUiFromModel()
@@ -550,29 +629,35 @@ public partial class ExportDialog : Window
         var picSize = GetActivePictureSize();
         var plan = PrintSheetPlan.Compute(_printLayout, picSize);
 
-        TxtPrintMeta.Text =
-            $"Sheet: {plan.SheetMm.W:0.#} × {plan.SheetMm.H:0.#} mm ({plan.SheetPixels.Width} × {plan.SheetPixels.Height} px · {plan.SheetPixels.Megapixels:0.0} MP @ {plan.Layout.Ppi} PPI)";
+        TxtPrintMeta.Text = Localizer.L("Sheet: %1$@ × %2$@ mm (%3$d × %4$d px · %5$@ MP @ %6$d PPI)",
+            plan.SheetMm.W.ToString("0.#", CultureInfo.InvariantCulture),
+            plan.SheetMm.H.ToString("0.#", CultureInfo.InvariantCulture),
+            plan.SheetPixels.Width,
+            plan.SheetPixels.Height,
+            plan.SheetPixels.Megapixels.ToString("0.0", CultureInfo.InvariantCulture),
+            plan.Layout.Ppi);
 
         if (plan.Refusal.HasValue)
         {
             BannerPrintNotice.Visibility = Visibility.Visible;
-            BannerPrintNotice.Background = new SolidColorBrush(Color.FromArgb(48, 217, 83, 79));
+            BannerPrintNotice.Background = TryFindResource("BrushBgElevated") as Brush;
             BannerPrintNotice.BorderBrush = (Brush)FindResource("BrushDanger");
             TxtPrintNotice.Text = plan.Refusal.Value switch
             {
-                PrintRefusalReason.NoPicture => "Open a photograph in Develop or Edit to compose a print sheet.",
-                PrintRefusalReason.NoRoom => "Margins and border leave no printable space on this paper.",
-                PrintRefusalReason.TooLarge => $"Sheet exceeds {PrintLayout.LimitMegapixels:0} MP limit; lower PPI or paper size.",
-                PrintRefusalReason.FillTooLarge => "Fill image region exceeds memory ceiling; lower PPI or margin.",
-                _ => "Invalid print layout."
+                PrintRefusalReason.NoPicture => Localizer.L("Open a photograph in Develop or Edit to compose a print sheet."),
+                PrintRefusalReason.NoRoom => Localizer.L("Margins and border leave no printable space on this paper."),
+                PrintRefusalReason.TooLarge => Localizer.L("Sheet exceeds %@ MP limit; lower PPI or paper size.", PrintLayout.LimitMegapixels.ToString("0", CultureInfo.InvariantCulture)),
+                PrintRefusalReason.FillTooLarge => Localizer.L("Fill image region exceeds memory ceiling; lower PPI or margin."),
+                _ => Localizer.L("Invalid print layout.")
             };
         }
         else if (plan.EffectivePpi.HasValue)
         {
             BannerPrintNotice.Visibility = Visibility.Visible;
-            BannerPrintNotice.Background = new SolidColorBrush(Color.FromArgb(44, 224, 138, 60));
+            BannerPrintNotice.Background = TryFindResource("BrushAccentSoft") as Brush;
             BannerPrintNotice.BorderBrush = (Brush)FindResource("BrushAccent");
-            TxtPrintNotice.Text = $"Low source resolution: placed photograph prints at {plan.EffectivePpi.Value} effective PPI (requested {plan.Layout.Ppi} PPI).";
+            TxtPrintNotice.Text = Localizer.L("Low source resolution: placed photograph prints at %1$d effective PPI (requested %2$d PPI).",
+                plan.EffectivePpi.Value, plan.Layout.Ppi);
         }
         else
         {
@@ -594,7 +679,7 @@ public partial class ExportDialog : Window
         {
             Width = sw,
             Height = sh,
-            Fill = new SolidColorBrush(Color.FromRgb(244, 242, 237)),
+            Fill = (Brush)FindResource("BrushPaper"),
             Stroke = (Brush)FindResource("BrushBorderStrong"),
             StrokeThickness = 1
         };
@@ -610,7 +695,7 @@ public partial class ExportDialog : Window
             {
                 Width = plan.AreaPixels.Width * pxToMm * scale,
                 Height = plan.AreaPixels.Height * pxToMm * scale,
-                Stroke = new SolidColorBrush(Color.FromRgb(180, 176, 168)),
+                Stroke = (Brush)FindResource("BrushBorderStrong"),
                 StrokeThickness = 1,
                 StrokeDashArray = [4, 3]
             };
@@ -627,11 +712,25 @@ public partial class ExportDialog : Window
             double picW = plan.PicturePixels.Width * pxToMm * scale;
             double picH = plan.PicturePixels.Height * pxToMm * scale;
 
+            Brush pictureBrush = (Brush)FindResource("BrushPlot");
+            if (_printPicture is { } photograph && !plan.PlacedPixels.IsEmpty)
+            {
+                var placed = plan.PlacedPixels;
+                var clipped = plan.PicturePixels;
+                pictureBrush = new ImageBrush(photograph)
+                {
+                    Stretch = Stretch.Fill,
+                    ViewboxUnits = BrushMappingMode.RelativeToBoundingBox,
+                    Viewbox = new Rect((clipped.MinX - placed.MinX) / (double)placed.Width,
+                        (clipped.MinY - placed.MinY) / (double)placed.Height,
+                        clipped.Width / (double)placed.Width, clipped.Height / (double)placed.Height)
+                };
+            }
             var picRect = new WpfRect
             {
                 Width = Math.Max(2, picW),
                 Height = Math.Max(2, picH),
-                Fill = new SolidColorBrush(Color.FromRgb(42, 43, 48)),
+                Fill = pictureBrush,
                 Stroke = (Brush)FindResource("BrushAccent"),
                 StrokeThickness = 1.5
             };
@@ -641,8 +740,8 @@ public partial class ExportDialog : Window
 
             if (_printLayout.CropMarks)
             {
-                double mark = 7.0;
-                var markBrush = new SolidColorBrush(Color.FromRgb(60, 60, 65));
+                double mark = 3 * scale;
+                var markBrush = (Brush)FindResource("BrushPaperText");
                 void AddTick(double x1, double y1, double x2, double y2) =>
                     PrintPreviewCanvas.Children.Add(new WpfLine
                     {
@@ -663,7 +762,7 @@ public partial class ExportDialog : Window
 
     private async void OnExportPrintSheetClick(object sender, RoutedEventArgs e)
     {
-        if (_vm.OpenSession == null) return;
+        if (_exportCts != null || _vm.OpenSession == null) return;
         var ses = _vm.OpenSession;
         var plan = PrintSheetPlan.Compute(_printLayout, GetActivePictureSize());
         if (plan.Refusal != null) return;
@@ -678,84 +777,32 @@ public partial class ExportDialog : Window
         };
         if (dlg.ShowDialog(this) != true) return;
 
-        BtnExportPrintSheet.IsEnabled = false;
+        _exportCts = new CancellationTokenSource();
+        var token = _exportCts.Token;
+        BtnCancelExport.IsEnabled = true;
         BtnClose.IsEnabled = false;
+        UpdateActionButtons();
+        BannerPrintNotice.Visibility = Visibility.Visible;
+        TxtPrintNotice.Text = Localizer.L("Exporting print sheet…");
         try
         {
-            await using var batchScope = _vm.Scheduler.BeginBatchExport();
-            await _vm.Engine.RunAsync(() =>
-            {
-                if (ses.DevelopedFrame == null)
-                    throw new InvalidOperationException("No developed frame available for print sheet.");
-
-                ses.WithLayer2AndLocalLayers((l2, locals) =>
-                {
-                    unsafe
-                    {
-                        fixed (SpkLocalLayer* lp = locals)
-                        {
-                            nint pOut = Marshal.StringToCoTaskMemUTF8(dlg.FileName);
-                            nint pFmt = Marshal.StringToCoTaskMemUTF8(fmt.WireCode());
-                            nint pSpc = Marshal.StringToCoTaskMemUTF8("srgb");
-                            try
-                            {
-                                var item = new SpkSheetItem
-                                {
-                                    Frame = ses.DevelopedFrame.DangerousGetHandle(),
-                                    Layer2 = l2,
-                                    LocalLayers = (nint)lp,
-                                    LocalLayerCount = (uint)locals.Length,
-                                    CropX = (float)ses.Edit.PrintCrop.Crop.X,
-                                    CropY = (float)ses.Edit.PrintCrop.Crop.Y,
-                                    CropW = (float)ses.Edit.PrintCrop.Crop.W,
-                                    CropH = (float)ses.Edit.PrintCrop.Crop.H,
-                                    RotateSteps = ses.Edit.PrintCrop.NormalizedTurns,
-                                    FlipH = ses.Edit.PrintCrop.FlipH ? 1 : 0,
-                                    FlipV = ses.Edit.PrintCrop.FlipV ? 1 : 0,
-                                    CaptionUtf8 = 0
-                                };
-
-                                var opts = new SpkSheetOptions
-                                {
-                                    OutputPathUtf8 = pOut,
-                                    Format = pFmt,
-                                    TargetSpace = pSpc,
-                                    PageW = (uint)plan.SheetPixels.Width,
-                                    PageH = (uint)plan.SheetPixels.Height,
-                                    Cols = 1,
-                                    Rows = 1,
-                                    MarginPx = (uint)Math.Max(0, Math.Min(plan.AreaPixels.MinX, plan.AreaPixels.MinY)),
-                                    GapPx = 0,
-                                    Dpi = (uint)plan.Layout.Ppi,
-                                    JpegQuality = 95,
-                                    CropMarks = plan.Layout.CropMarks ? 1 : 0,
-                                    Overwrite = 1,
-                                    HeaderUtf8 = 0
-                                };
-                                opts.BgRgb[0] = 255; opts.BgRgb[1] = 255; opts.BgRgb[2] = 255;
-                                opts.TextRgb[0] = 40; opts.TextRgb[1] = 40; opts.TextRgb[2] = 40;
-
-                                _vm.Engine.ExportSheet([item], opts);
-                            }
-                            finally
-                            {
-                                Marshal.ZeroFreeCoTaskMemUTF8(pOut);
-                                Marshal.ZeroFreeCoTaskMemUTF8(pFmt);
-                                Marshal.ZeroFreeCoTaskMemUTF8(pSpc);
-                            }
-                        }
-                    }
-                    return true;
-                });
-            });
-            MessageBox.Show(this, $"Exported Print Sheet to:\n{dlg.FileName}", "Print Layout");
+            await using var batchScope = await _vm.Scheduler.BeginBatchExportAsync(token);
+            await ses.ExportPrintSheetAsync(dlg.FileName, fmt, plan.Layout, token);
+            TxtPrintNotice.Text = Localizer.L("Exported to %@.", dlg.FileName);
+        }
+        catch (OperationCanceledException)
+        {
+            TxtPrintNotice.Text = Localizer.L("Print sheet export cancelled.");
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"Print Sheet export failed: {ex.Message}", "Print Layout", MessageBoxButton.OK, MessageBoxImage.Error);
+            TxtPrintNotice.Text = Localizer.L("Print sheet export failed. %@", ex.Message);
         }
         finally
         {
+            _exportCts.Dispose();
+            _exportCts = null;
+            BtnCancelExport.IsEnabled = false;
             BtnClose.IsEnabled = true;
             UpdateActionButtons();
         }

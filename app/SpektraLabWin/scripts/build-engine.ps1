@@ -111,6 +111,11 @@ $configureArgs = @(
     '-DCMAKE_CXX_FLAGS=/utf-8 /EHsc'
 )
 
+# The portable app ships the native DLL beside the self-contained .NET runtime.
+# Match the CRT across the DLL and its static C/C++ libraries.
+$runtime = if ($BuildWinApp) { 'MultiThreaded$<$<CONFIG:Debug>:Debug>' } else { 'MultiThreaded$<$<CONFIG:Debug>:Debug>DLL' }
+$configureArgs += "-DCMAKE_MSVC_RUNTIME_LIBRARY=$runtime"
+
 Write-Host "Configuring CMake ($Configuration) into $buildDir..."
 & $cmake @configureArgs
 if ($LASTEXITCODE -ne 0) { throw "CMake configure failed ($LASTEXITCODE)" }

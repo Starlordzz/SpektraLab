@@ -1,4 +1,5 @@
 using Microsoft.Data.Sqlite;
+using System.Security.Cryptography;
 
 namespace SpektraLab.Core.Storage;
 
@@ -45,12 +46,15 @@ public static class CaptureOneReader
             ?? throw new FileNotFoundException("Capture One .cocatalogdb database was not found.", catalogPath);
 
         string catalogDir = Path.GetDirectoryName(dbPath) ?? catalogPath;
-        string snapshotPath = Path.Combine(Path.GetTempPath(), $"spk_c1_{Guid.NewGuid():N}.sqlite");
+        string snapshotDirectory = Directory.CreateTempSubdirectory("spk_c1_").FullName;
         try
         {
-            // Snapshot copy prevents lock contention and guarantees Capture One source stays untouched.
-            File.Copy(dbPath, snapshotPath, overwrite: true);
-            using var conn = new SqliteConnection($"Data Source={snapshotPath};Mode=ReadOnly");
+            string snapshotPath = Path.Combine(snapshotDirectory, "catalog.sqlite");
+            CopyStableSnapshot(dbPath, snapshotPath);
+            using var conn = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = snapshotPath, Mode = SqliteOpenMode.ReadOnly, Pooling = false
+            }.ToString());
             conn.Open();
 
             var tables = ListTables(conn);
@@ -72,8 +76,50 @@ public static class CaptureOneReader
         }
         finally
         {
-            try { if (File.Exists(snapshotPath)) File.Delete(snapshotPath); } catch { }
+            try { Directory.Delete(snapshotDirectory, recursive: true); } catch (IOException) { }
         }
+    }
+
+    private static void CopyStableSnapshot(string source, string snapshot)
+    {
+        // Read the original and its WAL as files so SQLite can only create a wal-index
+        // in our temporary directory. Verify the copy against the live bytes before opening it.
+        string[] suffixes = ["", "-wal"];
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            try
+            {
+                foreach (string suffix in suffixes)
+                {
+                    string input = source + suffix, output = snapshot + suffix;
+                    if (suffix.Length > 0 && !File.Exists(input))
+                    {
+                        File.Delete(output);
+                        continue;
+                    }
+
+                    using var from = OpenShared(input);
+                    using var to = File.Create(output);
+                    from.CopyTo(to);
+                }
+                if (suffixes.All(suffix => SameContents(source + suffix, snapshot + suffix)))
+                    return;
+            }
+            catch (IOException) when (attempt < 2) { }
+        }
+        throw new IOException("The Capture One catalog changed during the read. Finish any writes and retry.");
+    }
+
+    private static FileStream OpenShared(string path) =>
+        new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+
+    private static bool SameContents(string livePath, string snapshotPath)
+    {
+        if (!File.Exists(snapshotPath)) return !File.Exists(livePath);
+        using var live = OpenShared(livePath);
+        using var snapshot = File.OpenRead(snapshotPath);
+        return live.Length == snapshot.Length &&
+            SHA256.HashData(live).AsSpan().SequenceEqual(SHA256.HashData(snapshot));
     }
 
     private static string? ResolveCatalogDbPath(string catalogPath)

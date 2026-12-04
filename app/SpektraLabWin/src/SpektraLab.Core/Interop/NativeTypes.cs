@@ -293,3 +293,17 @@ public unsafe struct SpkSheetOptions
     public int Overwrite;
     public nint HeaderUtf8;
 }
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct SpkPrintSheetPlacement
+{
+    public int AreaX0;
+    public int AreaY0;
+    public int AreaX1;
+    public int AreaY1;
+    public int PlacedX0;
+    public int PlacedY0;
+    public int PlacedX1;
+    public int PlacedY1;
+    public float StraightenDeg;
+}

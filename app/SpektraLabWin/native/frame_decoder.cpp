@@ -71,6 +71,47 @@ void fill_probe_info(const spkhost::Probe& p, spkwin_probe_info* out) {
     copy_str(out->kind, sizeof(out->kind), spkhost::kind_name(p.kind));
 }
 
+int wic_orientation(IWICBitmapFrameDecode* frame) {
+    ComPtr<IWICMetadataQueryReader> metadata;
+    if (FAILED(frame->GetMetadataQueryReader(metadata.put()))) return 1;
+    PROPVARIANT value;
+    PropVariantInit(&value);
+    int orientation = 1;
+    if (SUCCEEDED(metadata->GetMetadataByName(L"/app1/ifd/{ushort=274}", &value)) ||
+        SUCCEEDED(metadata->GetMetadataByName(L"/ifd/{ushort=274}", &value))) {
+        if (value.vt == VT_UI2 && value.uiVal >= 1 && value.uiVal <= 8)
+            orientation = value.uiVal;
+    }
+    PropVariantClear(&value);
+    return orientation;
+}
+
+bool wic_thumbnail_in_srgb(IWICImagingFactory* factory, IWICBitmapFrameDecode* frame,
+                          IWICBitmapSource* source, UINT width, UINT buffer_size, BYTE* output) {
+    UINT count = 0;
+    if (FAILED(frame->GetColorContexts(0, nullptr, &count)) || count == 0 || count > 16) return false;
+    std::vector<ComPtr<IWICColorContext>> owners(count);
+    std::vector<IWICColorContext*> contexts(count);
+    for (UINT i = 0; i < count; ++i) {
+        if (FAILED(factory->CreateColorContext(owners[i].put()))) return false;
+        contexts[i] = owners[i].ptr;
+    }
+    UINT read = 0;
+    if (FAILED(frame->GetColorContexts(count, contexts.data(), &read))) return false;
+
+    ComPtr<IWICColorContext> srgb;
+    if (FAILED(factory->CreateColorContext(srgb.put())) || FAILED(srgb->InitializeFromExifColorSpace(1))) return false;
+    for (UINT i = 0; i < std::min(count, read); ++i) {
+        WICColorContextType type = WICColorContextUninitialized;
+        if (FAILED(contexts[i]->GetType(&type)) || type != WICColorContextProfile) continue;
+        ComPtr<IWICColorTransform> transform;
+        if (SUCCEEDED(factory->CreateColorTransformer(transform.put())) &&
+            SUCCEEDED(transform->Initialize(source, contexts[i], srgb.ptr, GUID_WICPixelFormat32bppRGBA)))
+            return SUCCEEDED(transform->CopyPixels(nullptr, width * 4, buffer_size, output));
+    }
+    return false;
+}
+
 bool wic_probe_and_decode(const std::filesystem::path& path,
                           uint32_t max_long_edge_or_0,
                           bool as_rgba8,
@@ -101,18 +142,7 @@ bool wic_probe_and_decode(const std::filesystem::path& path,
     source.ptr = frame.ptr;
     source.ptr->AddRef();
 
-    // Respect embedded EXIF orientation via IWICBitmapFlipRotator when present.
-    ComPtr<IWICMetadataQueryReader> meta_reader;
-    int orientation = 1;
-    if (SUCCEEDED(frame->GetMetadataQueryReader(meta_reader.put()))) {
-        PROPVARIANT var;
-        PropVariantInit(&var);
-        if (SUCCEEDED(meta_reader->GetMetadataByName(L"/app1/ifd/{ushort=274}", &var)) ||
-            SUCCEEDED(meta_reader->GetMetadataByName(L"/ifd/{ushort=274}", &var))) {
-            if (var.vt == VT_UI2) orientation = var.uiVal;
-        }
-        PropVariantClear(&var);
-    }
+    const int orientation = wic_orientation(frame.ptr);
 
     if (max_long_edge_or_0 > 0 && std::max(w, h) > max_long_edge_or_0) {
         const double scale = double(max_long_edge_or_0) / double(std::max(w, h));
@@ -138,8 +168,10 @@ bool wic_probe_and_decode(const std::filesystem::path& path,
 
     if (as_rgba8) {
         out_rgba8.resize(size_t(w) * h * 4);
-        hr = converter->CopyPixels(nullptr, w * 4, UINT(out_rgba8.size()), out_rgba8.data());
-        if (FAILED(hr)) { error = "WIC CopyPixels RGBA8 failed"; return false; }
+        if (!wic_thumbnail_in_srgb(factory.ptr, frame.ptr, source.ptr, w, UINT(out_rgba8.size()), out_rgba8.data())) {
+            hr = converter->CopyPixels(nullptr, w * 4, UINT(out_rgba8.size()), out_rgba8.data());
+            if (FAILED(hr)) { error = "WIC CopyPixels RGBA8 failed"; return false; }
+        }
         spkhost::apply_orientation(out_rgba8, w, h, 4, orientation);
         out_w = w; out_h = h;
         return true;
@@ -267,10 +299,9 @@ void apply_custom_lens(spkwin_float_frame& frame, const spkwin_decode_options& o
 
 void apply_host_cut(spkwin_float_frame& frame, const spkwin_decode_options& opts) {
     if (!opts.has_cut) return;
-    const double cx0 = std::clamp(opts.cut_x, 0.0, 1.0);
-    const double cy0 = std::clamp(opts.cut_y, 0.0, 1.0);
-    const double cw = std::clamp(opts.cut_w, 0.01, 1.0 - cx0);
-    const double ch = std::clamp(opts.cut_h, 0.01, 1.0 - cy0);
+    const double cx0 = opts.cut_x, cy0 = opts.cut_y;
+    const double cw = std::min(opts.cut_w, 1.0 - cx0);
+    const double ch = std::min(opts.cut_h, 1.0 - cy0);
 
     const uint32_t px0 = uint32_t(std::floor(cx0 * frame.width));
     const uint32_t py0 = uint32_t(std::floor(cy0 * frame.height));
@@ -513,13 +544,15 @@ SPKWIN_API spkwin_status spkwin_probe_file(const char* path_utf8, spkwin_probe_i
                 SUCCEEDED(dec->GetFrame(0, fr.put()))) {
                 UINT fw = 0, fh = 0;
                 fr->GetSize(&fw, &fh);
+                out_info->orientation = wic_orientation(fr.ptr);
+                if (out_info->orientation >= 5) std::swap(fw, fh);
                 out_info->width = fw;
                 out_info->height = fh;
             } else {
                 out_info->width = w;
                 out_info->height = h;
+                out_info->orientation = 1;
             }
-            out_info->orientation = 1;
             std::snprintf(out_info->kind, sizeof(out_info->kind), "wic");
             return SPKWIN_OK;
         }
@@ -578,6 +611,51 @@ SPKWIN_API spkwin_status spkwin_thumbnail_rgba8(const char* path_utf8, uint32_t 
     }
 }
 
+SPKWIN_API spkwin_status spkwin_float_frame_resample(
+    spkwin_float_frame* frame, uint32_t width, uint32_t height,
+    const float output_to_source[9], char** out_error) noexcept {
+    try {
+        if (!frame || !output_to_source || width == 0 || height == 0 || !frame->width || !frame->height ||
+            std::max(width, height) > std::max(frame->width, frame->height) ||
+            std::min(width, height) > std::min(frame->width, frame->height)) return SPKWIN_ERR_USER;
+        for (int i = 0; i < 9; ++i)
+            if (!std::isfinite(output_to_source[i])) return SPKWIN_ERR_USER;
+
+        const auto* m = output_to_source;
+        const uint32_t sw = frame->width, sh = frame->height, channels = frame->channels;
+        std::vector<float> pixels(size_t(width) * height * channels);
+        for (uint32_t y = 0; y < height; ++y) {
+            const double v = (y + 0.5) / height;
+            for (uint32_t x = 0; x < width; ++x) {
+                const double u = (x + 0.5) / width;
+                const double z = m[6] * u + m[7] * v + m[8];
+                if (std::abs(z) < 1e-12) return SPKWIN_ERR_USER;
+                const double sx = std::clamp(((m[0] * u + m[1] * v + m[2]) / z) * sw - 0.5, 0.0, double(sw - 1));
+                const double sy = std::clamp(((m[3] * u + m[4] * v + m[5]) / z) * sh - 0.5, 0.0, double(sh - 1));
+                const uint32_t x0 = uint32_t(sx), y0 = uint32_t(sy);
+                const uint32_t x1 = std::min(x0 + 1, sw - 1), y1 = std::min(y0 + 1, sh - 1);
+                const float fx = float(sx - x0), fy = float(sy - y0);
+                const float* a = frame->data.data() + (size_t(y0) * sw + x0) * channels;
+                const float* b = frame->data.data() + (size_t(y0) * sw + x1) * channels;
+                const float* c = frame->data.data() + (size_t(y1) * sw + x0) * channels;
+                const float* d = frame->data.data() + (size_t(y1) * sw + x1) * channels;
+                float* out = pixels.data() + (size_t(y) * width + x) * channels;
+                for (uint32_t channel = 0; channel < channels; ++channel)
+                    out[channel] = std::lerp(std::lerp(a[channel], b[channel], fx), std::lerp(c[channel], d[channel], fx), fy);
+            }
+        }
+        frame->data = std::move(pixels);
+        frame->width = width;
+        frame->height = height;
+        return SPKWIN_OK;
+    } catch (const std::exception& e) {
+        spkwin::set_err(out_error, e.what());
+        return SPKWIN_ERR_INTERNAL;
+    } catch (...) {
+        return SPKWIN_ERR_INTERNAL;
+    }
+}
+
 SPKWIN_API spkwin_status spkwin_decode_frame(const char* path_utf8, const spkwin_decode_options* opts,
                                              spkwin_float_frame** out_frame, spkwin_probe_info* out_info,
                                              char** out_error) noexcept {
@@ -609,7 +687,16 @@ SPKWIN_API spkwin_status spkwin_decode_frame(const char* path_utf8, const spkwin
             probe.metadata.orientation = 1;
         }
 
-        auto* fr = new spkwin_float_frame();
+        if (opts && opts->has_cut &&
+            (!std::isfinite(opts->cut_x) || !std::isfinite(opts->cut_y) ||
+             !std::isfinite(opts->cut_w) || !std::isfinite(opts->cut_h) ||
+             opts->cut_x < 0 || opts->cut_x >= 1 || opts->cut_y < 0 || opts->cut_y >= 1 ||
+             opts->cut_w <= 0 || opts->cut_h <= 0)) {
+            spkwin::set_err(out_error, "invalid host cut rectangle");
+            return SPKWIN_ERR_USER;
+        }
+
+        auto fr = std::make_unique<spkwin_float_frame>();
         fr->width = decoded.width;
         fr->height = decoded.height;
         fr->channels = 3;
@@ -619,7 +706,7 @@ SPKWIN_API spkwin_status spkwin_decode_frame(const char* path_utf8, const spkwin
         if (opts && opts->has_cut) apply_host_cut(*fr, *opts);
 
         if (out_info) fill_probe_info(probe, out_info);
-        *out_frame = fr;
+        *out_frame = fr.release();
         return SPKWIN_OK;
     } catch (const std::exception& e) {
         spkwin::set_err(out_error, e.what());

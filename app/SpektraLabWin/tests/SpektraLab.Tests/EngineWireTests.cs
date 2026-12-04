@@ -92,4 +92,31 @@ public sealed class EngineWireTests
         Assert.Equal(ChangeImpact.Redecode,
             EngineWire.ClassifyChange(baseEdit, baseEdit with { Decode = baseEdit.Decode with { Temperature = 4200, TemperatureAsShot = false } }, ctx, ctx));
     }
+
+    [Fact]
+    public void ClassifyChangeHandlesFilmOffSceneLocalLayersFilmEdgeAndPerspective()
+    {
+        var ctx = new WireContext();
+        var baseEdit = new FrameEdit();
+
+        Assert.Equal(ChangeImpact.Redevelop,
+            EngineWire.ClassifyChange(baseEdit, baseEdit with { FilmOff = true }, ctx, ctx));
+
+        var sceneLayer = new LocalLayer
+        {
+            Stage = LayerStage.Scene,
+            On = true,
+            Opacity = 1.0,
+            Linear = new LinearGradientMask(0, 0, 0, 1),
+            Scene = new SceneDeltas { Exposure = 0.8 }
+        };
+        Assert.Equal(ChangeImpact.Redevelop,
+            EngineWire.ClassifyChange(baseEdit, baseEdit with { Layers = new LocalLayers { Items = [sceneLayer] } }, ctx, ctx));
+
+        Assert.Equal(ChangeImpact.Redecode,
+            EngineWire.ClassifyChange(baseEdit, baseEdit with { FilmEdge = new FilmEdgeSettings { Active = true } }, ctx, ctx));
+
+        Assert.Equal(ChangeImpact.Redecode,
+            EngineWire.ClassifyChange(baseEdit, baseEdit with { Geometry = baseEdit.Geometry with { VerticalKeystone = 0.12 } }, ctx, ctx));
+    }
 }

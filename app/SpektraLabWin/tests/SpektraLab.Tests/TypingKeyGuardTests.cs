@@ -23,15 +23,14 @@ public sealed class TypingKeyGuardTests
     }
 
     [Fact]
-    public void DispatchesSingleKeyShortcutsWhenCanvasHasFocusAndModifierShortcutsAlways()
+    public void RetainsTextUndoAndRedoWhileLeavingExportAvailable()
     {
         Assert.Equal(AppShortcutAction.ToggleCrop, ShortcutRouter.Resolve("C", false, false, false, false));
         Assert.Equal(AppShortcutAction.ToggleMaskOverlay, ShortcutRouter.Resolve("O", false, false, false, false));
         Assert.Equal(AppShortcutAction.CompareHold, ShortcutRouter.Resolve("Oem5", false, false, false, false));
 
-        // Ctrl+Z still works cleanly even if a numeric slider field or text box had focus
-        Assert.Equal(AppShortcutAction.Undo, ShortcutRouter.Resolve("Z", true, false, false, true));
-        Assert.Equal(AppShortcutAction.Redo, ShortcutRouter.Resolve("Z", true, true, false, true));
+        Assert.Equal(AppShortcutAction.None, ShortcutRouter.Resolve("Z", true, false, false, true));
+        Assert.Equal(AppShortcutAction.None, ShortcutRouter.Resolve("Z", true, true, false, true));
         Assert.Equal(AppShortcutAction.Export, ShortcutRouter.Resolve("E", true, false, false, true));
     }
 }

@@ -9,6 +9,8 @@ using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using SpektraLab.App.ViewModels;
 using SpektraLab.Core.Interop;
+using SpektraLab.Core.Catalog;
+using SpektraLab.Core.Localization;
 using SpektraLab.Core.Model;
 using SpektraLab.Core.Storage;
 
@@ -20,14 +22,29 @@ public sealed class LibraryTileItem : INotifyPropertyChanged
     public LibraryFrameRecord Record { get; }
     public string FileName => Record.FileName;
     public string FilmLabel { get; }
-    public string StateBadge => Record.OriginalState == OriginalStateKind.Missing
-        ? "Missing"
-        : (Record.IsFavourite ? "★ " : "") + (Record.Rating > 0 ? $"{Record.Rating}★" : $"{Record.Width}×{Record.Height}");
+    public string StateBadge => ThumbnailError != null ? Localizer.L("Preview failed") :
+        Record.OriginalState != OriginalStateKind.Available ? Localizer.L("Missing") :
+        Thumbnail == null ? Localizer.L("Loading") :
+        (Record.IsFavourite ? "★ " : "") + (Record.Rating > 0 ? $"{Record.Rating}★" : $"{Record.Width}×{Record.Height}");
+
+    public string? ThumbnailError { get; private set; }
+
+    public void SetThumbnailError(string error)
+    {
+        ThumbnailError = error;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ThumbnailError)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(StateBadge)));
+    }
 
     public BitmapSource? Thumbnail
     {
         get => _thumb;
-        set { _thumb = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Thumbnail))); }
+        set
+        {
+            _thumb = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Thumbnail)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(StateBadge)));
+        }
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -43,6 +60,10 @@ public sealed class LibraryTileItem : INotifyPropertyChanged
 public partial class LibraryView : UserControl
 {
     private MainViewModel? _vm;
+    private const int PageSize = 120;
+    private int _page;
+    private int _thumbnailGeneration;
+    private readonly SemaphoreSlim _thumbnailWorkers = new(4);
     private readonly ConcurrentDictionary<Guid, BitmapSource> _thumbCache = new();
     private readonly ObservableCollection<LibraryTileItem> _tiles = [];
     private SmartFilterKind _smartFilter = SmartFilterKind.All;
@@ -60,6 +81,8 @@ public partial class LibraryView : UserControl
     public void Bind(MainViewModel vm)
     {
         _vm = vm;
+        CmbFilmFilter.ItemsSource = vm.StockCatalog.Films;
+        CmbFilmFilter.SelectedIndex = 0;
         vm.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(MainViewModel.Frames) or nameof(MainViewModel.HasClipboard) or nameof(MainViewModel.Workspace))
@@ -72,7 +95,7 @@ public partial class LibraryView : UserControl
     {
         if (_vm == null) return;
         BtnPasteLib.IsEnabled = _vm.HasClipboard && _vm.CanMutateFrame;
-        BtnPasteLib.ToolTip = _vm.HasClipboard ? "Paste settings onto selected photographs" : "Copy settings first";
+        BtnPasteLib.ToolTip = Localizer.L(_vm.HasClipboard ? "Paste settings onto selected photographs" : "Copy settings first");
 
         LstFolders.ItemsSource = _vm.Catalog.ListLinkedFolders();
         LstAlbums.ItemsSource = _vm.Catalog.ListAlbums();
@@ -82,40 +105,57 @@ public partial class LibraryView : UserControl
             LinkedFolderId: _selectedFolderId,
             AlbumId: _selectedAlbumId,
             SearchText: TxtSearch.Text,
-            OldestFirst: BtnOldestFirst.IsChecked == true);
+            OldestFirst: BtnOldestFirst.IsChecked == true,
+            FilmStockFilter: (CmbFilmFilter.SelectedItem as StockInfo)?.Id);
 
         var rows = _vm.Catalog.QueryFrames(filter);
+        int pages = Math.Max(1, (rows.Count + PageSize - 1) / PageSize);
+        _page = Math.Clamp(_page, 0, pages - 1);
+        PageBar.Visibility = pages > 1 ? Visibility.Visible : Visibility.Collapsed;
+        BtnPreviousPage.IsEnabled = _page > 0;
+        BtnNextPage.IsEnabled = _page + 1 < pages;
+        PageCount.Text = $"{_page + 1} / {pages}";
+        int generation = Interlocked.Increment(ref _thumbnailGeneration);
+        if (_thumbCache.Count >= 3 * PageSize) _thumbCache.Clear();
+        var selectedIds = GridFrames.SelectedItems.Cast<LibraryTileItem>().Select(tile => tile.Record.Id).ToHashSet();
         _tiles.Clear();
-        foreach (var r in rows)
+        foreach (var r in rows.Skip(_page * PageSize).Take(PageSize))
         {
             var edit = CatalogStore.DeserializeEdit(r.EditJson);
             string filmName = _vm.StockCatalog.Stock(edit.Params.FilmStock)?.ShortName ?? edit.Params.FilmStock;
             _thumbCache.TryGetValue(r.Id, out var cached);
             var tile = new LibraryTileItem(r, filmName, cached);
             _tiles.Add(tile);
+            if (selectedIds.Contains(r.Id)) GridFrames.SelectedItems.Add(tile);
             if (cached == null && r.OriginalState == OriginalStateKind.Available && System.IO.File.Exists(r.SourcePath))
-                LoadThumbnailAsync(tile);
+                _ = LoadThumbnailAsync(tile, generation);
         }
 
         EmptyLibState.Visibility = _tiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void LoadThumbnailAsync(LibraryTileItem tile)
+    private async Task LoadThumbnailAsync(LibraryTileItem tile, int generation)
     {
-        var rec = tile.Record;
-        _ = Task.Run(() =>
+        await _thumbnailWorkers.WaitAsync();
+        try
         {
-            try
+            if (generation != _thumbnailGeneration) return;
+            var rec = tile.Record;
+            var bitmap = await Task.Run(() =>
             {
                 var res = EngineActor.LoadThumbnail(rec.SourcePath, 320);
                 int stride = checked((int)res.Width * 4);
-                var wb = BitmapSource.Create((int)res.Width, (int)res.Height, 96, 96, PixelFormats.Bgra32, null, ConvertRgbaToBgra(res.Rgba8), stride);
-                wb.Freeze();
-                _thumbCache[rec.Id] = wb;
-                Dispatcher.BeginInvoke(() => tile.Thumbnail = wb);
-            }
-            catch { }
-        });
+                var image = BitmapSource.Create((int)res.Width, (int)res.Height, 96, 96, PixelFormats.Bgra32,
+                    null, ConvertRgbaToBgra(res.Rgba8), stride);
+                image.Freeze();
+                return image;
+            });
+            if (generation != _thumbnailGeneration) return;
+            _thumbCache[rec.Id] = bitmap;
+            tile.Thumbnail = bitmap;
+        }
+        catch (EngineException ex) { tile.SetThumbnailError(ex.Message); }
+        finally { _thumbnailWorkers.Release(); }
     }
 
     private static byte[] ConvertRgbaToBgra(byte[] rgba)
@@ -136,8 +176,11 @@ public partial class LibraryView : UserControl
         if (LstSmartFilters.SelectedItem is SmartFilterKind k)
         {
             _smartFilter = k;
+            _page = 0;
+            CmbFilmFilter.Visibility = k == SmartFilterKind.ByFilmStock ? Visibility.Visible : Visibility.Collapsed;
             _selectedFolderId = null;
             _selectedAlbumId = null;
+            TxtLibraryStatus.Visibility = Visibility.Collapsed;
             RefreshView();
         }
     }
@@ -146,8 +189,10 @@ public partial class LibraryView : UserControl
     {
         if (LstFolders.SelectedItem is LinkedFolderRecord f)
         {
+            _page = 0;
             _selectedFolderId = f.Id;
             _selectedAlbumId = null;
+            TxtLibraryStatus.Visibility = Visibility.Collapsed;
             RefreshView();
         }
     }
@@ -156,19 +201,26 @@ public partial class LibraryView : UserControl
     {
         if (LstAlbums.SelectedItem is AlbumRecord a)
         {
+            _page = 0;
             _selectedAlbumId = a.Id;
             _selectedFolderId = null;
+            TxtLibraryStatus.Visibility = Visibility.Collapsed;
             RefreshView();
         }
     }
 
-    private void OnSearchChanged(object sender, TextChangedEventArgs e) => RefreshView();
+    private void OnSearchChanged(object sender, TextChangedEventArgs e) { _page = 0; RefreshView(); }
+    private void OnFilmFilterChanged(object sender, SelectionChangedEventArgs e) { _page = 0; RefreshView(); }
+    private void OnPreviousPage(object sender, RoutedEventArgs e) { _page--; RefreshView(); }
+    private void OnNextPage(object sender, RoutedEventArgs e) { _page++; RefreshView(); }
     private void OnSortChanged(object sender, RoutedEventArgs e) => RefreshView();
 
     private void OnNewAlbumClick(object sender, RoutedEventArgs e)
     {
         if (_vm == null) return;
-        string name = string.IsNullOrWhiteSpace(TxtNewAlbumName.Text) ? $"Roll {DateTime.Now:HHmm}" : TxtNewAlbumName.Text.Trim();
+        string name = string.IsNullOrWhiteSpace(TxtNewAlbumName.Text)
+            ? Localizer.L("Roll %@", DateTime.Now.ToString("HHmm"))
+            : TxtNewAlbumName.Text.Trim();
         _vm.Catalog.CreateAlbum(name);
         TxtNewAlbumName.Clear();
         RefreshView();
@@ -185,6 +237,7 @@ public partial class LibraryView : UserControl
     private void OnSyncFoldersClick(object sender, RoutedEventArgs e)
     {
         if (_vm == null) return;
+        TxtLibraryStatus.Visibility = Visibility.Collapsed;
         foreach (var f in _vm.Catalog.ListLinkedFolders())
             _vm.FolderSync.SyncFolder(f.Id);
         _vm.RefreshLibrary();
@@ -193,11 +246,12 @@ public partial class LibraryView : UserControl
     private void OnLocateMissingClick(object sender, RoutedEventArgs e)
     {
         if (_vm == null) return;
-        var dlg = new OpenFolderDialog { Title = "Locate Missing Originals Folder" };
+        var dlg = new OpenFolderDialog { Title = Localizer.L("Locate Missing Originals Folder") };
         if (dlg.ShowDialog() != true || string.IsNullOrWhiteSpace(dlg.FolderName)) return;
         int n = _vm.FolderSync.LocateMissingOriginals(dlg.FolderName);
         _vm.RefreshLibrary();
-        MessageBox.Show($"Reconnected {n} missing original(s).", "Locate Missing");
+        TxtLibraryStatus.Text = Localizer.L("Reconnected %d missing original(s).", n);
+        TxtLibraryStatus.Visibility = Visibility.Visible;
     }
 
     private void OnReadAgainClick(object sender, RoutedEventArgs e)
@@ -211,11 +265,7 @@ public partial class LibraryView : UserControl
     private void OnCopyClick(object sender, RoutedEventArgs e)
     {
         if (_vm == null || GridFrames.SelectedItem is not LibraryTileItem t) return;
-        var edit = CatalogStore.DeserializeEdit(t.Record.EditJson);
-        _vm.CommitEdit(_ => _, recordHistory: false); // keep history clear
-        _vm.CopySettings();
-        if (_vm.SelectedFrame?.Id != t.Record.Id)
-            _ = _vm.OpenFrameAsync(t.Record);
+        _vm.CopySettingsFrom(t.Record);
     }
 
     private void OnPasteClick(object sender, RoutedEventArgs e) => _vm?.PasteSettingsToSelection();

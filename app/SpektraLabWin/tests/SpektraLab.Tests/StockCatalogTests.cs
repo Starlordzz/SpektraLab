@@ -3,6 +3,7 @@ using Xunit;
 
 namespace SpektraLab.Tests;
 
+[Collection("LocalizerShared")]
 public sealed class StockCatalogTests
 {
     [Fact]

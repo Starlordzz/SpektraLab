@@ -56,6 +56,7 @@ public sealed record LibraryFrameRecord
     public FrameOriginKind Origin { get; init; } = FrameOriginKind.LinkedFolder;
     public Guid? LinkedFolderId { get; init; }
     public string SourcePath { get; init; } = "";
+    public string? ImportSourcePath { get; init; }
     public string FileName { get; init; } = "";
     public OriginalStateKind OriginalState { get; init; } = OriginalStateKind.Available;
     public DevelopStateKind DevelopState { get; init; } = DevelopStateKind.Developed;

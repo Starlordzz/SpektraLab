@@ -79,4 +79,58 @@ public sealed class LiveVulkanSessionTests
         await Assert.ThrowsAsync<EngineException>(async () =>
             await session.ExportAsync(Path.Combine(scope.Root, "slide_di.tif"), diRecipe));
     }
+
+    [Fact]
+    public async Task FilmOffOriginalCompareAndSceneLocalLayerAddRemoveRoundTrip()
+    {
+        using var scope = new TempDirScope();
+        using var engine = new EngineActor();
+        using var scheduler = new RenderScheduler();
+        var settings = new AppSettingsStore(scope.Paths);
+
+        string bmpPath = Path.Combine(scope.Root, "film_off_check.bmp");
+        SyntheticFrames.WriteBmpRgb24(bmpPath, 128, 96, 110, 120, 130);
+
+        var filmOffEdit = FrameEdit.CreateBorn("kodak_portra_400", "kodak_supra_endura", new PixelSize(128, 96), false) with
+        {
+            FilmOff = true,
+            FilmEdge = new FilmEdgeSettings { Active = false },
+            DateBack = new DateBackSettings { Active = false }
+        };
+        var frame = new LibraryFrameRecord
+        {
+            FileName = "film_off_check.bmp",
+            SourcePath = bmpPath,
+            Width = 128,
+            Height = 96,
+            EditJson = CatalogStore.SerializeEdit(filmOffEdit)
+        };
+
+        await using var session = await OpenFrameSession.OpenAsync(engine, scheduler, settings, frame);
+        Assert.NotNull(session.DevelopedFrame);
+        bool hasOriginal = await engine.RunAsync(() => session.OriginalForCompare() != null);
+        Assert.True(hasOriginal);
+
+        var filmOnEdit = filmOffEdit with { FilmOff = false };
+        await session.ApplyEditAsync(filmOnEdit);
+        float[] basePx = await session.SamplePixelAsync(0.5f, 0.5f);
+
+        var sceneLayer = new LocalLayer
+        {
+            Stage = LayerStage.Scene,
+            On = true,
+            Opacity = 1.0,
+            Linear = new LinearGradientMask(0, 0, 0, 1),
+            Scene = new SceneDeltas { Exposure = 1.5 }
+        };
+        await session.ApplyEditAsync(filmOnEdit with { Layers = new LocalLayers { Items = [sceneLayer] } });
+        float[] liftedPx = await session.SamplePixelAsync(0.5f, 0.5f);
+        float deltaAdded = liftedPx.Zip(basePx, (a, b) => Math.Abs(a - b)).Max();
+        Assert.True(deltaAdded > 0.03f, $"Expected active Scene local layer to change developed pixel measurably (delta={deltaAdded:F4})");
+
+        await session.ApplyEditAsync(filmOnEdit);
+        float[] restoredPx = await session.SamplePixelAsync(0.5f, 0.5f);
+        float deltaRemoved = restoredPx.Zip(basePx, (a, b) => Math.Abs(a - b)).Max();
+        Assert.True(deltaRemoved < 0.02f, $"Expected removing Scene local layer to revert cleanly (delta={deltaRemoved:F4})");
+    }
 }

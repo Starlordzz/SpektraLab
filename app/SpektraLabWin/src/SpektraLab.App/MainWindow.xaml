@@ -7,7 +7,7 @@
         Title="SpektraLab" Width="1360" Height="860" MinWidth="1024" MinHeight="640"
         WindowStartupLocation="CenterScreen"
         AllowDrop="True" DragOver="OnDragOver" Drop="OnDropFiles">
-    <Grid Background="{StaticResource BrushBgBase}">
+    <Grid Background="{DynamicResource BrushBgBase}">
         <Grid.RowDefinitions>
             <RowDefinition Height="44"/>
             <RowDefinition Height="*"/>
@@ -15,13 +15,13 @@
         </Grid.RowDefinitions>
 
         <!-- TOP WORKSPACE BAR -->
-        <Border Grid.Row="0" Background="{StaticResource BrushBgSurface}"
-                BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="0,0,0,1"
+        <Border Grid.Row="0" Background="{DynamicResource BrushBgSurface}"
+                BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="0,0,0,1"
                 Padding="12,0">
             <DockPanel LastChildFill="True">
                 <!-- Left: Brand + Workspace Navigation -->
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Ellipse Width="8" Height="8" Fill="{StaticResource BrushAccent}" Margin="0,0,8,0"/>
+                    <Ellipse Width="8" Height="8" Fill="{DynamicResource BrushAccent}" Margin="0,0,8,0"/>
                     <TextBlock Text="SpektraLab" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" Margin="0,0,16,0"/>
 
                     <RadioButton x:Name="NavLibrary" Style="{StaticResource WorkspaceTabRadioStyle}" Content="{loc:Loc Library}" Click="OnWorkspaceTabClick"/>
@@ -29,28 +29,28 @@
                     <RadioButton x:Name="NavEdit" Style="{StaticResource WorkspaceTabRadioStyle}" Content="{loc:Loc Edit}" Click="OnWorkspaceTabClick"/>
                     <RadioButton x:Name="NavLightTable" Style="{StaticResource WorkspaceTabRadioStyle}" Content="{loc:Loc Light Table}" Click="OnWorkspaceTabClick"/>
                     <ToggleButton x:Name="BtnLayers" Style="{StaticResource PillToggleStyle}" Content="{loc:Loc Layers}" Margin="12,0,4,0" Click="OnLayersToggle"/>
-                    <Button Style="{StaticResource DarkButtonStyle}" Content="Pair" Margin="0,0,4,0" Click="OnCreatePairClick"/>
-                    <Button Style="{StaticResource DarkButtonStyle}" Content="Double" Margin="0,0,8,0" Click="OnCreateDoubleClick"/>
+                    <Button Style="{StaticResource DarkButtonStyle}" Content="{loc:Loc Key='Pair'}" Margin="0,0,4,0" Click="OnCreatePairClick"/>
+                    <Button Style="{StaticResource DarkButtonStyle}" Content="{loc:Loc Key='Double'}" Margin="0,0,8,0" Click="OnCreateDoubleClick"/>
                 </StackPanel>
 
                 <!-- Right: History, View tools, Import, Export, Settings -->
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Name="BtnUndo" Style="{StaticResource GhostIconButtonStyle}" ToolTip="Undo (Ctrl+Z)" Click="OnUndoClick">
-                        <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource IconUndo}" Stroke="{StaticResource BrushTextPrimary}" StrokeThickness="1.5"/>
+                    <Button x:Name="BtnUndo" Style="{StaticResource GhostIconButtonStyle}" ToolTip="{loc:Loc Key='Undo (Ctrl+Z)'}" Click="OnUndoClick">
+                        <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource IconUndo}" Stroke="{DynamicResource BrushTextPrimary}" StrokeThickness="1.5"/>
                     </Button>
-                    <Button x:Name="BtnRedo" Style="{StaticResource GhostIconButtonStyle}" ToolTip="Redo (Ctrl+Shift+Z)" Click="OnRedoClick" Margin="0,0,8,0">
-                        <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource IconRedo}" Stroke="{StaticResource BrushTextPrimary}" StrokeThickness="1.5"/>
+                    <Button x:Name="BtnRedo" Style="{StaticResource GhostIconButtonStyle}" ToolTip="{loc:Loc Key='Redo (Ctrl+Shift+Z)'}" Click="OnRedoClick" Margin="0,0,8,0">
+                        <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource IconRedo}" Stroke="{DynamicResource BrushTextPrimary}" StrokeThickness="1.5"/>
                     </Button>
 
-                    <ToggleButton x:Name="BtnCompare" Style="{StaticResource PillToggleStyle}" Content="Compare (\)" Margin="0,0,6,0" Click="OnCompareToggle"/>
+                    <ToggleButton x:Name="BtnCompare" Style="{StaticResource PillToggleStyle}" Content="{loc:Loc Key='Windows.Compare'}" Margin="0,0,6,0" Click="OnCompareToggle"/>
                     <Button x:Name="BtnZoomFit" Style="{StaticResource DarkButtonStyle}" Margin="0,0,8,0" Click="OnZoomFitClick">
-                        <TextBlock x:Name="TxtZoomLabel" Style="{StaticResource TabularTextStyle}" Text="Fit"/>
+                        <TextBlock x:Name="TxtZoomLabel" Style="{StaticResource TabularTextStyle}" Text="{loc:Loc Key='Fit'}"/>
                     </Button>
 
                     <Button x:Name="BtnOpenFile" Style="{StaticResource DarkButtonStyle}" Content="{loc:Loc Import}" Margin="0,0,6,0" Click="OnImportFileClick"/>
                     <Button x:Name="BtnExport" Style="{StaticResource AccentButtonStyle}" Content="{loc:Loc Export}" Margin="0,0,6,0" Click="OnExportClick"/>
-                    <Button x:Name="BtnSettings" Style="{StaticResource GhostIconButtonStyle}" ToolTip="Settings (Ctrl+,)" Click="OnSettingsClick">
-                        <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource IconSettings}" Stroke="{StaticResource BrushTextPrimary}" StrokeThickness="1.5"/>
+                    <Button x:Name="BtnSettings" Style="{StaticResource GhostIconButtonStyle}" ToolTip="{loc:Loc Key='Settings (Ctrl+,)'}" Click="OnSettingsClick">
+                        <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource IconSettings}" Stroke="{DynamicResource BrushTextPrimary}" StrokeThickness="1.5"/>
                     </Button>
                 </StackPanel>
 
@@ -61,40 +61,41 @@
         <!-- MAIN WORKSPACE BODY -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
                 <ColumnDefinition x:Name="InspectorCol" Width="320"/>
+                <ColumnDefinition x:Name="InspectorDividerCol" Width="4"/>
+                <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
             <!-- CENTER STAGE -->
-            <Grid Grid.Column="0" Background="{StaticResource BrushBgBase}">
+            <Grid Grid.Column="2" Background="{DynamicResource BrushBgBase}">
                 <!-- Hardware D3D11 Swapchain Host (visible only when an active frame is loaded in Develop/Edit) -->
                 <vp:D3D11ViewportHost x:Name="D3DHost" Visibility="Collapsed"/>
 
                 <!-- Empty State (no open photograph yet) -->
                 <Border x:Name="EmptyStateBox" HorizontalAlignment="Center" VerticalAlignment="Center"
-                        Background="{StaticResource BrushBgSurface}" BorderBrush="{StaticResource BrushBorderSubtle}"
+                        Background="{DynamicResource BrushBgSurface}" BorderBrush="{DynamicResource BrushBorderSubtle}"
                         BorderThickness="1" CornerRadius="{StaticResource CornerMd}" Padding="32,24">
                     <StackPanel HorizontalAlignment="Center" Width="320">
                         <TextBlock Text="SpektraLab 2.5" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,8"/>
-                        <TextBlock x:Name="TxtEmptyHint" Foreground="{StaticResource BrushTextSecondary}" TextWrapping="Wrap"
+                        <TextBlock x:Name="TxtEmptyHint" Foreground="{DynamicResource BrushTextSecondary}" TextWrapping="Wrap"
                                    TextAlignment="Center" Margin="0,0,0,16"
-                                   Text="Open or drop a RAW, TIFF, JPEG, HEIF, or PNG file to develop with spectral film simulation."/>
+                                   Text="{loc:Loc Key='Open or drop a RAW, TIFF, JPEG, HEIF, or PNG file to develop with spectral film simulation.'}"/>
                         <Button Style="{StaticResource AccentButtonStyle}" Content="{loc:Loc Open Photo...}" HorizontalAlignment="Center" Padding="20,6" Click="OnImportFileClick"/>
                     </StackPanel>
                 </Border>
 
                 <!-- Loading Indicator -->
                 <Border x:Name="LoadingBanner" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,12,0,0"
-                        Background="{StaticResource BrushBgElevated}" BorderBrush="{StaticResource BrushBorderSubtle}"
+                        Background="{DynamicResource BrushBgElevated}" BorderBrush="{DynamicResource BrushBorderSubtle}"
                         BorderThickness="1" CornerRadius="{StaticResource CornerSm}" Padding="14,6" Visibility="Collapsed">
-                    <TextBlock Text="Decoding &amp; developing..." Foreground="{StaticResource BrushTextPrimary}"/>
+                    <TextBlock Text="{loc:Loc Key='Decoding &amp; developing...'}" Foreground="{DynamicResource BrushTextPrimary}"/>
                 </Border>
 
                 <!-- Error Banner -->
                 <Border x:Name="ErrorBanner" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="16"
-                        Background="#33D9534F" BorderBrush="{StaticResource BrushDanger}" BorderThickness="1"
+                        Background="{DynamicResource BrushBgElevated}" BorderBrush="{DynamicResource BrushDanger}" BorderThickness="1"
                         CornerRadius="{StaticResource CornerSm}" Padding="14,8" Visibility="Collapsed">
-                    <TextBlock x:Name="TxtErrorBanner" Foreground="{StaticResource BrushTextPrimary}" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TxtErrorBanner" Foreground="{DynamicResource BrushTextPrimary}" TextWrapping="Wrap"/>
                 </Border>
 
                 <!-- Library & Light Table Workspaces -->
@@ -102,10 +103,11 @@
                 <views:LightTableView x:Name="LightTablePanel" Visibility="Collapsed"/>
             </Grid>
 
-            <!-- RIGHT INSPECTOR RAIL -->
-            <Border x:Name="InspectorBorder" Grid.Column="1"
-                    Background="{StaticResource BrushBgSurface}"
-                    BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="1,0,0,0">
+            <GridSplitter x:Name="InspectorDivider" Grid.Column="1" Width="4"
+                          HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                          ResizeBehavior="PreviousAndNext" ResizeDirection="Columns"
+                          Background="{DynamicResource BrushBorderSubtle}"/>
+            <Border x:Name="InspectorBorder" Grid.Column="0" Background="{DynamicResource BrushBgSurface}">
                 <Grid>
                     <views:DevelopRailView x:Name="DevelopRail"/>
                     <views:EditRailView x:Name="EditRail" Visibility="Collapsed"/>
@@ -115,13 +117,13 @@
         </Grid>
 
         <!-- BOTTOM FILMSTRIP & STATUS BAR -->
-        <Border Grid.Row="2" Background="{StaticResource BrushBgSurface}"
-                BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="0,1,0,0"
+        <Border Grid.Row="2" Background="{DynamicResource BrushBgSurface}"
+                BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="0,1,0,0"
                 Padding="12,0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="TxtStatusLine" Style="{StaticResource TabularTextStyle}"
-                               Foreground="{StaticResource BrushTextSecondary}" FontSize="11"/>
+                               Foreground="{DynamicResource BrushTextSecondary}" FontSize="11"/>
                 </StackPanel>
                 <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <ItemsControl x:Name="FilmstripList" VerticalAlignment="Center">

@@ -110,7 +110,13 @@ bool ensure_display_p3(spkwin_engine* engine, spkwin_rgba16_frame* frame, std::s
     }
     std::lock_guard<std::mutex> lock(frame->cache_mu);
     if (frame->has_p3_cache) return true;
-    auto xf = get_transform(engine, "ProPhoto RGB", "Display P3", error);
+    if (frame->space == spkwin_frame_space::display_p3) {
+        frame->p3_rgba16 = frame->rgba16;
+        frame->has_p3_cache = true;
+        return true;
+    }
+    const char* source = frame->space == spkwin_frame_space::srgb ? "sRGB" : "ProPhoto RGB";
+    auto xf = get_transform(engine, source, "Display P3", error);
     if (!xf) return false;
     std::vector<float> lin;
     xf->xform.to_linear(frame->rgba16.data(), frame->width, frame->height, frame->width, lin);

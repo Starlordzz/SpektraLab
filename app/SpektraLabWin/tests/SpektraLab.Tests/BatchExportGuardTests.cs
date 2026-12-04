@@ -9,6 +9,34 @@ namespace SpektraLab.Tests;
 public sealed class BatchExportGuardTests
 {
     [Fact]
+    public async Task ReplacedRenderCompletesAsCancelled()
+    {
+        using var scheduler = new RenderScheduler();
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var running = scheduler.EnqueueAsync("running", RenderJobPriority.Canvas, async _ =>
+        {
+            entered.SetResult();
+            await resume.Task;
+        });
+        await entered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+
+        try
+        {
+            var replaced = scheduler.EnqueueAsync("edit", RenderJobPriority.Canvas, _ => Task.CompletedTask);
+            var latest = scheduler.EnqueueAsync("edit", RenderJobPriority.Canvas, _ => Task.CompletedTask);
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+                await replaced.WaitAsync(TimeSpan.FromSeconds(2)));
+            resume.SetResult();
+            await Task.WhenAll(running, latest).WaitAsync(TimeSpan.FromSeconds(2));
+        }
+        finally
+        {
+            resume.TrySetResult();
+        }
+    }
+
+    [Fact]
     public async Task BlocksFrameSwitchAndInteractiveEditsDuringBatchExportAndRestoresAfter()
     {
         using var scope = new TempDirScope();

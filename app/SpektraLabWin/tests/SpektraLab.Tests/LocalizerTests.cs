@@ -3,6 +3,10 @@ using Xunit;
 
 namespace SpektraLab.Tests;
 
+[CollectionDefinition("LocalizerShared", DisableParallelization = true)]
+public sealed class LocalizerSharedCollection;
+
+[Collection("LocalizerShared")]
 public sealed class LocalizerTests
 {
     [Fact]
@@ -42,5 +46,38 @@ public sealed class LocalizerTests
         Assert.Equal(AppLanguage.Simplified, AppLanguageExtensions.Derived(["zh-CN"]));
         Assert.Equal(AppLanguage.Japanese, AppLanguageExtensions.Derived(["fr-FR", "ja-JP"]));
         Assert.Equal(AppLanguage.English, AppLanguageExtensions.Derived(["de-DE", "es-ES"]));
+    }
+
+    [Fact]
+    public void ContextDisambiguationAndFourLocaleKeyParity()
+    {
+        var en = Localizer.Shared.TableFor(AppLanguage.English);
+        var zhHans = Localizer.Shared.TableFor(AppLanguage.Simplified);
+        var zhHant = Localizer.Shared.TableFor(AppLanguage.Traditional);
+        var ja = Localizer.Shared.TableFor(AppLanguage.Japanese);
+
+        Assert.Equal(en.Keys.OrderBy(k => k, StringComparer.Ordinal), zhHans.Keys.OrderBy(k => k, StringComparer.Ordinal));
+        Assert.Equal(en.Keys.OrderBy(k => k, StringComparer.Ordinal), zhHant.Keys.OrderBy(k => k, StringComparer.Ordinal));
+        Assert.Equal(en.Keys.OrderBy(k => k, StringComparer.Ordinal), ja.Keys.OrderBy(k => k, StringComparer.Ordinal));
+
+        foreach (var table in new[] { en, zhHans, zhHant, ja })
+        {
+            Assert.All(table, kv => Assert.False(string.IsNullOrWhiteSpace(kv.Value), $"Empty translation for {kv.Key}"));
+        }
+
+        var prev = Localizer.Shared.Current;
+        try
+        {
+            foreach (var lang in new[] { AppLanguage.English, AppLanguage.Simplified, AppLanguage.Traditional, AppLanguage.Japanese })
+            {
+                Localizer.Shared.Current = lang;
+                Assert.False(string.IsNullOrWhiteSpace(Localizer.LAs("Letter", "a paper size")));
+                Assert.False(string.IsNullOrWhiteSpace(Localizer.LAs("Swirl", "a lens")));
+            }
+        }
+        finally
+        {
+            Localizer.Shared.Current = prev;
+        }
     }
 }

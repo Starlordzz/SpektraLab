@@ -47,33 +47,31 @@ public sealed class FolderSyncService
             if (string.IsNullOrWhiteSpace(rawPath) || !File.Exists(rawPath) || !IsSupportedImage(rawPath))
                 continue;
 
-            string effectivePath = Path.GetFullPath(rawPath);
-            var existing = _catalog.FindFrameByPath(effectivePath);
+            string sourcePath = Path.GetFullPath(rawPath);
+            var existing = _catalog.FindFrameByPath(sourcePath);
             if (existing != null)
             {
                 imported.Add(existing);
                 continue;
             }
 
-            if (copyIntoLibrary)
-            {
-                _catalog.Paths.EnsureCreated();
-                string dst = Path.Combine(
-                    _catalog.Paths.OriginalsCopyDirectory,
-                    $"{Guid.NewGuid():N}_{Path.GetFileName(effectivePath)}");
-                File.Copy(effectivePath, dst, overwrite: false);
-                effectivePath = dst;
-                origin = FrameOriginKind.CopiedIn;
-            }
-
             SpkProbeInfo probe;
             try
             {
-                probe = EngineActor.ProbeFile(effectivePath);
+                probe = EngineActor.ProbeFile(sourcePath);
             }
-            catch
+            catch (EngineException)
             {
                 continue;
+            }
+
+            string effectivePath = sourcePath;
+            if (copyIntoLibrary)
+            {
+                _catalog.Paths.EnsureCreated();
+                effectivePath = Path.Combine(_catalog.Paths.OriginalsCopyDirectory,
+                    $"{Guid.NewGuid():N}_{Path.GetFileName(sourcePath)}");
+                File.Copy(sourcePath, effectivePath, overwrite: false);
             }
 
             var edit = FrameEdit.CreateBorn(
@@ -87,10 +85,11 @@ public sealed class FolderSyncService
             {
                 Id = Guid.NewGuid(),
                 Kind = FrameKind.Single,
-                Origin = origin,
+                Origin = copyIntoLibrary ? FrameOriginKind.CopiedIn : origin,
                 LinkedFolderId = linkedFolderId,
                 SourcePath = effectivePath,
-                FileName = Path.GetFileName(effectivePath),
+                ImportSourcePath = copyIntoLibrary ? sourcePath : null,
+                FileName = Path.GetFileName(sourcePath),
                 OriginalState = OriginalStateKind.Available,
                 DevelopState = DevelopStateKind.Developed,
                 Width = (int)probe.Width,
@@ -111,14 +110,23 @@ public sealed class FolderSyncService
                 EditJson = CatalogStore.SerializeEdit(edit)
             };
 
-            _catalog.UpsertFrame(rec);
-            imported.Add(rec);
+            try
+            {
+                _catalog.UpsertFrame(rec);
+                imported.Add(rec);
+            }
+            catch
+            {
+                if (copyIntoLibrary) File.Delete(effectivePath);
+                throw;
+            }
         }
 
         return imported;
     }
 
-    public (LinkedFolderRecord Folder, int AddedCount, int MissingCount) LinkAndSyncFolder(string path, bool copyOriginals = false)
+    public (LinkedFolderRecord Folder, int AddedCount, int MissingCount) LinkAndSyncFolder(
+        string path, bool copyOriginals = false, string? defaultFilm = null, string? defaultPaper = null)
     {
         var c1Kind = CaptureOneReader.DetectKind(path);
         var folder = new LinkedFolderRecord
@@ -131,11 +139,11 @@ public sealed class FolderSyncService
             AddedAt = DateTimeOffset.UtcNow
         };
         _catalog.UpsertLinkedFolder(folder);
-        var (added, missing) = SyncFolder(folder.Id);
+        var (added, missing) = SyncFolder(folder.Id, defaultFilm, defaultPaper);
         return (folder with { LastSyncedAt = DateTimeOffset.UtcNow }, added, missing);
     }
 
-    public (int AddedCount, int MissingCount) SyncFolder(Guid folderId)
+    public (int AddedCount, int MissingCount) SyncFolder(Guid folderId, string? defaultFilm = null, string? defaultPaper = null)
     {
         var folder = _catalog.ListLinkedFolders().FirstOrDefault(f => f.Id == folderId);
         if (folder == null) return (0, 0);
@@ -154,20 +162,31 @@ public sealed class FolderSyncService
         }
 
         var existingInFolder = _catalog.QueryFrames(new LibraryQueryFilter(LinkedFolderId: folderId));
+        var uniqueByName = discovered.GroupBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Count() == 1)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
         var missingCount = 0;
         var existingPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var f in existingInFolder)
         {
-            existingPaths.Add(f.SourcePath);
+            string? importSource = f.ImportSourcePath;
+            // Old catalogs recorded the GUID-prefixed local filename for a copied original.
+            if (importSource == null && f.Origin == FrameOriginKind.CopiedIn &&
+                f.FileName.Length > 33 && f.FileName[32] == '_' &&
+                Guid.TryParseExact(f.FileName[..32], "N", out _) &&
+                uniqueByName.TryGetValue(f.FileName[33..], out var legacySource))
+                importSource = legacySource;
+
+            existingPaths.Add(importSource ?? f.SourcePath);
             bool exists = File.Exists(f.SourcePath);
             var desiredState = exists ? OriginalStateKind.Available : OriginalStateKind.Missing;
             if (!exists) missingCount++;
-            if (f.OriginalState != desiredState)
-                _catalog.UpsertFrame(f with { OriginalState = desiredState });
+            if (f.OriginalState != desiredState || importSource != f.ImportSourcePath)
+                _catalog.UpsertFrame(f with { OriginalState = desiredState, ImportSourcePath = importSource });
         }
 
         var newFiles = discovered.Where(p => !existingPaths.Contains(p)).ToList();
-        var added = ImportFiles(newFiles, folder.KeepsLocalCopy, folder.Id, origin);
+        var added = ImportFiles(newFiles, folder.KeepsLocalCopy, folder.Id, origin, defaultFilm, defaultPaper);
         _catalog.UpsertLinkedFolder(folder with { LastSyncedAt = DateTimeOffset.UtcNow });
         return (added.Count, missingCount);
     }

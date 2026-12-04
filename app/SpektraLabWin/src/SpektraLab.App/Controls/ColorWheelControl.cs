@@ -5,7 +5,7 @@ using System.Windows.Media.Imaging;
 
 namespace SpektraLab.App.Controls;
 
-public sealed class ColorWheelControl : FrameworkElement
+public sealed class ColorWheelControl : PlotControl
 {
     public static readonly DependencyProperty HueDegProperty = DependencyProperty.Register(
         nameof(HueDeg), typeof(double), typeof(ColorWheelControl),
@@ -19,6 +19,9 @@ public sealed class ColorWheelControl : FrameworkElement
     public double Saturation { get => (double)GetValue(SaturationProperty); set => SetValue(SaturationProperty, value); }
 
     public event Action<double, double>? WheelChanged;
+    public event Action? GestureStarted;
+    public event Action? GestureEnded;
+    public bool IsDragging => _dragging;
 
     private static WriteableBitmap? _wheelBmp;
     private bool _dragging;
@@ -36,12 +39,12 @@ public sealed class ColorWheelControl : FrameworkElement
         double r = size * 0.5 - 2;
         double cx = ActualWidth * 0.5;
         double cy = ActualHeight * 0.5;
-        dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromRgb(60, 60, 68)), 1), new Point(cx, cy), r, r);
+        dc.DrawEllipse(null, new Pen(ThemeBrush("BrushBorderStrong"), 1), new Point(cx, cy), r, r);
 
         double rad = HueDeg * Math.PI / 180.0;
         double px = cx + Math.Cos(rad) * Math.Clamp(Saturation, 0, 1) * r;
         double py = cy - Math.Sin(rad) * Math.Clamp(Saturation, 0, 1) * r;
-        dc.DrawEllipse(Brushes.White, new Pen(Brushes.Black, 1.5), new Point(px, py), 4.5, 4.5);
+        dc.DrawEllipse(ThemeBrush("BrushSelection"), new Pen(Brushes.Black, 1.5), new Point(px, py), 4.5, 4.5);
     }
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
@@ -55,6 +58,7 @@ public sealed class ColorWheelControl : FrameworkElement
             return;
         }
         _dragging = true;
+        GestureStarted?.Invoke();
         CaptureMouse();
         UpdateFromPointer(e.GetPosition(this));
         e.Handled = true;
@@ -71,7 +75,18 @@ public sealed class ColorWheelControl : FrameworkElement
         {
             _dragging = false;
             ReleaseMouseCapture();
+            GestureEnded?.Invoke();
             e.Handled = true;
+        }
+    }
+
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        base.OnLostMouseCapture(e);
+        if (_dragging)
+        {
+            _dragging = false;
+            GestureEnded?.Invoke();
         }
     }
 

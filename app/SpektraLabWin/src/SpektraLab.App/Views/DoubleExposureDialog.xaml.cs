@@ -1,6 +1,7 @@
 using System.Windows;
 using SpektraLab.App.Interop;
 using SpektraLab.Core.Interop;
+using SpektraLab.Core.Localization;
 using SpektraLab.Core.Model;
 using SpektraLab.Core.Storage;
 
@@ -15,7 +16,7 @@ public partial class DoubleExposureDialog : Window
     public DoubleExposureDialog(IReadOnlyList<LibraryFrameRecord> candidates)
     {
         InitializeComponent();
-        DwmHelper.ApplyDarkTitleBar(this);
+        DwmHelper.Track(this);
         var singles = candidates.Where(c => c.Kind == FrameKind.Single).ToList();
         CmbFrameA.ItemsSource = singles;
         CmbFrameB.ItemsSource = singles;
@@ -37,9 +38,11 @@ public partial class DoubleExposureDialog : Window
     {
         if (ResultFrameA == null || ResultFrameB == null)
         {
-            MessageBox.Show(this, "Import at least one image into the library first.", "Double Exposure");
+            TxtError.Text = Localizer.L("Import at least one image into the library first.");
+            TxtError.Visibility = Visibility.Visible;
             return;
         }
+        TxtError.Visibility = Visibility.Collapsed;
         ResultDouble = new DoubleExposure
         {
             FrameAId = ResultFrameA.Id,

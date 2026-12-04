@@ -24,7 +24,11 @@ public sealed class CatalogStore : IDisposable
     {
         _paths = paths ?? new AppPaths();
         _paths.EnsureCreated();
-        _conn = new SqliteConnection($"Data Source={_paths.DatabasePath}");
+        _conn = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = _paths.DatabasePath,
+            Pooling = false
+        }.ToString());
         _conn.Open();
         InitSchema();
     }
@@ -79,7 +83,8 @@ public sealed class CatalogStore : IDisposable
                 thumbnail_path TEXT,
                 edit_json TEXT NOT NULL,
                 pair_json TEXT,
-                double_json TEXT
+                double_json TEXT,
+                import_source_path TEXT
             );
 
             CREATE INDEX IF NOT EXISTS idx_frames_source ON frames(source_path);
@@ -97,6 +102,14 @@ public sealed class CatalogStore : IDisposable
                 PRIMARY KEY (album_id, frame_id)
             );
             """;
+        cmd.ExecuteNonQuery();
+        cmd.CommandText = "SELECT 1 FROM pragma_table_info('frames') WHERE name='import_source_path';";
+        if (cmd.ExecuteScalar() == null)
+        {
+            cmd.CommandText = "ALTER TABLE frames ADD COLUMN import_source_path TEXT;";
+            cmd.ExecuteNonQuery();
+        }
+        cmd.CommandText = "CREATE INDEX IF NOT EXISTS idx_frames_import_source ON frames(import_source_path COLLATE NOCASE);";
         cmd.ExecuteNonQuery();
     }
 
@@ -181,12 +194,12 @@ public sealed class CatalogStore : IDisposable
                     id, kind, origin, linked_folder_id, source_path, file_name, original_state,
                     develop_state, develop_error, width, height, orientation, is_raw, file_kind,
                     camera_make, camera_model, lens_model, iso, shutter_s, aperture, focal_mm, datetime_original,
-                    is_favourite, rating, color_tag, imported_at, captured_at, thumbnail_path, edit_json, pair_json, double_json
+                    is_favourite, rating, color_tag, imported_at, captured_at, thumbnail_path, edit_json, pair_json, double_json, import_source_path
                 ) VALUES (
                     $id, $kind, $orig, $lfid, $src, $fname, $ostate,
                     $dstate, $derr, $w, $h, $ori, $raw, $fkind,
                     $make, $model, $lens, $iso, $shutter, $ap, $focal, $dt,
-                    $fav, $rat, $tag, $imp, $cap, $thumb, $edit, $pair, $dbl
+                    $fav, $rat, $tag, $imp, $cap, $thumb, $edit, $pair, $dbl, $importSource
                 )
                 ON CONFLICT(id) DO UPDATE SET
                     source_path=excluded.source_path,
@@ -197,6 +210,18 @@ public sealed class CatalogStore : IDisposable
                     width=excluded.width,
                     height=excluded.height,
                     orientation=excluded.orientation,
+                    is_raw=excluded.is_raw,
+                    file_kind=excluded.file_kind,
+                    camera_make=excluded.camera_make,
+                    camera_model=excluded.camera_model,
+                    lens_model=excluded.lens_model,
+                    iso=excluded.iso,
+                    shutter_s=excluded.shutter_s,
+                    aperture=excluded.aperture,
+                    focal_mm=excluded.focal_mm,
+                    datetime_original=excluded.datetime_original,
+                    captured_at=excluded.captured_at,
+                    import_source_path=excluded.import_source_path,
                     is_favourite=excluded.is_favourite,
                     rating=excluded.rating,
                     color_tag=excluded.color_tag,
@@ -210,6 +235,7 @@ public sealed class CatalogStore : IDisposable
             cmd.Parameters.AddWithValue("$orig", (int)frame.Origin);
             cmd.Parameters.AddWithValue("$lfid", (object?)frame.LinkedFolderId?.ToString("D") ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$src", frame.SourcePath);
+            cmd.Parameters.AddWithValue("$importSource", (object?)frame.ImportSourcePath ?? DBNull.Value);
             cmd.Parameters.AddWithValue("$fname", frame.FileName);
             cmd.Parameters.AddWithValue("$ostate", (int)frame.OriginalState);
             cmd.Parameters.AddWithValue("$dstate", (int)frame.DevelopState);
@@ -258,7 +284,7 @@ public sealed class CatalogStore : IDisposable
         lock (_lock)
         {
             using var cmd = _conn.CreateCommand();
-            cmd.CommandText = "SELECT * FROM frames WHERE lower(source_path)=lower($p) LIMIT 1;";
+            cmd.CommandText = "SELECT * FROM frames WHERE source_path=$p COLLATE NOCASE OR import_source_path=$p COLLATE NOCASE LIMIT 1;";
             cmd.Parameters.AddWithValue("$p", norm);
             using var r = cmd.ExecuteReader();
             return r.Read() ? ReadFrame(r) : null;
@@ -455,6 +481,7 @@ public sealed class CatalogStore : IDisposable
             Origin = (FrameOriginKind)r.GetInt32(2),
             LinkedFolderId = r.IsDBNull(3) ? null : Guid.Parse(r.GetString(3)),
             SourcePath = r.GetString(4),
+            ImportSourcePath = r.IsDBNull(31) ? null : r.GetString(31),
             FileName = r.GetString(5),
             OriginalState = (OriginalStateKind)r.GetInt32(6),
             DevelopState = (DevelopStateKind)r.GetInt32(7),
@@ -484,5 +511,13 @@ public sealed class CatalogStore : IDisposable
         };
     }
 
-    public void Dispose() => _conn.Dispose();
+    public void Dispose()
+    {
+        lock (_lock)
+        {
+            _conn.Close();
+            SqliteConnection.ClearPool(_conn);
+            _conn.Dispose();
+        }
+    }
 }

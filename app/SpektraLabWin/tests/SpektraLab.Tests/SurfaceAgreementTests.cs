@@ -88,4 +88,88 @@ public sealed class SurfaceAgreementTests
         double brightMeanL = MeanBin(session.HistogramBins);
         Assert.True(brightMeanL > baseMeanL + 15.0, $"Expected Layer-2 +EV to shift luma histogram right ({baseMeanL:F1} -> {brightMeanL:F1})");
     }
+
+    [Fact]
+    public async Task CroppedHistogramMatchesCroppedCanvasAndRespectsLocalLayer()
+    {
+        using var scope = new TempDirScope();
+        using var engine = new EngineActor();
+        using var scheduler = new RenderScheduler();
+
+        const int srcW = 128, srcH = 96;
+        var rgb = new float[srcW * srcH * 3];
+        for (int y = 0; y < srcH; y++)
+        {
+            for (int x = 0; x < srcW; x++)
+            {
+                float v = x < srcW / 2 ? 0.04f : 0.75f;
+                int idx = (y * srcW + x) * 3;
+                rgb[idx] = v;
+                rgb[idx + 1] = v;
+                rgb[idx + 2] = v;
+            }
+        }
+
+        using var source = EngineActor.CreateFloatFrame(srcW, srcH, 3, rgb);
+        var settings = new AppSettingsStore(scope.Paths);
+        var baseEdit = FrameEdit.CreateBorn("kodak_portra_400", "kodak_supra_endura", new PixelSize(srcW, srcH), false) with
+        {
+            FilmOff = true,
+            PrintCrop = PrintCrop.Identity
+        };
+
+        await using var session = await OpenFrameSession.OpenSyntheticAsync(
+            engine, scheduler, settings, source, baseEdit, new PixelSize(srcW, srcH));
+
+        double MeanBin(uint[] bins)
+        {
+            double s = 0, w = 0;
+            for (int b = 0; b < 256; b++) { s += b * bins[768 + b]; w += bins[768 + b]; }
+            return w > 0 ? s / w : 0;
+        }
+
+        double uncroppedMeanL = MeanBin(session.HistogramBins);
+
+        var layer = new LocalLayer
+        {
+            Stage = LayerStage.Edit,
+            On = true,
+            Opacity = 1.0,
+            Linear = new LinearGradientMask(0, 0, 0, 1),
+            Print = new PrintDeltas { Exposure = 1.0 }
+        };
+        var croppedEdit = baseEdit with
+        {
+            PrintCrop = new PrintCrop { Crop = new CropRect(0.0, 0.0, 0.5, 1.0) },
+            Layers = new LocalLayers { Items = [layer] }
+        };
+        await session.ApplyEditAsync(croppedEdit);
+
+        const int vpW = 64, vpH = 96;
+        using var vp = NativeViewportBridge.Create(0, engine, vpW, vpH);
+        byte[] gpuPx = session.WithLayer2AndLocalLayers((l2, locals) =>
+        {
+            vp.SetSource(session.DevelopedFrame!, session.OriginalForCompare(), locals, -1);
+            vp.SetLayer2(l2);
+            vp.SetViewState(session.BuildViewState());
+            vp.Render();
+            return vp.ReadbackRgba8(vpW, vpH);
+        });
+
+        double sumL = 0;
+        for (int i = 0; i < vpW * vpH; i++)
+        {
+            double r = gpuPx[i * 4 + 0];
+            double g = gpuPx[i * 4 + 1];
+            double b = gpuPx[i * 4 + 2];
+            sumL += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        }
+        double canvasMeanL = sumL / (vpW * vpH);
+        double histMeanL = MeanBin(session.HistogramBins);
+
+        Assert.True(histMeanL < uncroppedMeanL - 20.0,
+            $"Expected left-half crop histogram ({histMeanL:F1}) to exclude bright right half (uncropped {uncroppedMeanL:F1})");
+        Assert.True(Math.Abs(histMeanL - canvasMeanL) <= 12.0,
+            $"Cropped histogram luma ({histMeanL:F1}/255) diverged from canvas readback ({canvasMeanL:F1}/255)");
+    }
 }

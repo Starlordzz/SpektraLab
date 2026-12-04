@@ -1,4 +1,7 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using SpektraLab.App.Themes;
 using SpektraLab.App.ViewModels;
 using SpektraLab.Core.Interop;
 using SpektraLab.Core.Localization;
@@ -28,20 +31,36 @@ public partial class App : Application
                 openFileArg = e.Args[i];
         }
 
-        if (langArg != null)
-            Localizer.Shared.Current = AppLanguageExtensions.FromCode(langArg);
+        AppLanguage? language = langArg == null ? null : AppLanguageExtensions.FromCode(langArg);
 
         try
         {
             if (smokeCheck)
             {
-                int exitCode = await RunSmokeCheckAsync();
+                int exitCode = await RunSmokeCheckAsync(language);
                 Shutdown(exitCode);
                 return;
             }
 
-            _vm = new MainViewModel();
+            _vm = new MainViewModel(languageOverride: language);
             var win = new MainWindow(_vm);
+            bool closing = false;
+            bool drained = false;
+            win.Closing += async (_, args) =>
+            {
+                if (drained) return;
+                args.Cancel = true;
+                if (closing || _vm.IsBatchExporting) return;
+                closing = true;
+                await System.Windows.Threading.Dispatcher.Yield();
+                win.PrepareForShutdown();
+                try { await _vm.DisposeAsync(); }
+                finally
+                {
+                    drained = true;
+                    win.Close();
+                }
+            };
             MainWindow = win;
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             win.Show();
@@ -53,16 +72,16 @@ public partial class App : Application
         {
             Console.Error.WriteLine($"SpektraLab startup error: {ex}");
             if (!smokeCheck)
-                MessageBox.Show(ex.Message, "SpektraLab Startup Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(ex.Message, SpektraLab.Core.Localization.Localizer.L("SpektraLab Startup Error"), MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
     }
 
-    private static async Task<int> RunSmokeCheckAsync()
+    private static async Task<int> RunSmokeCheckAsync(AppLanguage? language)
     {
         string tempRoot = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"spk_smoke_{Guid.NewGuid():N}");
         var paths = new AppPaths(tempRoot);
-        await using var vm = new MainViewModel(paths);
+        await using var vm = new MainViewModel(paths, language);
 
         // Verify full WPF window + XAML theme/icons + D3D11 HwndHost initialization offscreen/invisible
         var win = new MainWindow(vm)
@@ -75,6 +94,20 @@ public partial class App : Application
             Top = -32000
         };
         win.Show();
+
+        // Construct the same modal controls that a user opens from the workspace.
+        // XAML can raise slider and selection events during InitializeComponent.
+        var settings = new Views.SettingsDialog(vm) { Owner = win };
+        var export = new Views.ExportDialog(vm) { Owner = win };
+        var appearance = (ComboBox)settings.FindName("CmbTheme");
+        appearance.SelectedIndex = 1;
+        if (((SolidColorBrush)((Grid)win.Content).Background).Color != Color.FromRgb(232, 234, 237))
+            throw new InvalidOperationException("Smoke check failed: light appearance did not update the main window.");
+        appearance.SelectedIndex = 0;
+        if (Appearance.Theme != AppTheme.Darkroom)
+            throw new InvalidOperationException("Smoke check failed: dark appearance did not restore.");
+        export.Close();
+        settings.Close();
 
         // Develop a synthetic 149x100 frame through live Vulkan + Layer 2 + D3D11 viewport
         const int W = 149, H = 100;

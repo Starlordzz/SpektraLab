@@ -32,6 +32,11 @@ def main() -> int:
             else:
                 tables[loc][key] = tables["en"][key]
 
+    windows = json.loads(pathlib.Path(__file__).with_name("windows_strings.json").read_text(encoding="utf-8"))
+    for key, translations in windows.items():
+        for loc in locales:
+            tables[loc][key] = translations[loc]
+
     for loc in locales:
         target = out_dir / f"Strings.{loc}.json"
         target.write_text(

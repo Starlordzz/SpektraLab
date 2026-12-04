@@ -1,0 +1,25 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="BrushBgBase" Color="#E8EAED"/>
+    <SolidColorBrush x:Key="BrushBgSurface" Color="#F4F5F7"/>
+    <SolidColorBrush x:Key="BrushBgElevated" Color="#D5D8DD"/>
+    <SolidColorBrush x:Key="BrushBgHover" Color="#CDD1D7"/>
+    <SolidColorBrush x:Key="BrushBorderSubtle" Color="#C3C7CD"/>
+    <SolidColorBrush x:Key="BrushBorderStrong" Color="#9299A2"/>
+    <SolidColorBrush x:Key="BrushTextPrimary" Color="#1C1E22"/>
+    <SolidColorBrush x:Key="BrushTextSecondary" Color="#3E424A"/>
+    <SolidColorBrush x:Key="BrushTextMuted" Color="#686D76"/>
+    <SolidColorBrush x:Key="BrushAccent" Color="#E1A95F"/>
+    <SolidColorBrush x:Key="BrushAccentSoft" Color="#48C78C3E"/>
+    <SolidColorBrush x:Key="BrushDanger" Color="#AD372D"/>
+    <SolidColorBrush x:Key="BrushSuccess" Color="#1F6947"/>
+    <SolidColorBrush x:Key="BrushPlot" Color="#F4F5F7"/>
+    <SolidColorBrush x:Key="BrushSelection" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="BrushOnSelection" Color="#0F0E0E"/>
+    <SolidColorBrush x:Key="BrushOnAccent" Color="#0F0E0E"/>
+    <SolidColorBrush x:Key="BrushPaper" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="BrushPaperText" Color="#282A30"/>
+    <SolidColorBrush x:Key="BrushLatitudeOutside" Color="#CCD0D6"/>
+    <SolidColorBrush x:Key="BrushLatitudeInside" Color="#8C9096"/>
+    <SolidColorBrush x:Key="BrushLatitudeEdge" Color="#5B5F66"/>
+</ResourceDictionary>

@@ -18,13 +18,14 @@ public sealed class BatchExportInProgressException : InvalidOperationException
 /// Prioritized, debounced render scheduler with strict batch-export lock (Trap 34).
 /// Guarantees interactive parameter drags coalesce and never race with batch exports.
 /// </summary>
-public sealed class RenderScheduler : IDisposable
+public sealed class RenderScheduler : IDisposable, IAsyncDisposable
 {
     private sealed record ScheduledItem(
         string CoalesceKey,
         RenderJobPriority Priority,
         Func<CancellationToken, Task> Work,
-        CancellationTokenSource Cts);
+        CancellationTokenSource Cts,
+        TaskCompletionSource Completion);
 
     private readonly object _lock = new();
     private readonly List<ScheduledItem> _queue = [];
@@ -33,6 +34,7 @@ public sealed class RenderScheduler : IDisposable
     private readonly Task _workerTask;
     private int _batchExportDepth;
     private bool _disposed;
+    private TaskCompletionSource? _idle;
 
     public bool IsBatchExporting => Volatile.Read(ref _batchExportDepth) > 0;
     public bool IsBusy { get; private set; }
@@ -52,9 +54,31 @@ public sealed class RenderScheduler : IDisposable
 
     public IAsyncDisposable BeginBatchExport()
     {
-        int after = Interlocked.Increment(ref _batchExportDepth);
+        int after;
+        lock (_lock)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            after = Interlocked.Increment(ref _batchExportDepth);
+        }
         if (after == 1) BatchExportStateChanged?.Invoke(true);
         return new BatchScope(this);
+    }
+
+    public async Task<IAsyncDisposable> BeginBatchExportAsync(CancellationToken ct = default)
+    {
+        var scope = BeginBatchExport();
+        try
+        {
+            Task idle;
+            lock (_lock) idle = _idle?.Task ?? Task.CompletedTask;
+            await idle.WaitAsync(ct).ConfigureAwait(false);
+            return scope;
+        }
+        catch
+        {
+            await scope.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
     }
 
     public Task EnqueueAsync(
@@ -64,51 +88,40 @@ public sealed class RenderScheduler : IDisposable
         int debounceMs = 0,
         CancellationToken callerCt = default)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        if (priority != RenderJobPriority.Export)
-            EnsureFrameMutationAllowed();
-
-        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var cts = CancellationTokenSource.CreateLinkedTokenSource(_shutdownCts.Token, callerCt);
-
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         lock (_lock)
         {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (priority != RenderJobPriority.Export)
+                EnsureFrameMutationAllowed();
+
+            var cts = CancellationTokenSource.CreateLinkedTokenSource(_shutdownCts.Token, callerCt);
             for (int i = _queue.Count - 1; i >= 0; i--)
             {
-                if (_queue[i].CoalesceKey == coalesceKey)
-                {
-                    _queue[i].Cts.Cancel();
-                    _queue.RemoveAt(i);
-                }
+                var item = _queue[i];
+                if (item.CoalesceKey != coalesceKey) continue;
+                _queue.RemoveAt(i);
+                CancelQueued(item);
             }
 
-            _queue.Add(new ScheduledItem(
-                coalesceKey,
-                priority,
-                async ct =>
-                {
-                    try
-                    {
-                        if (debounceMs > 0)
-                            await Task.Delay(debounceMs, ct).ConfigureAwait(false);
-                        ct.ThrowIfCancellationRequested();
-                        await work(ct).ConfigureAwait(false);
-                        tcs.TrySetResult();
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        tcs.TrySetCanceled(ct);
-                    }
-                    catch (Exception ex)
-                    {
-                        tcs.TrySetException(ex);
-                    }
-                },
-                cts));
+            _idle ??= new(TaskCreationOptions.RunContinuationsAsynchronously);
+            _queue.Add(new ScheduledItem(coalesceKey, priority, async ct =>
+            {
+                if (debounceMs > 0)
+                    await Task.Delay(debounceMs, ct).ConfigureAwait(false);
+                ct.ThrowIfCancellationRequested();
+                await work(ct).ConfigureAwait(false);
+            }, cts, completion));
+            _signal.Release();
         }
+        return completion.Task;
+    }
 
-        _signal.Release();
-        return tcs.Task;
+    private static void CancelQueued(ScheduledItem item)
+    {
+        item.Cts.Cancel();
+        item.Completion.TrySetCanceled(item.Cts.Token);
+        item.Cts.Dispose();
     }
 
     private async Task WorkerLoopAsync()
@@ -141,27 +154,37 @@ public sealed class RenderScheduler : IDisposable
             }
 
             if (next == null) continue;
-            if (next.Cts.IsCancellationRequested) continue;
 
             IsBusy = true;
             BusyChanged?.Invoke(true);
             try
             {
                 await next.Work(next.Cts.Token).ConfigureAwait(false);
+                next.Completion.TrySetResult();
             }
-            catch
+            catch (OperationCanceledException)
             {
-                // Work already propagated exception or cancellation onto its TaskCompletionSource.
+                next.Completion.TrySetCanceled(next.Cts.Token);
+            }
+            catch (Exception ex)
+            {
+                next.Completion.TrySetException(ex);
             }
             finally
             {
+                next.Cts.Dispose();
                 bool empty;
-                lock (_lock) empty = _queue.Count == 0;
-                if (empty)
+                lock (_lock)
                 {
-                    IsBusy = false;
-                    BusyChanged?.Invoke(false);
+                    empty = _queue.Count == 0;
+                    if (empty)
+                    {
+                        _idle?.TrySetResult();
+                        _idle = null;
+                        IsBusy = false;
+                    }
                 }
+                if (empty) BusyChanged?.Invoke(false);
             }
         }
     }
@@ -180,17 +203,24 @@ public sealed class RenderScheduler : IDisposable
         }
     }
 
-    public void Dispose()
+    public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
+
+    public async ValueTask DisposeAsync()
     {
-        if (_disposed) return;
-        _disposed = true;
-        _shutdownCts.Cancel();
         lock (_lock)
         {
-            foreach (var item in _queue) item.Cts.Cancel();
+            if (_disposed) return;
+            _disposed = true;
+            _shutdownCts.Cancel();
+            foreach (var item in _queue) CancelQueued(item);
             _queue.Clear();
         }
-        try { _workerTask.Wait(TimeSpan.FromSeconds(2)); } catch { }
+        await _workerTask.ConfigureAwait(false);
+        lock (_lock)
+        {
+            _idle?.TrySetResult();
+            _idle = null;
+        }
         _signal.Dispose();
         _shutdownCts.Dispose();
     }

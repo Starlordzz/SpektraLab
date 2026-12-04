@@ -12,6 +12,7 @@ namespace SpektraLab.App.Views;
 
 public sealed record LanguageOption(AppLanguage Language, string Label);
 public sealed record StockChoiceOption(string? Id, string Label);
+public sealed record PreviewEdgeOption(int Pixels, string Label);
 
 public partial class SettingsDialog : Window
 {
@@ -21,14 +22,49 @@ public partial class SettingsDialog : Window
 
     public SettingsDialog(MainViewModel vm)
     {
-        InitializeComponent();
-        DwmHelper.ApplyDarkTitleBar(this);
         _vm = vm;
+        _syncing = true;
+        InitializeComponent();
+        DwmHelper.Track(this);
 
         InitChoices();
         LoadFromSettings();
         RefreshEngineDiagnostics();
         LoadLegalNotices();
+        Localizer.Shared.LanguageChanged += OnLanguageUpdated;
+        Closed += (_, _) => Localizer.Shared.LanguageChanged -= OnLanguageUpdated;
+    }
+
+    private void OnLanguageUpdated(AppLanguage _)
+    {
+        RebuildDefaultStockChoices();
+        LoadLegalNotices();
+    }
+
+    private void RebuildDefaultStockChoices()
+    {
+        bool prev = _syncing;
+        _syncing = true;
+        try
+        {
+            string? selectedFilm = (CmbDefaultFilm.SelectedItem as StockChoiceOption)?.Id ?? _vm.Settings.Data.NewFrameFilm;
+            string? selectedPaper = (CmbDefaultPaper.SelectedItem as StockChoiceOption)?.Id ?? _vm.Settings.Data.NewFramePaper;
+
+            string lastUsed = Localizer.L("(Last used)");
+            var filmChoices = new List<StockChoiceOption> { new(null, lastUsed) };
+            filmChoices.AddRange(_vm.StockCatalog.Films.Select(f => new StockChoiceOption(f.Id, f.Name)));
+            CmbDefaultFilm.ItemsSource = filmChoices;
+            CmbDefaultFilm.SelectedItem = filmChoices.FirstOrDefault(x => string.Equals(x.Id, selectedFilm, StringComparison.OrdinalIgnoreCase)) ?? filmChoices[0];
+
+            var paperChoices = new List<StockChoiceOption> { new(null, lastUsed) };
+            paperChoices.AddRange(_vm.StockCatalog.Papers.Select(p => new StockChoiceOption(p.Id, p.Name)));
+            CmbDefaultPaper.ItemsSource = paperChoices;
+            CmbDefaultPaper.SelectedItem = paperChoices.FirstOrDefault(x => string.Equals(x.Id, selectedPaper, StringComparison.OrdinalIgnoreCase)) ?? paperChoices[0];
+        }
+        finally
+        {
+            _syncing = prev;
+        }
     }
 
     private void InitChoices()
@@ -40,15 +76,14 @@ public partial class SettingsDialog : Window
                 .Select(l => new LanguageOption(l, l.OwnName()))
                 .ToList();
 
-            var filmChoices = new List<StockChoiceOption> { new(null, "(Last used)") };
-            filmChoices.AddRange(_vm.StockCatalog.Films.Select(f => new StockChoiceOption(f.Id, f.Name)));
-            CmbDefaultFilm.ItemsSource = filmChoices;
-
-            var paperChoices = new List<StockChoiceOption> { new(null, "(Last used)") };
-            paperChoices.AddRange(_vm.StockCatalog.Papers.Select(p => new StockChoiceOption(p.Id, p.Name)));
-            CmbDefaultPaper.ItemsSource = paperChoices;
-
+            RebuildDefaultStockChoices();
             CmbCanvasGamut.ItemsSource = Enum.GetValues<CanvasGamut>();
+            CmbPreviewLongEdge.DisplayMemberPath = "Label";
+            var edges = new SortedSet<int> { 1600, 2048, 2560, 3200, 3840 };
+            edges.Add(Math.Clamp(_vm.Settings.Data.PreviewLongEdge, 1024, 4096));
+            CmbPreviewLongEdge.ItemsSource = edges
+                .Select(px => new PreviewEdgeOption(px, $"{px} px"))
+                .ToList();
         }
         finally
         {
@@ -69,6 +104,7 @@ public partial class SettingsDialog : Window
             if (CmbLanguage.ItemsSource is IList<LanguageOption> langs)
                 CmbLanguage.SelectedItem = langs.FirstOrDefault(x => x.Language == curLang);
 
+            CmbTheme.SelectedIndex = s.Theme == AppTheme.Light ? 1 : 0;
             SldUiScale.Value = Math.Clamp(s.UiScale, 0.8, 1.5);
             TxtUiScaleVal.Text = $"{Math.Round(SldUiScale.Value * 100)}%";
 
@@ -80,6 +116,8 @@ public partial class SettingsDialog : Window
 
             TxtBodySeed.Text = s.BodySeed.ToString(CultureInfo.InvariantCulture);
             CmbCanvasGamut.SelectedItem = s.CanvasGamut;
+            if (CmbPreviewLongEdge.ItemsSource is IList<PreviewEdgeOption> edgeChoices)
+                CmbPreviewLongEdge.SelectedItem = edgeChoices.FirstOrDefault(x => x.Pixels == s.PreviewLongEdge) ?? edgeChoices[0];
 
             ChkProControl.IsChecked = s.ProControl;
             ChkCropRemapsFrame.IsChecked = s.CropRemapsFrame;
@@ -110,6 +148,12 @@ public partial class SettingsDialog : Window
         if (_syncing || CmbLanguage.SelectedItem is not LanguageOption opt) return;
         Localizer.Shared.Current = opt.Language;
         _vm.Settings.Update(s => s with { LanguageCode = opt.Language.WireCode() });
+    }
+
+    private void OnThemeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncing || CmbTheme.SelectedIndex < 0) return;
+        _vm.Settings.Update(s => s with { Theme = CmbTheme.SelectedIndex == 1 ? AppTheme.Light : AppTheme.Darkroom });
     }
 
     private void OnUiScaleChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -182,12 +226,15 @@ public partial class SettingsDialog : Window
         bool cropRemaps = ChkCropRemapsFrame.IsChecked == true;
         bool diBlue = ChkDiBlue.IsChecked == true;
         var gamut = CmbCanvasGamut.SelectedItem is CanvasGamut cg ? cg : CanvasGamut.ProPhoto;
+        int previewEdge = CmbPreviewLongEdge.SelectedItem is PreviewEdgeOption pe
+            ? pe.Pixels : _vm.Settings.Data.PreviewLongEdge;
         _vm.Settings.Update(s => s with
         {
             ProControl = pro,
             CropRemapsFrame = cropRemaps,
             DiBlueCompensation = diBlue,
-            CanvasGamut = gamut
+            CanvasGamut = gamut,
+            PreviewLongEdge = previewEdge
         });
     }
 
@@ -227,11 +274,24 @@ public partial class SettingsDialog : Window
         RefreshEngineDiagnostics();
     }
 
-    private void OnTrimPoolClick(object sender, RoutedEventArgs e)
+    private async void OnTrimPoolClick(object sender, RoutedEventArgs e)
     {
-        ulong freed = _vm.Engine.TrimPool(0);
-        TxtTrimStatus.Text = $"Trimmed {freed / (1024.0 * 1024.0):0.0} MB";
-        RefreshEngineDiagnostics();
+        if (sender is not Button button) return;
+        button.IsEnabled = false;
+        try
+        {
+            ulong freed = await _vm.Engine.RunAsync(() => _vm.Engine.TrimPool(0));
+            TxtTrimStatus.Text = Localizer.L("%@ MB freed", (freed / (1024.0 * 1024.0)).ToString("0.0"));
+            RefreshEngineDiagnostics();
+        }
+        catch (Exception ex)
+        {
+            TxtTrimStatus.Text = ex.Message;
+        }
+        finally
+        {
+            button.IsEnabled = true;
+        }
     }
 
     private void LoadLegalNotices()
@@ -267,7 +327,7 @@ public partial class SettingsDialog : Window
 
         TxtNotices.Text = sb.Length > 0
             ? sb.ToString()
-            : "SpektraLab is licensed under GPL-3.0-or-later. Measured profiles under engine/resources/profiles/ are licensed under CC BY-SA 4.0.";
+            : Localizer.L("SpektraLab is licensed under GPL-3.0-or-later. Measured profiles under engine/resources/profiles/ are licensed under CC BY-SA 4.0.");
     }
 
     private static string PrettyJson(string raw)
