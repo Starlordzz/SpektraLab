@@ -1,0 +1,16 @@
+<Window x:Class="SpektraLab.App.Viewport.CanvasOverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="#01000000"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        Focusable="False"
+        UseLayoutRounding="True">
+    <Canvas x:Name="OverlayCanvas" Background="#01000000"
+            MouseLeftButtonDown="OnMouseDown"
+            MouseMove="OnMouseMove"
+            MouseLeftButtonUp="OnMouseUp"
+            MouseWheel="OnMouseWheel"/>
+</Window>

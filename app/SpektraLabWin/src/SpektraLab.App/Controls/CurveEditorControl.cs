@@ -1,0 +1,161 @@
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using SpektraLab.Core.Model;
+
+namespace SpektraLab.App.Controls;
+
+public sealed class CurveEditorControl : FrameworkElement
+{
+    public static readonly DependencyProperty ChannelProperty = DependencyProperty.Register(
+        nameof(Channel), typeof(CurveChannel), typeof(CurveEditorControl),
+        new FrameworkPropertyMetadata(CurveChannel.Rgb, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty CurveSetProperty = DependencyProperty.Register(
+        nameof(CurveSet), typeof(CurveSet), typeof(CurveEditorControl),
+        new FrameworkPropertyMetadata(new CurveSet(), FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public CurveChannel Channel { get => (CurveChannel)GetValue(ChannelProperty); set => SetValue(ChannelProperty, value); }
+    public CurveSet CurveSet { get => (CurveSet)GetValue(CurveSetProperty); set => SetValue(CurveSetProperty, value); }
+
+    public event Action<CurveSet>? CurveChanged;
+
+    private int _dragIdx = -1;
+    private static readonly Brush BgBrush = new SolidColorBrush(Color.FromRgb(18, 18, 21));
+    private static readonly Pen GridPen = new(new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)), 1);
+    private static readonly Pen DiagPen = new(new SolidColorBrush(Color.FromArgb(65, 255, 255, 255)), 1);
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        double w = ActualWidth, h = ActualHeight;
+        if (w <= 4 || h <= 4) return;
+
+        dc.DrawRoundedRectangle(BgBrush, GridPen, new Rect(0, 0, w, h), 4, 4);
+        for (int i = 1; i < 4; i++)
+        {
+            dc.DrawLine(GridPen, new Point(w * i / 4, 0), new Point(w * i / 4, h));
+            dc.DrawLine(GridPen, new Point(0, h * i / 4), new Point(w, h * i / 4));
+        }
+        dc.DrawLine(DiagPen, new Point(0, h), new Point(w, 0));
+
+        var pts = CurveSet.Points(Channel);
+        var tbl = CurveMath.SampleTable(pts, 128);
+        var curveColor = Channel switch
+        {
+            CurveChannel.R => Color.FromRgb(235, 92, 92),
+            CurveChannel.G => Color.FromRgb(92, 214, 130),
+            CurveChannel.B => Color.FromRgb(92, 150, 240),
+            CurveChannel.Luma => Color.FromRgb(224, 138, 60),
+            _ => Color.FromRgb(240, 238, 232)
+        };
+        var pen = new Pen(new SolidColorBrush(curveColor), 1.8);
+
+        var geom = new StreamGeometry();
+        using (var ctx = geom.Open())
+        {
+            for (int i = 0; i < tbl.Length; i++)
+            {
+                double x = (double)i / (tbl.Length - 1) * w;
+                double y = (1.0 - tbl[i]) * h;
+                if (i == 0) ctx.BeginFigure(new Point(x, y), false, false);
+                else ctx.LineTo(new Point(x, y), true, true);
+            }
+        }
+        geom.Freeze();
+        dc.DrawGeometry(null, pen, geom);
+
+        var ptBrush = new SolidColorBrush(curveColor);
+        var ptPen = new Pen(Brushes.Black, 1);
+        foreach (var pt in pts)
+        {
+            dc.DrawEllipse(ptBrush, ptPen, new Point(pt.X * w, (1.0 - pt.Y) * h), 4.5, 4.5);
+        }
+    }
+
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        double w = Math.Max(1, ActualWidth), h = Math.Max(1, ActualHeight);
+        var pos = e.GetPosition(this);
+        double nx = Math.Clamp(pos.X / w, 0.0, 1.0);
+        double ny = Math.Clamp(1.0 - pos.Y / h, 0.0, 1.0);
+
+        var pts = CurveMath.Normalized(CurveSet.Points(Channel));
+        int hit = -1;
+        double bestDist = 14.0;
+        for (int i = 0; i < pts.Count; i++)
+        {
+            double d = double.Hypot((pts[i].X * w) - pos.X, ((1.0 - pts[i].Y) * h) - pos.Y);
+            if (d < bestDist) { bestDist = d; hit = i; }
+        }
+
+        if (hit >= 0)
+        {
+            if (e.ClickCount == 2 && pts.Count > 2)
+            {
+                pts.RemoveAt(hit);
+                UpdatePoints(pts);
+                return;
+            }
+            _dragIdx = hit;
+        }
+        else
+        {
+            pts.Add(new CurvePoint(nx, ny));
+            pts = CurveMath.Normalized(pts);
+            _dragIdx = pts.FindIndex(p => Math.Abs(p.X - nx) < 1e-4);
+            UpdatePoints(pts);
+        }
+
+        CaptureMouse();
+        e.Handled = true;
+    }
+
+    protected override void OnMouseRightButtonDown(MouseButtonEventArgs e)
+    {
+        double w = Math.Max(1, ActualWidth), h = Math.Max(1, ActualHeight);
+        var pos = e.GetPosition(this);
+        var pts = CurveMath.Normalized(CurveSet.Points(Channel));
+        if (pts.Count <= 2) return;
+        int hit = pts.FindIndex(p => double.Hypot(p.X * w - pos.X, (1.0 - p.Y) * h - pos.Y) < 14.0);
+        if (hit >= 0)
+        {
+            pts.RemoveAt(hit);
+            UpdatePoints(pts);
+        }
+        e.Handled = true;
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        if (_dragIdx < 0) return;
+        double w = Math.Max(1, ActualWidth), h = Math.Max(1, ActualHeight);
+        var pos = e.GetPosition(this);
+        double nx = Math.Clamp(pos.X / w, 0.0, 1.0);
+        double ny = Math.Clamp(1.0 - pos.Y / h, 0.0, 1.0);
+
+        var pts = CurveMath.Normalized(CurveSet.Points(Channel));
+        if (_dragIdx >= pts.Count) return;
+
+        double minX = _dragIdx == 0 ? 0.0 : pts[_dragIdx - 1].X + 0.01;
+        double maxX = _dragIdx == pts.Count - 1 ? 1.0 : pts[_dragIdx + 1].X - 0.01;
+        pts[_dragIdx] = new CurvePoint(Math.Clamp(nx, minX, maxX), ny);
+        UpdatePoints(pts);
+    }
+
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+    {
+        if (_dragIdx >= 0)
+        {
+            _dragIdx = -1;
+            ReleaseMouseCapture();
+            e.Handled = true;
+        }
+    }
+
+    private void UpdatePoints(List<CurvePoint> pts)
+    {
+        var next = CurveSet.WithPoints(Channel, pts);
+        SetCurrentValue(CurveSetProperty, next);
+        CurveChanged?.Invoke(next);
+    }
+}

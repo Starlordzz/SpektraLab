@@ -1,0 +1,142 @@
+<Window x:Class="SpektraLab.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vp="clr-namespace:SpektraLab.App.Viewport"
+        xmlns:views="clr-namespace:SpektraLab.App.Views"
+        xmlns:loc="clr-namespace:SpektraLab.App.Localization"
+        Title="SpektraLab" Width="1360" Height="860" MinWidth="1024" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        AllowDrop="True" DragOver="OnDragOver" Drop="OnDropFiles">
+    <Grid Background="{StaticResource BrushBgBase}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="44"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="52"/>
+        </Grid.RowDefinitions>
+
+        <!-- TOP WORKSPACE BAR -->
+        <Border Grid.Row="0" Background="{StaticResource BrushBgSurface}"
+                BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="0,0,0,1"
+                Padding="12,0">
+            <DockPanel LastChildFill="True">
+                <!-- Left: Brand + Workspace Navigation -->
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="8" Height="8" Fill="{StaticResource BrushAccent}" Margin="0,0,8,0"/>
+                    <TextBlock Text="SpektraLab" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" Margin="0,0,16,0"/>
+
+                    <RadioButton x:Name="NavLibrary" Style="{StaticResource WorkspaceTabRadioStyle}" Content="{loc:Loc Library}" Click="OnWorkspaceTabClick"/>
+                    <RadioButton x:Name="NavDevelop" Style="{StaticResource WorkspaceTabRadioStyle}" IsChecked="True" Content="{loc:Loc Develop}" Click="OnWorkspaceTabClick"/>
+                    <RadioButton x:Name="NavEdit" Style="{StaticResource WorkspaceTabRadioStyle}" Content="{loc:Loc Edit}" Click="OnWorkspaceTabClick"/>
+                    <RadioButton x:Name="NavLightTable" Style="{StaticResource WorkspaceTabRadioStyle}" Content="{loc:Loc Light Table}" Click="OnWorkspaceTabClick"/>
+                </StackPanel>
+
+                <!-- Right: History, View tools, Import, Export, Settings -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnUndo" Style="{StaticResource GhostIconButtonStyle}" ToolTip="Undo (Ctrl+Z)" Click="OnUndoClick">
+                        <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource IconUndo}" Stroke="{StaticResource BrushTextPrimary}" StrokeThickness="1.5"/>
+                    </Button>
+                    <Button x:Name="BtnRedo" Style="{StaticResource GhostIconButtonStyle}" ToolTip="Redo (Ctrl+Shift+Z)" Click="OnRedoClick" Margin="0,0,8,0">
+                        <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource IconRedo}" Stroke="{StaticResource BrushTextPrimary}" StrokeThickness="1.5"/>
+                    </Button>
+
+                    <ToggleButton x:Name="BtnCompare" Style="{StaticResource PillToggleStyle}" Content="Compare (\)" Margin="0,0,6,0" Click="OnCompareToggle"/>
+                    <Button x:Name="BtnZoomFit" Style="{StaticResource DarkButtonStyle}" Margin="0,0,8,0" Click="OnZoomFitClick">
+                        <TextBlock x:Name="TxtZoomLabel" Style="{StaticResource TabularTextStyle}" Text="Fit"/>
+                    </Button>
+
+                    <Button x:Name="BtnOpenFile" Style="{StaticResource DarkButtonStyle}" Content="{loc:Loc Import}" Margin="0,0,6,0" Click="OnImportFileClick"/>
+                    <Button x:Name="BtnExport" Style="{StaticResource AccentButtonStyle}" Content="{loc:Loc Export}" Margin="0,0,6,0" Click="OnExportClick"/>
+                    <Button x:Name="BtnSettings" Style="{StaticResource GhostIconButtonStyle}" ToolTip="Settings (Ctrl+,)" Click="OnSettingsClick">
+                        <Path Width="16" Height="16" Stretch="Uniform" Data="{StaticResource IconSettings}" Stroke="{StaticResource BrushTextPrimary}" StrokeThickness="1.5"/>
+                    </Button>
+                </StackPanel>
+
+                <Grid/>
+            </DockPanel>
+        </Border>
+
+        <!-- MAIN WORKSPACE BODY -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition x:Name="InspectorCol" Width="320"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- CENTER STAGE -->
+            <Grid Grid.Column="0" Background="{StaticResource BrushBgBase}">
+                <!-- Hardware D3D11 Swapchain Host (visible only when an active frame is loaded in Develop/Edit) -->
+                <vp:D3D11ViewportHost x:Name="D3DHost" Visibility="Collapsed"/>
+
+                <!-- Empty State (no open photograph yet) -->
+                <Border x:Name="EmptyStateBox" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Background="{StaticResource BrushBgSurface}" BorderBrush="{StaticResource BrushBorderSubtle}"
+                        BorderThickness="1" CornerRadius="{StaticResource CornerMd}" Padding="32,24">
+                    <StackPanel HorizontalAlignment="Center" Width="320">
+                        <TextBlock Text="SpektraLab 2.5" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBlock x:Name="TxtEmptyHint" Foreground="{StaticResource BrushTextSecondary}" TextWrapping="Wrap"
+                                   TextAlignment="Center" Margin="0,0,0,16"
+                                   Text="Open or drop a RAW, TIFF, JPEG, HEIF, or PNG file to develop with spectral film simulation."/>
+                        <Button Style="{StaticResource AccentButtonStyle}" Content="{loc:Loc Open Photo...}" HorizontalAlignment="Center" Padding="20,6" Click="OnImportFileClick"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Loading Indicator -->
+                <Border x:Name="LoadingBanner" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,12,0,0"
+                        Background="{StaticResource BrushBgElevated}" BorderBrush="{StaticResource BrushBorderSubtle}"
+                        BorderThickness="1" CornerRadius="{StaticResource CornerSm}" Padding="14,6" Visibility="Collapsed">
+                    <TextBlock Text="Decoding &amp; developing..." Foreground="{StaticResource BrushTextPrimary}"/>
+                </Border>
+
+                <!-- Error Banner -->
+                <Border x:Name="ErrorBanner" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="16"
+                        Background="#33D9534F" BorderBrush="{StaticResource BrushDanger}" BorderThickness="1"
+                        CornerRadius="{StaticResource CornerSm}" Padding="14,8" Visibility="Collapsed">
+                    <TextBlock x:Name="TxtErrorBanner" Foreground="{StaticResource BrushTextPrimary}" TextWrapping="Wrap"/>
+                </Border>
+
+                <!-- Library / Light Table Placeholders (filled fully in Milestone 5) -->
+                <Grid x:Name="LibraryPlaceholder" Background="{StaticResource BrushBgBase}" Visibility="Collapsed"/>
+                <Grid x:Name="LightTablePlaceholder" Background="{StaticResource BrushBgBase}" Visibility="Collapsed"/>
+            </Grid>
+
+            <!-- RIGHT INSPECTOR RAIL -->
+            <Border x:Name="InspectorBorder" Grid.Column="1"
+                    Background="{StaticResource BrushBgSurface}"
+                    BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="1,0,0,0">
+                <Grid>
+                    <views:DevelopRailView x:Name="DevelopRail"/>
+                    <views:EditRailView x:Name="EditRail" Visibility="Collapsed"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- BOTTOM FILMSTRIP & STATUS BAR -->
+        <Border Grid.Row="2" Background="{StaticResource BrushBgSurface}"
+                BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="0,1,0,0"
+                Padding="12,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtStatusLine" Style="{StaticResource TabularTextStyle}"
+                               Foreground="{StaticResource BrushTextSecondary}" FontSize="11"/>
+                </StackPanel>
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="FilmstripList" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource DarkButtonStyle}" Height="32" Margin="0,0,6,0" Padding="10,2"
+                                        Tag="{Binding}" Click="OnFilmstripFrameClick">
+                                    <TextBlock Text="{Binding FileName}" FontSize="11"/>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

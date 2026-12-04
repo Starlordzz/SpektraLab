@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>SpektraLab</AssemblyName>
+    <RootNamespace>SpektraLab.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationTitle>SpektraLab</ApplicationTitle>
+    <Version>2.5.0</Version>
+    <Product>SpektraLab</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SpektraLab.Core\SpektraLab.Core.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <_EngineCfg Condition="'$(Configuration)' == 'Debug'">debug</_EngineCfg>
+    <_EngineCfg Condition="'$(_EngineCfg)' == ''">release</_EngineCfg>
+    <_NativeBuildRoot>$(MSBuildThisFileDirectory)..\..\..\..\build\win-msvc-$(_EngineCfg)\engine</_NativeBuildRoot>
+    <_FallbackBuildRoot>$(MSBuildThisFileDirectory)..\..\..\..\build\win-msvc-release\engine</_FallbackBuildRoot>
+    <_EffectiveNativeRoot Condition="Exists('$(_NativeBuildRoot)\win_native\spektralab_win_native.dll')">$(_NativeBuildRoot)</_EffectiveNativeRoot>
+    <_EffectiveNativeRoot Condition="'$(_EffectiveNativeRoot)' == ''">$(_FallbackBuildRoot)</_EffectiveNativeRoot>
+  </PropertyGroup>
+
+  <ItemGroup Condition="Exists('$(_EffectiveNativeRoot)\win_native\spektralab_win_native.dll')">
+    <Content Include="$(_EffectiveNativeRoot)\win_native\spektralab_win_native.dll">
+      <Link>spektralab_win_native.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(_EffectiveNativeRoot)\resources')">
+    <Content Include="$(_EffectiveNativeRoot)\resources\**\*">
+      <Link>EngineResources\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

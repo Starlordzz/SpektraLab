@@ -1,0 +1,131 @@
+<UserControl x:Class="SpektraLab.App.Views.EditRailView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="clr-namespace:SpektraLab.App.Controls"
+             xmlns:loc="clr-namespace:SpektraLab.App.Localization">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Histogram + live Eyedropper readout -->
+        <StackPanel Grid.Row="0" Margin="12,8,12,4">
+            <ctrl:HistogramView x:Name="HistView" Height="74"/>
+            <DockPanel Margin="0,4,0,0">
+                <CheckBox x:Name="ChkLayer2Enabled" Style="{StaticResource DarkCheckBoxStyle}" Content="{loc:Loc Edit}" Click="OnEnabledChanged"/>
+                <TextBlock x:Name="TxtSampler" DockPanel.Dock="Right" Style="{StaticResource TabularTextStyle}"
+                           FontSize="11" Foreground="{StaticResource BrushTextSecondary}" HorizontalAlignment="Right"/>
+            </DockPanel>
+        </StackPanel>
+
+        <!-- Sub-tabs -->
+        <UniformGrid Grid.Row="1" Rows="1" Margin="8,2,8,4">
+            <RadioButton x:Name="TabLight" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="4,5" IsChecked="True" Content="{loc:Loc Light}" Click="OnSubTabClick"/>
+            <RadioButton x:Name="TabColour" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="4,5" Content="{loc:Loc Colour}" Click="OnSubTabClick"/>
+            <RadioButton x:Name="TabCurveLut" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="4,5" Content="{loc:Loc Curve}" Click="OnSubTabClick"/>
+            <RadioButton x:Name="TabLensCrop" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="4,5" Content="Lens / Preset" Click="OnSubTabClick"/>
+        </UniformGrid>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="12,4,12,16">
+            <Grid>
+                <!-- PANEL 1: Light -->
+                <StackPanel x:Name="PanelLight">
+                    <ctrl:DarkroomSlider x:Name="SldTemp" Label="Temperature" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnLightCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldTint" Label="Tint" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnLightCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldExp" Label="Exposure" Minimum="-3" Maximum="3" DefaultValue="0" ValueFormat="+0.00;-0.00;0.00" Unit="EV" ValueCommitted="OnLightCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldContrast" Label="Contrast" Minimum="-50" Maximum="50" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnLightCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldBrightness" Label="Brightness" Minimum="-50" Maximum="50" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnLightCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldHighlights" Label="Highlights" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnLightCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldShadows" Label="Shadows" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnLightCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldWhites" Label="Whites" Minimum="-50" Maximum="50" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnLightCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldBlacks" Label="Blacks" Minimum="-50" Maximum="50" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnLightCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldSat" Label="Saturation" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnLightCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldVib" Label="Vibrance" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnLightCommitted"/>
+                    <Button Style="{StaticResource DarkButtonStyle}" Content="Reset Light" Margin="0,6" Click="OnResetLight"/>
+                </StackPanel>
+
+                <!-- PANEL 2: Colour (3-Way Color Balance + 8-Band HSL + Channel Mixer) -->
+                <StackPanel x:Name="PanelColour" Visibility="Collapsed">
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="3-Way Colour Balance" Margin="0,2,0,4"/>
+                    <UniformGrid Rows="1" Margin="0,0,0,6">
+                        <RadioButton x:Name="CbMaster" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" IsChecked="True" Content="Master" Click="OnCbZoneChanged"/>
+                        <RadioButton x:Name="CbShadows" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" Content="Shadows" Click="OnCbZoneChanged"/>
+                        <RadioButton x:Name="CbMid" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" Content="Midtones" Click="OnCbZoneChanged"/>
+                        <RadioButton x:Name="CbHigh" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" Content="Highlights" Click="OnCbZoneChanged"/>
+                    </UniformGrid>
+                    <ctrl:ColorWheelControl x:Name="CbWheel" Height="150" WheelChanged="OnColorWheelChanged"/>
+                    <ctrl:DarkroomSlider x:Name="SldCbLum" Label="Zone Luminance" Minimum="-1" Maximum="1" DefaultValue="0" ValueFormat="+0.00;-0.00;0.00" ValueCommitted="OnCbLumCommitted"/>
+
+                    <Border Style="{StaticResource HairlineDividerStyle}"/>
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="8-Band HSL"/>
+                    <ComboBox x:Name="CmbHslBand" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnHslBandChanged"/>
+                    <ctrl:DarkroomSlider x:Name="SldHslHue" Label="Hue" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnHslCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldHslSat" Label="Saturation" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnHslCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldHslLum" Label="Luminance" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnHslCommitted"/>
+
+                    <Border Style="{StaticResource HairlineDividerStyle}"/>
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="Channel Mixer"/>
+                    <ComboBox x:Name="CmbMixerTarget" Style="{StaticResource DarkComboBoxStyle}" Margin="0,0,0,4" SelectionChanged="OnMixerTargetChanged"/>
+                    <ctrl:DarkroomSlider x:Name="SldMixR" Label="Red Input" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" Unit="%" ValueCommitted="OnMixerCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldMixG" Label="Green Input" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" Unit="%" ValueCommitted="OnMixerCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldMixB" Label="Blue Input" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" Unit="%" ValueCommitted="OnMixerCommitted"/>
+                    <Button Style="{StaticResource DarkButtonStyle}" Content="Reset Colour" Margin="0,6" Click="OnResetColour"/>
+                </StackPanel>
+
+                <!-- PANEL 3: Curves & 3D LUT -->
+                <StackPanel x:Name="PanelCurveLut" Visibility="Collapsed">
+                    <UniformGrid Rows="1" Margin="0,2,0,6">
+                        <RadioButton x:Name="CurRgb" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" IsChecked="True" Content="RGB" Click="OnCurveChannelChanged"/>
+                        <RadioButton x:Name="CurLuma" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" Content="Luma" Click="OnCurveChannelChanged"/>
+                        <RadioButton x:Name="CurR" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" Content="R" Click="OnCurveChannelChanged"/>
+                        <RadioButton x:Name="CurG" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" Content="G" Click="OnCurveChannelChanged"/>
+                        <RadioButton x:Name="CurB" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" Content="B" Click="OnCurveChannelChanged"/>
+                    </UniformGrid>
+                    <ctrl:CurveEditorControl x:Name="EditCurveEditor" Height="180" CurveChanged="OnEditCurveChanged"/>
+                    <Button Style="{StaticResource DarkButtonStyle}" Content="Reset Curve" Margin="0,6" Click="OnResetCurve"/>
+
+                    <Border Style="{StaticResource HairlineDividerStyle}"/>
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="3D LUT (.cube)"/>
+                    <UniformGrid Rows="1" Margin="0,4">
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="Import .cube..." Margin="0,0,4,0" Click="OnImportLutClick"/>
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="Clear LUT" Click="OnClearLutClick"/>
+                    </UniformGrid>
+                    <ComboBox x:Name="CmbLuts" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="Name" Margin="0,4" SelectionChanged="OnLutSelected"/>
+                    <CheckBox x:Name="ChkLutOn" Style="{StaticResource DarkCheckBoxStyle}" Content="Apply LUT" Click="OnLutParamsChanged"/>
+                    <ctrl:DarkroomSlider x:Name="SldLutIntensity" Label="LUT Intensity" Minimum="0" Maximum="1" DefaultValue="1" ValueFormat="0.00" ValueCommitted="OnLutIntensityCommitted"/>
+                </StackPanel>
+
+                <!-- PANEL 4: Lens, Edit Crop & Presets / Combinations -->
+                <StackPanel x:Name="PanelLensCrop" Visibility="Collapsed">
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="Lens Optical Effects" Margin="0,2,0,4"/>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Soft Filter" Foreground="{StaticResource BrushTextSecondary}" Width="76" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="CmbSoftFilter" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnSoftFilterChanged"/>
+                    </DockPanel>
+                    <DockPanel Margin="0,4">
+                        <TextBlock Text="Strength" Foreground="{StaticResource BrushTextSecondary}" Width="76" VerticalAlignment="Center"/>
+                        <ComboBox x:Name="CmbSoftStrength" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnSoftFilterChanged"/>
+                    </DockPanel>
+                    <ctrl:DarkroomSlider x:Name="SldVigAmount" Label="Vignette" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnLensL2Committed"/>
+                    <ctrl:DarkroomSlider x:Name="SldVigMid" Label="Midpoint" Minimum="0" Maximum="100" DefaultValue="50" ValueFormat="0" ValueCommitted="OnLensL2Committed"/>
+                    <ctrl:DarkroomSlider x:Name="SldSharpenAmt" Label="Output Sharpen" Minimum="0" Maximum="2" DefaultValue="0" ValueFormat="0.00" ValueCommitted="OnLensL2Committed"/>
+
+                    <Border Style="{StaticResource HairlineDividerStyle}"/>
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="Edit Crop &amp; Presets"/>
+                    <UniformGrid Rows="1" Margin="0,4">
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="Copy Settings" Margin="0,0,4,0" Click="OnCopySettings"/>
+                        <Button x:Name="BtnPasteSettings" Style="{StaticResource DarkButtonStyle}" Content="Paste Settings" Click="OnPasteSettings"/>
+                    </UniformGrid>
+                    <UniformGrid Rows="1" Margin="0,4">
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="Save Edit Preset" Margin="0,0,4,0" Click="OnSaveEditPreset"/>
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="Save Combination" Click="OnSaveCombination"/>
+                    </UniformGrid>
+                    <ComboBox x:Name="CmbSavedPresets" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="Name" Margin="0,4"/>
+                    <Button Style="{StaticResource AccentButtonStyle}" Content="Apply Selected Preset / Combination" Margin="0,2" Click="OnApplyPresetOrCombo"/>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
