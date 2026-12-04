@@ -1,4 +1,5 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
 
 // negative_hue.metal's `spk_negative_hue`, expression for expression: the print's hue taken from
 // the negative (core/negative_hue.hpp). Lightness and chroma stay the optical print's own; the
@@ -10,6 +11,7 @@
 // optical print), layers, p, gamut, map, meta {pixels, layer samples, hues, levels, map side}, out.
 // p's layout is above `spk_negative_hue_pixel` in negative_hue.metal (Pipeline::negative_hue_params).
 layout(local_size_x = 256) in;
+#include "spk_trig.glsl"
 layout(set = 0, binding = 0, std430) readonly buffer Cmy { float value[]; } cmy;
 layout(set = 0, binding = 1, std430) readonly buffer Xyz { float value[]; } xyz;
 layout(set = 0, binding = 2, std430) readonly buffer Layers { float value[]; } layers;
@@ -36,7 +38,11 @@ vec2 spk_read_layer(uint N, uint c, float lo, float scale, float v) {
                 layers.value[a + 1u] + t * (layers.value[b + 1u] - layers.value[a + 1u]));
 }
 
-float spk_cbrt(float v) { return pow(max(v, 0.0), 1.0 / 3.0); }
+float spk_cbrt(float v) {
+    if (v <= 1e-30) return pow(max(v, 0.0), 1.0 / 3.0);
+    float y = pow(v, 1.0 / 3.0);
+    return (2.0 * y + v / (y * y)) * (1.0 / 3.0);
+}
 
 vec3 spk_oklab_from_xyz(vec3 xyz_) {
     float l = 0.8189330101 * xyz_.x + 0.3618667424 * xyz_.y - 0.1288597137 * xyz_.z;
@@ -118,7 +124,7 @@ vec3 spk_negative_hue_pixel(uint i, vec3 negative, vec3 optical, uint N, uint nh
     float fl = clamp((lab_o.x - p.value[34]) * p.value[35], 0.0, float(nl - 1u));
     uint l0 = min(uint(fl), nl - 2u);
     float tl = fl - float(l0);
-    float fh = atan(b, a) * (float(nh) / 6.283185307179586);
+    float fh = spk_atan2(b, a) * (float(nh) / 6.283185307179586);
     fh -= floor(fh / float(nh)) * float(nh);
     uint h0 = uint(fh) % nh, h1 = (h0 + 1u) % nh;
     float th = fh - floor(fh);

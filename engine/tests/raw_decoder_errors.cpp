@@ -36,7 +36,9 @@ struct ScratchDirectory {
 };
 
 void check_rejected(const std::filesystem::path& path, const char* label) {
-    for(auto decode : {&spk::io::decode_raw_compatible, &spk::io::decode_raw_headroom}) {
+    using DecodeFn = bool (*)(const std::filesystem::path&, spk::io::DecodedRaw&, std::string&);
+    for (DecodeFn decode : {static_cast<DecodeFn>(&spk::io::decode_raw_compatible),
+                            static_cast<DecodeFn>(&spk::io::decode_raw_headroom)}) {
     spk::io::DecodedRaw prior;
     prior.width = 7;
     prior.height = 11;

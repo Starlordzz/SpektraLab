@@ -15,15 +15,10 @@ inline const char* windows_unported_error(bool di, bool latitude, bool mask,
     // The contrast mask renders on Vulkan since spk_mask_reduce/spk_mask_epilogue were ported.
     (void)mask;
     // The film edge and the date back render on Vulkan since overscan.metal's kernels were ported
-    // (spk_overscan_*.comp) and their imprints are drawn without CoreText (edge_raster.cpp). edge_raster
-    // finds its faces in the Linux font folders only, so Windows keeps refusing them until it has fonts.
-#ifdef _WIN32
-    if (overscan) return "the film edge is not implemented by the Windows Vulkan backend yet (no edge fonts)";
-    if (date) return "the date imprint is not implemented by the Windows Vulkan backend yet (no edge fonts)";
-#else
+    // (spk_overscan_*.comp) and their imprints are drawn without CoreText (edge_raster.cpp).
+    // Windows resolves fonts via %WINDIR%\Fonts and %LOCALAPPDATA%\Microsoft\Windows\Fonts.
     (void)overscan;
     (void)date;
-#endif
     // `scan_hdr` renders on Vulkan since spk_scan_hdr_expand was ported (spk_scan_hdr_expand.comp).
     (void)scan_hdr;
     return nullptr;

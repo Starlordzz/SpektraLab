@@ -65,15 +65,6 @@ int main(int argc, char** argv) {
         require(bool(edge_session), std::string("135-shaped open failed: ") + spk_last_error(engine.get()));
         for (const char* delta : {"{\"overscan_active\":true,\"overscan_format\":\"135\",\"overscan_edge_text\":\"PORTRA 400\"}",
                                   "{\"date_imprint_active\":true,\"date_imprint_text\":\"'25 11 19\",\"date_imprint_placement\":\"frame\"}"}) {
-#ifdef _WIN32
-            // Windows has no edge fonts yet (edge_raster.cpp reads the Linux font folders): a clear refusal
-            // that leaves the session as it was.
-            const spk_status refused = spk_set_params(edge_session.get(), delta, nullptr);
-            const std::string refusal = spk_last_error(engine.get());
-            require(refused == SPK_ERR_USER && refusal.find("Windows Vulkan backend") != std::string::npos,
-                    std::string("unclear refusal: ") + delta + ": " + refusal);
-            continue;
-#endif
             require(spk_set_params(edge_session.get(), delta, nullptr) == SPK_OK,
                     std::string("refused: ") + delta + ": " + spk_last_error(engine.get()));
             spk_result shown{};

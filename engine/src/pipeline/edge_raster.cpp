@@ -2,6 +2,17 @@
 // CoreText), so the whole translation unit is guarded.
 #ifndef __APPLE__
 #include "edge_raster.hpp"
+#include "../core/file_path.hpp"
+
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -46,22 +57,52 @@ struct Face {
 const std::vector<std::string>& files_for(const std::string& name) {
     static const std::map<std::string, std::vector<std::string>> kFaces = {
         {"HelveticaNeue", {"NimbusSans-Regular.otf", "TeXGyreHeros-Regular.otf", "texgyreheros-regular.otf",
-                           "LiberationSans-Regular.ttf"}},
+                           "LiberationSans-Regular.ttf", "arial.ttf", "segoeui.ttf"}},
         {"HelveticaNeue-Medium", {"NimbusSans-Bold.otf", "TeXGyreHeros-Bold.otf", "texgyreheros-bold.otf",
-                                  "LiberationSans-Bold.ttf"}},
+                                  "LiberationSans-Bold.ttf", "arialbd.ttf", "segoeuib.ttf"}},
         {"HelveticaNeue-Bold", {"NimbusSans-Bold.otf", "TeXGyreHeros-Bold.otf", "texgyreheros-bold.otf",
-                                "LiberationSans-Bold.ttf"}},
-        {"ArialNarrow", {"LiberationSansNarrow-Regular.ttf", "NimbusSansNarrow-Regular.otf", "NimbusSans-Regular.otf"}},
-        {"Menlo-Bold", {"DejaVuSansMono-Bold.ttf", "LiberationMono-Bold.ttf", "NimbusMonoPS-Bold.otf"}},
+                                "LiberationSans-Bold.ttf", "arialbd.ttf", "segoeuib.ttf"}},
+        {"ArialNarrow", {"LiberationSansNarrow-Regular.ttf", "NimbusSansNarrow-Regular.otf", "NimbusSans-Regular.otf",
+                         "ARIALN.TTF", "arialn.ttf", "arial.ttf"}},
+        {"Menlo-Bold", {"DejaVuSansMono-Bold.ttf", "LiberationMono-Bold.ttf", "NimbusMonoPS-Bold.otf",
+                        "consolab.ttf", "courbd.ttf", "lucon.ttf"}},
     };
-    static const std::vector<std::string> kDefault = {"NimbusSans-Regular.otf", "LiberationSans-Regular.ttf"};
+    static const std::vector<std::string> kDefault = {
+        "NimbusSans-Regular.otf", "LiberationSans-Regular.ttf", "arial.ttf", "segoeui.ttf"};
     auto it = kFaces.find(name);
     return it == kFaces.end() ? kDefault : it->second;
 }
 
+#ifdef _WIN32
+std::string env_utf8(const wchar_t* name) {
+    const DWORD need = GetEnvironmentVariableW(name, nullptr, 0);
+    if (need == 0) return {};
+    std::wstring w(need, L'\0');
+    const DWORD got = GetEnvironmentVariableW(name, w.data(), need);
+    if (got == 0 || got >= need) return {};
+    w.resize(got);
+    const int bytes = WideCharToMultiByte(CP_UTF8, 0, w.data(), int(w.size()), nullptr, 0, nullptr, nullptr);
+    if (bytes <= 0) return {};
+    std::string out(size_t(bytes), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, w.data(), int(w.size()), out.data(), bytes, nullptr, nullptr);
+    return out;
+}
+#endif
+
 const std::vector<std::string>& font_dirs() {
     static const std::vector<std::string> dirs = [] {
         std::vector<std::string> d;
+#ifdef _WIN32
+        if (std::string env = env_utf8(L"SPEKTRALAB_FONT_DIR"); !env.empty()) d.push_back(std::move(env));
+        if (std::string local = env_utf8(L"LOCALAPPDATA"); !local.empty()) {
+            d.push_back(local + "\\Microsoft\\Windows\\Fonts");
+        }
+        if (std::string win = env_utf8(L"WINDIR"); !win.empty()) {
+            d.push_back(win + "\\Fonts");
+        } else {
+            d.emplace_back("C:\\Windows\\Fonts");
+        }
+#else
         if (const char* env = std::getenv("SPEKTRALAB_FONT_DIR"); env && *env) d.emplace_back(env);
         // A snap's own fonts first, then the system's.
         if (const char* snap = std::getenv("SNAP"); snap && *snap) {
@@ -74,13 +115,14 @@ const std::vector<std::string>& font_dirs() {
                               "/usr/share/fonts/opentype/tex-gyre", "/usr/share/texmf/fonts/opentype/public/tex-gyre",
                               "/usr/share/fonts/truetype/msttcorefonts"})
             d.emplace_back(s);
+#endif
         return d;
     }();
     return dirs;
 }
 
 bool read_file(const std::string& path, std::vector<unsigned char>& out) {
-    std::ifstream f(path, std::ios::binary);
+    std::ifstream f(spk::file_path(path), std::ios::binary);
     if (!f) return false;
     out.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
     return !out.empty();

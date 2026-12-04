@@ -357,15 +357,9 @@ struct spk_engine {
         backend.set("host", Json(std::string("native")));
         backend.set("math_mode", Json(math_mode));
 #ifndef __APPLE__
-        // These upstream effects still require kernels or Apple services that
-        // have not been ported. Defaults stay usable; explicit requests fail.
+        // All upstream effects render on Vulkan (overscan and date_imprint resolve Windows system fonts
+        // in edge_raster.cpp). Keep the empty array so capabilities schema stays consistent.
         Json unported = Json::array();
-        // Every effect renders on Vulkan (scan_hdr was the last, 2026-11-19); on Windows the film edge and
-        // the date wait for fonts (edge_raster.cpp reads the Linux font folders).
-#ifdef _WIN32
-        for (const char* feature : {"overscan", "date_imprint"})
-            unported.push(Json(std::string(feature)));
-#endif
         backend.set("unsupported_features", std::move(unported));
 #endif
         // Concurrent entry is safe: there is no numba here, and renders on

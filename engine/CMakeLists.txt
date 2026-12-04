@@ -34,6 +34,9 @@ add_library(spektralab_core STATIC
     src/core/spectral.cpp
 )
 target_compile_features(spektralab_core PUBLIC cxx_std_20)
+if(MSVC)
+    target_compile_definitions(spektralab_core PUBLIC _USE_MATH_DEFINES NOMINMAX)
+endif()
 find_package(Threads REQUIRED)
 target_link_libraries(spektralab_core PUBLIC Threads::Threads)
 target_include_directories(spektralab_core PUBLIC
@@ -72,6 +75,9 @@ else()
     target_sources(spektralab_pipeline PRIVATE src/pipeline/windows_unported.cpp)
 endif()
 target_link_libraries(spektralab_pipeline PRIVATE spektralab_core)
+if(MSVC)
+    target_compile_definitions(spektralab_pipeline PRIVATE _USE_MATH_DEFINES NOMINMAX)
+endif()
 target_include_directories(spektralab_pipeline PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
@@ -97,6 +103,7 @@ if(NOT APPLE)
     option(SPEKTRALAB_BUILD_NATIVE_RAW "Build LibRaw decode, the image writer and the RAW tools" OFF)
     option(SPEKTRALAB_BUILD_HOST "Build engine/host: spektralab-host (needs SPEKTRALAB_BUILD_NATIVE_RAW)" OFF)
     option(SPEKTRALAB_BUILD_DESKTOP "Build the minimal native Windows RAW viewer (Windows only)" ON)
+    option(SPEKTRALAB_BUILD_WIN_APP "Build the native Windows application core DLL" OFF)
     option(SPEKTRALAB_REQUIRE_VULKAN "Fail configuration when the Vulkan toolchain is missing" OFF)
     option(SPEKTRALAB_BUILD_TEST_DLL "Build the C ABI shared library used by parity tests" ${BUILD_TESTING})
     option(SPEKTRALAB_STATIC_RUNTIME "Link libstdc++/libgcc (and winpthread) statically into executables" OFF)
@@ -159,6 +166,14 @@ if(NOT APPLE)
         add_custom_target(spektralab_vulkan_resources
             COMMAND "${CMAKE_COMMAND}" -E copy_directory
                     "${CMAKE_CURRENT_SOURCE_DIR}/resources" "${vulkan_resource_dir}"
+            COMMAND "${CMAKE_COMMAND}" -E copy_directory
+                    "${CMAKE_CURRENT_SOURCE_DIR}/resources_product/profiles" "${vulkan_resource_dir}/profiles"
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                    "${CMAKE_CURRENT_SOURCE_DIR}/resources_product/neutral_print_filters_colour.json"
+                    "${vulkan_resource_dir}/neutral_print_filters_colour.json"
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                    "${CMAKE_CURRENT_SOURCE_DIR}/resources_product/NOTICE.md"
+                    "${vulkan_resource_dir}/PRODUCT_PROFILES_NOTICE.md"
             DEPENDS ${vulkan_spirv}
             VERBATIM)
 
@@ -166,6 +181,9 @@ if(NOT APPLE)
             $<TARGET_OBJECTS:spektralab_pipeline>
             src/gpu/vulkan_gpu.cpp)
         target_compile_features(spektralab_engine PUBLIC cxx_std_20)
+        if(MSVC)
+            target_compile_definitions(spektralab_engine PUBLIC _USE_MATH_DEFINES NOMINMAX)
+        endif()
         target_include_directories(spektralab_engine PRIVATE
             "${CMAKE_CURRENT_SOURCE_DIR}/include"
             "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -247,8 +265,12 @@ if(NOT APPLE)
             endif()
             add_library(spektralab_engine_shared SHARED ${shared_sources})
             set_target_properties(spektralab_engine_shared PROPERTIES
-                OUTPUT_NAME spektralab_engine PREFIX "")
+                OUTPUT_NAME spektralab_engine PREFIX ""
+                ARCHIVE_OUTPUT_NAME spektralab_engine_shared)
             target_compile_features(spektralab_engine_shared PUBLIC cxx_std_20)
+            if(MSVC)
+                target_compile_definitions(spektralab_engine_shared PRIVATE _USE_MATH_DEFINES NOMINMAX)
+            endif()
             target_include_directories(spektralab_engine_shared PRIVATE
                 "${CMAKE_CURRENT_SOURCE_DIR}/include"
                 "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -308,6 +330,9 @@ if(NOT APPLE)
                         "${CMAKE_CURRENT_BINARY_DIR}/fixtures/abi_probe.rgba16"
                         "${CMAKE_CURRENT_BINARY_DIR}/fixtures/abi_probe_report.json")
             endif()
+        endif()
+        if(WIN32 AND SPEKTRALAB_BUILD_WIN_APP)
+            add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../app/SpektraLabWin/native" "${CMAKE_CURRENT_BINARY_DIR}/win_native")
         endif()
     else()
         if(SPEKTRALAB_REQUIRE_VULKAN)
