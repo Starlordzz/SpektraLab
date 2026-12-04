@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SpektraLab.Core\SpektraLab.Core.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <_EngineCfg Condition="'$(Configuration)' == 'Debug'">debug</_EngineCfg>
+    <_EngineCfg Condition="'$(_EngineCfg)' == ''">release</_EngineCfg>
+    <_NativeBuildRoot>$(MSBuildThisFileDirectory)..\..\..\..\build\win-msvc-$(_EngineCfg)\engine</_NativeBuildRoot>
+    <_FallbackBuildRoot>$(MSBuildThisFileDirectory)..\..\..\..\build\win-msvc-release\engine</_FallbackBuildRoot>
+    <_EffectiveNativeRoot Condition="Exists('$(_NativeBuildRoot)\win_native\spektralab_win_native.dll')">$(_NativeBuildRoot)</_EffectiveNativeRoot>
+    <_EffectiveNativeRoot Condition="'$(_EffectiveNativeRoot)' == ''">$(_FallbackBuildRoot)</_EffectiveNativeRoot>
+  </PropertyGroup>
+
+  <ItemGroup Condition="Exists('$(_EffectiveNativeRoot)\win_native\spektralab_win_native.dll')">
+    <Content Include="$(_EffectiveNativeRoot)\win_native\spektralab_win_native.dll">
+      <Link>spektralab_win_native.dll</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('$(_EffectiveNativeRoot)\resources')">
+    <Content Include="$(_EffectiveNativeRoot)\resources\**\*">
+      <Link>EngineResources\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+</Project>
