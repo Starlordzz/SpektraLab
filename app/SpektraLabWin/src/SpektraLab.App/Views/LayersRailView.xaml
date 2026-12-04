@@ -1,0 +1,133 @@
+<UserControl x:Class="SpektraLab.App.Views.LayersRailView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="clr-namespace:SpektraLab.App.Controls"
+             xmlns:loc="clr-namespace:SpektraLab.App.Localization">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <UniformGrid Grid.Row="0" Rows="1" Margin="8,8,8,4">
+            <RadioButton x:Name="TabMasks" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="4,5" IsChecked="True" Content="{loc:Loc Layers}" Click="OnSubTabClick"/>
+            <RadioButton x:Name="TabRepair" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="4,5" Content="Repair" Click="OnSubTabClick"/>
+            <RadioButton x:Name="TabWatermark" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="4,5" Content="Watermark" Click="OnSubTabClick"/>
+        </UniformGrid>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="12,4,12,16">
+            <Grid>
+                <!-- TAB 1: Scene & Edit Mask Layers -->
+                <StackPanel x:Name="PanelMasks">
+                    <UniformGrid Rows="1" Margin="0,4">
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="+ Scene Mask" Margin="0,0,4,0" Click="OnAddSceneMask"/>
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="+ Edit Mask" Click="OnAddEditMask"/>
+                    </UniformGrid>
+
+                    <ListBox x:Name="LstLayers" Background="{StaticResource BrushBgBase}"
+                             Foreground="{StaticResource BrushTextPrimary}"
+                             BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="1"
+                             MaxHeight="130" Margin="0,4" SelectionChanged="OnLayerSelected">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="2">
+                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Stage}" Foreground="{StaticResource BrushTextMuted}" FontSize="11"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <UniformGrid Rows="1" Margin="0,4">
+                        <CheckBox x:Name="ChkLayerOn" Style="{StaticResource DarkCheckBoxStyle}" Content="Visible" Click="OnLayerMetaChanged"/>
+                        <CheckBox x:Name="ChkLayerInvert" Style="{StaticResource DarkCheckBoxStyle}" Content="Invert Mask" Click="OnLayerMetaChanged"/>
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="Delete" Height="24" Click="OnDeleteLayer"/>
+                    </UniformGrid>
+
+                    <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="Mask Tools &amp; Overlay"/>
+                    <UniformGrid Rows="2" Columns="3" Margin="0,2,0,4">
+                        <ToggleButton x:Name="ToolBrush" Style="{StaticResource PillToggleStyle}" Content="Brush" Margin="0,0,4,4" Click="OnMaskToolClick"/>
+                        <ToggleButton x:Name="ToolEraser" Style="{StaticResource PillToggleStyle}" Content="Eraser" Margin="0,0,4,4" Click="OnMaskToolClick"/>
+                        <ToggleButton x:Name="ToolLinear" Style="{StaticResource PillToggleStyle}" Content="Linear" Margin="0,0,0,4" Click="OnMaskToolClick"/>
+                        <ToggleButton x:Name="ToolRadial" Style="{StaticResource PillToggleStyle}" Content="Radial" Margin="0,0,4,0" Click="OnMaskToolClick"/>
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="Subject" Margin="0,0,4,0" Click="OnAutoSubjectMask"/>
+                        <ToggleButton x:Name="BtnRubyOverlay" Style="{StaticResource PillToggleStyle}" Content="Overlay (O)" Click="OnToggleOverlay"/>
+                    </UniformGrid>
+                    <ctrl:DarkroomSlider x:Name="SldLayerOpacity" Label="Opacity" Minimum="0" Maximum="1" DefaultValue="1" Value="1" ValueFormat="0.00" ValueCommitted="OnLayerSliderCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldLayerFeather" Label="Feather" Minimum="0" Maximum="1" DefaultValue="0" Value="0" ValueFormat="0.00" ValueCommitted="OnLayerSliderCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldBrushRadius" Label="Brush Size" Minimum="0.005" Maximum="0.2" DefaultValue="0.04" Value="0.04" ValueFormat="0.000" ValueCommitted="OnBrushRadiusChanged"/>
+
+                    <Border Style="{StaticResource HairlineDividerStyle}"/>
+                    <StackPanel x:Name="SceneDeltasBox" Visibility="Visible">
+                        <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="Scene Stage Adjustments"/>
+                        <ctrl:DarkroomSlider x:Name="SldScExp" Label="Exposure" Minimum="-4" Maximum="4" DefaultValue="0" ValueFormat="+0.00;-0.00;0.00" Unit="EV" ValueCommitted="OnSceneDeltaCommitted"/>
+                        <ctrl:DarkroomSlider x:Name="SldScTemp" Label="Temperature" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnSceneDeltaCommitted"/>
+                        <ctrl:DarkroomSlider x:Name="SldScTint" Label="Tint" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnSceneDeltaCommitted"/>
+                    </StackPanel>
+
+                    <StackPanel x:Name="EditDeltasBox" Visibility="Collapsed">
+                        <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="Local Edit Adjustments"/>
+                        <ctrl:DarkroomSlider x:Name="SldEdExp" Label="Exposure" Minimum="-3" Maximum="3" DefaultValue="0" ValueFormat="+0.00;-0.00;0.00" Unit="EV" ValueCommitted="OnEditDeltaCommitted"/>
+                        <ctrl:DarkroomSlider x:Name="SldEdContrast" Label="Contrast" Minimum="-50" Maximum="50" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnEditDeltaCommitted"/>
+                        <ctrl:DarkroomSlider x:Name="SldEdBrightness" Label="Brightness" Minimum="-50" Maximum="50" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnEditDeltaCommitted"/>
+                        <ctrl:DarkroomSlider x:Name="SldEdHighlights" Label="Highlights" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnEditDeltaCommitted"/>
+                        <ctrl:DarkroomSlider x:Name="SldEdShadows" Label="Shadows" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnEditDeltaCommitted"/>
+                        <ctrl:DarkroomSlider x:Name="SldEdWhites" Label="Whites" Minimum="-50" Maximum="50" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnEditDeltaCommitted"/>
+                        <ctrl:DarkroomSlider x:Name="SldEdBlacks" Label="Blacks" Minimum="-50" Maximum="50" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnEditDeltaCommitted"/>
+                        <ctrl:DarkroomSlider x:Name="SldEdSat" Label="Saturation" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnEditDeltaCommitted"/>
+                        <ctrl:DarkroomSlider x:Name="SldEdVib" Label="Vibrance" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnEditDeltaCommitted"/>
+                        <ctrl:DarkroomSlider x:Name="SldEdTemp" Label="Temperature" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnEditDeltaCommitted"/>
+                        <ctrl:DarkroomSlider x:Name="SldEdTint" Label="Tint" Minimum="-100" Maximum="100" DefaultValue="0" ValueFormat="+0;-0;0" ValueCommitted="OnEditDeltaCommitted"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- TAB 2: Spot Repair (Dust & Scratches before film) -->
+                <StackPanel x:Name="PanelRepair" Visibility="Collapsed">
+                    <TextBlock Foreground="{StaticResource BrushTextSecondary}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,8"
+                               Text="Click pins on the photograph to heal dust and scratches before film grain develops over them."/>
+                    <ToggleButton x:Name="ToolSpotRepair" Style="{StaticResource PillToggleStyle}" Content="Place Repair Spot on Canvas" Margin="0,4" Click="OnSpotRepairToggle"/>
+                    <ctrl:DarkroomSlider x:Name="SldRepairRadius" Label="Spot Radius" Minimum="0.004" Maximum="0.08" DefaultValue="0.02" Value="0.02" ValueFormat="0.000"/>
+                    <CheckBox x:Name="ChkRepairVisible" Style="{StaticResource DarkCheckBoxStyle}" Content="Repair Layer Active" IsChecked="True" Click="OnRepairVisibleChanged"/>
+                    <TextBlock x:Name="TxtRepairCount" Style="{StaticResource TabularTextStyle}" Margin="0,4" Foreground="{StaticResource BrushTextSecondary}"/>
+                    <UniformGrid Rows="1" Margin="0,6">
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="Undo Last Spot" Margin="0,0,4,0" Click="OnUndoSpot"/>
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="Clear All Spots" Click="OnClearSpots"/>
+                    </UniformGrid>
+                </StackPanel>
+
+                <!-- TAB 3: Watermarks -->
+                <StackPanel x:Name="PanelWatermark" Visibility="Collapsed">
+                    <UniformGrid Rows="1" Margin="0,4">
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="+ Text Mark" Margin="0,0,4,0" Click="OnAddTextWatermark"/>
+                        <Button Style="{StaticResource DarkButtonStyle}" Content="+ Image Mark" Click="OnAddImageWatermark"/>
+                    </UniformGrid>
+                    <ToggleButton x:Name="ToolWatermarkDrag" Style="{StaticResource PillToggleStyle}" Content="Drag Watermarks on Canvas" Margin="0,4" Click="OnWatermarkToolToggle"/>
+
+                    <ListBox x:Name="LstWatermarks" Background="{StaticResource BrushBgBase}"
+                             Foreground="{StaticResource BrushTextPrimary}"
+                             BorderBrush="{StaticResource BrushBorderSubtle}" BorderThickness="1"
+                             MaxHeight="100" Margin="0,4" SelectionChanged="OnWatermarkSelected">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Text}"/>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <CheckBox x:Name="ChkWmOn" Style="{StaticResource DarkCheckBoxStyle}" Content="Visible" Click="OnWmPropsChanged"/>
+                    <TextBox x:Name="TxtWmText" Style="{StaticResource DarkTextBoxStyle}" Margin="0,4" TextChanged="OnWmTextChanged"/>
+                    <WrapPanel Margin="0,2">
+                        <Button Style="{StaticResource DarkButtonStyle}" Height="22" Padding="6,0" Margin="0,2,4,2" Content="camera" Tag="{}{camera}" Click="OnInsertToken"/>
+                        <Button Style="{StaticResource DarkButtonStyle}" Height="22" Padding="6,0" Margin="0,2,4,2" Content="film" Tag="{}{film}" Click="OnInsertToken"/>
+                        <Button Style="{StaticResource DarkButtonStyle}" Height="22" Padding="6,0" Margin="0,2,4,2" Content="lens" Tag="{}{lens}" Click="OnInsertToken"/>
+                        <Button Style="{StaticResource DarkButtonStyle}" Height="22" Padding="6,0" Margin="0,2,4,2" Content="date" Tag="{}{date}" Click="OnInsertToken"/>
+                    </WrapPanel>
+                    <ctrl:DarkroomSlider x:Name="SldWmSize" Label="Size" Minimum="0.04" Maximum="0.9" DefaultValue="0.28" Value="0.28" ValueFormat="0.00" ValueCommitted="OnWmSliderCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldWmOpacity" Label="Opacity" Minimum="0" Maximum="1" DefaultValue="0.85" Value="0.85" ValueFormat="0.00" ValueCommitted="OnWmSliderCommitted"/>
+                    <ctrl:DarkroomSlider x:Name="SldWmRotation" Label="Rotation" Minimum="-180" Maximum="180" DefaultValue="0" ValueFormat="0" Unit="°" ValueCommitted="OnWmSliderCommitted"/>
+                    <Button Style="{StaticResource DarkButtonStyle}" Content="Delete Watermark" Margin="0,6" Click="OnDeleteWatermark"/>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -1,5 +1,6 @@
 using SpektraLab.Core.Interop;
 using SpektraLab.Core.Model;
+using SpektraLab.Core.Storage;
 using Xunit;
 
 namespace SpektraLab.Tests;
@@ -70,5 +71,59 @@ public sealed class CreativeModesTests
         Assert.Equal("Identity 2", parsed.Title);
         Assert.Equal(2, parsed.Size);
         Assert.Equal(24, parsed.TableRgb.Length);
+    }
+
+    [Fact]
+    public void CatalogPersistsPairsDoublesMasksRepairsAndWatermarksRoundTrip()
+    {
+        using var scope = new TempDirScope();
+        using var store = new CatalogStore(scope.Paths);
+
+        var edit = new FrameEdit
+        {
+            Layers = new LocalLayers
+            {
+                Items =
+                [
+                    new LocalLayer { Name = "Sky", Stage = LayerStage.Scene, Linear = new LinearGradientMask(0, 0, 0, 1), Scene = new SceneDeltas { Exposure = -0.5 } },
+                    new LocalLayer { Name = "Shadow Lift", Stage = LayerStage.Edit, Radial = new RadialGradientMask(0.5, 0.5, 0.4, 0.4), Print = new PrintDeltas { Shadows = 25 } }
+                ]
+            },
+            Repairs = [new RepairLayer { Name = "Dust", Spots = [new RepairSpot(0.25, 0.3, 0.25, 0.3, 0.02)] }],
+            Watermarks = [new WatermarkPlacement { Kind = WatermarkKind.Text, Text = "{camera} {film}" }]
+        };
+
+        var pairRec = new LibraryFrameRecord
+        {
+            Id = Guid.NewGuid(),
+            Kind = FrameKind.HalfFramePair,
+            FileName = "PairTest",
+            Pair = new HalfFramePair { Orientation = PairOrientation.Stacked, GapRatio = 0.06, ExposureAEv = 0.5 },
+            EditJson = CatalogStore.SerializeEdit(edit)
+        };
+        var dblRec = new LibraryFrameRecord
+        {
+            Id = Guid.NewGuid(),
+            Kind = FrameKind.DoubleExposure,
+            FileName = "DoubleTest",
+            DoubleExposure = new DoubleExposure { BlendMode = SpkDoubleBlendMode.Screen, Balance = 0.65 },
+            EditJson = CatalogStore.SerializeEdit(edit)
+        };
+
+        store.UpsertFrame(pairRec);
+        store.UpsertFrame(dblRec);
+
+        var loadedPair = store.GetFrame(pairRec.Id)!;
+        var loadedDbl = store.GetFrame(dblRec.Id)!;
+        Assert.Equal(PairOrientation.Stacked, loadedPair.Pair!.Orientation);
+        Assert.Equal(SpkDoubleBlendMode.Screen, loadedDbl.DoubleExposure!.BlendMode);
+
+        var loadedEdit = CatalogStore.DeserializeEdit(loadedPair.EditJson);
+        Assert.Equal(2, loadedEdit.Layers.Items.Count);
+        Assert.Single(loadedEdit.Repairs[0].Spots);
+        Assert.Single(loadedEdit.Watermarks);
+
+        var pairsSmart = store.QueryFrames(new LibraryQueryFilter(SmartFilterKind.FilmPairsAndDoubles));
+        Assert.Equal(2, pairsSmart.Count);
     }
 }

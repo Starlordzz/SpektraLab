@@ -28,6 +28,9 @@
                     <RadioButton x:Name="NavDevelop" Style="{StaticResource WorkspaceTabRadioStyle}" IsChecked="True" Content="{loc:Loc Develop}" Click="OnWorkspaceTabClick"/>
                     <RadioButton x:Name="NavEdit" Style="{StaticResource WorkspaceTabRadioStyle}" Content="{loc:Loc Edit}" Click="OnWorkspaceTabClick"/>
                     <RadioButton x:Name="NavLightTable" Style="{StaticResource WorkspaceTabRadioStyle}" Content="{loc:Loc Light Table}" Click="OnWorkspaceTabClick"/>
+                    <ToggleButton x:Name="BtnLayers" Style="{StaticResource PillToggleStyle}" Content="{loc:Loc Layers}" Margin="12,0,4,0" Click="OnLayersToggle"/>
+                    <Button Style="{StaticResource DarkButtonStyle}" Content="Pair" Margin="0,0,4,0" Click="OnCreatePairClick"/>
+                    <Button Style="{StaticResource DarkButtonStyle}" Content="Double" Margin="0,0,8,0" Click="OnCreateDoubleClick"/>
                 </StackPanel>
 
                 <!-- Right: History, View tools, Import, Export, Settings -->
@@ -106,6 +109,7 @@
                 <Grid>
                     <views:DevelopRailView x:Name="DevelopRail"/>
                     <views:EditRailView x:Name="EditRail" Visibility="Collapsed"/>
+                    <views:LayersRailView x:Name="LayersRail" Visibility="Collapsed"/>
                 </Grid>
             </Border>
         </Grid>

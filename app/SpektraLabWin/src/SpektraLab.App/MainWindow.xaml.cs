@@ -29,6 +29,7 @@ public partial class MainWindow : Window
 
         DevelopRail.Bind(_vm);
         EditRail.Bind(_vm);
+        LayersRail.Bind(_vm);
         FilmstripList.ItemsSource = _vm.Frames;
 
         WireOverlayEvents();
@@ -79,6 +80,50 @@ public partial class MainWindow : Window
                 _vm.CommitEdit(e => e with { Geometry = e.Geometry with { Crop = crop } }, recordHistory: false);
         };
         _overlay.EyedropperSampled += (nx, ny) => _ = _vm.SamplePixelAtAsync(nx, ny);
+        _overlay.BrushStrokeCompleted += (pts, isEraser) =>
+        {
+            int idx = _vm.SelectedLayerIndex;
+            var items = _vm.Edit.Layers.Items.ToList();
+            if (idx < 0 || idx >= items.Count) return;
+            var stroke = new BrushStroke(Guid.NewGuid(), pts, LayersRail.CurrentBrushRadius, IsEraser: isEraser);
+            var strokes = items[idx].Strokes.Append(stroke).ToList();
+            items[idx] = items[idx] with { Strokes = strokes };
+            _vm.CommitEdit(ed => ed with { Layers = new LocalLayers { Items = items } }, true, isEraser ? "Eraser" : "Brush");
+        };
+        _overlay.LinearGradientUpdated += lg =>
+        {
+            int idx = _vm.SelectedLayerIndex;
+            var items = _vm.Edit.Layers.Items.ToList();
+            if (idx < 0 || idx >= items.Count) return;
+            items[idx] = items[idx] with { Linear = lg, Radial = null };
+            _vm.CommitEdit(ed => ed with { Layers = new LocalLayers { Items = items } }, recordHistory: false);
+        };
+        _overlay.RadialGradientUpdated += rg =>
+        {
+            int idx = _vm.SelectedLayerIndex;
+            var items = _vm.Edit.Layers.Items.ToList();
+            if (idx < 0 || idx >= items.Count) return;
+            items[idx] = items[idx] with { Radial = rg, Linear = null };
+            _vm.CommitEdit(ed => ed with { Layers = new LocalLayers { Items = items } }, recordHistory: false);
+        };
+        _overlay.RepairSpotPlaced += (nx, ny) =>
+        {
+            var layers = _vm.Edit.Repairs.ToList();
+            if (layers.Count == 0) layers.Add(new RepairLayer { Name = "Repair 1" });
+            var cur = layers[0];
+            if (cur.Spots.Count >= RepairLayer.MaxRepairs) return;
+            var spots = cur.Spots.Append(new RepairSpot(nx, ny, nx, ny, LayersRail.CurrentRepairRadius)).ToList();
+            layers[0] = cur with { Spots = spots };
+            _vm.CommitEdit(ed => ed with { Repairs = layers }, true, "Repair");
+        };
+        _overlay.WatermarkMovedNormalized += (wmIdx, nx, ny) =>
+        {
+            var list = _vm.Edit.Watermarks.ToList();
+            if (wmIdx < 0 || wmIdx >= list.Count) return;
+            double cw = Math.Max(1.0, _overlay.ActualWidth), ch = Math.Max(1.0, _overlay.ActualHeight);
+            list[wmIdx] = WatermarkGeometry.MovedTo(list[wmIdx], nx * cw, ny * ch, cw, ch);
+            _vm.CommitEdit(ed => ed with { Watermarks = list }, recordHistory: false);
+        };
     }
 
     private void OnShortcutTriggered(AppShortcutAction act)
@@ -132,10 +177,12 @@ public partial class MainWindow : Window
         LibraryPlaceholder.Visibility = _vm.Workspace == AppWorkspace.Library ? Visibility.Visible : Visibility.Collapsed;
         LightTablePlaceholder.Visibility = _vm.Workspace == AppWorkspace.LightTable ? Visibility.Visible : Visibility.Collapsed;
 
+        bool showLayers = BtnLayers.IsChecked == true;
         InspectorCol.Width = canCanvas ? new GridLength(320) : new GridLength(0);
         InspectorBorder.Visibility = canCanvas ? Visibility.Visible : Visibility.Collapsed;
-        DevelopRail.Visibility = _vm.Workspace == AppWorkspace.Develop ? Visibility.Visible : Visibility.Collapsed;
-        EditRail.Visibility = _vm.Workspace == AppWorkspace.Edit ? Visibility.Visible : Visibility.Collapsed;
+        DevelopRail.Visibility = !showLayers && _vm.Workspace == AppWorkspace.Develop ? Visibility.Visible : Visibility.Collapsed;
+        EditRail.Visibility = !showLayers && _vm.Workspace == AppWorkspace.Edit ? Visibility.Visible : Visibility.Collapsed;
+        LayersRail.Visibility = showLayers && canCanvas ? Visibility.Visible : Visibility.Collapsed;
 
         BtnUndo.IsEnabled = _vm.CanUndo && _vm.CanMutateFrame;
         BtnRedo.IsEnabled = _vm.CanRedo && _vm.CanMutateFrame;
@@ -146,6 +193,14 @@ public partial class MainWindow : Window
         _overlay.Tool = _vm.ActiveTool;
         _overlay.CompareMode = _vm.CompareMode;
         _overlay.SplitPos = _vm.SplitPos;
+        _overlay.BrushRadiusNorm = LayersRail.CurrentBrushRadius;
+        int selIdx = _vm.SelectedLayerIndex;
+        var selLayer = selIdx >= 0 && selIdx < _vm.Edit.Layers.Items.Count ? _vm.Edit.Layers.Items[selIdx] : null;
+        _overlay.ActiveLinear = selLayer?.Linear;
+        _overlay.ActiveRadial = selLayer?.Radial;
+        _overlay.RepairSpots = _vm.Edit.ActiveRepairSpots;
+        _overlay.Watermarks = _vm.Edit.Watermarks;
+        _overlay.SelectedWatermarkIdx = _vm.SelectedWatermarkIndex;
         _overlay.CropRect = _vm.Workspace == AppWorkspace.Edit ? _vm.Edit.PrintCrop.Crop : _vm.Edit.Geometry.Crop;
         _overlay.SetOverlayActive(canCanvas && hasImg);
     }
@@ -178,6 +233,59 @@ public partial class MainWindow : Window
         else if (NavEdit.IsChecked == true) _vm.Workspace = AppWorkspace.Edit;
         else if (NavLightTable.IsChecked == true) _vm.Workspace = AppWorkspace.LightTable;
         else _vm.Workspace = AppWorkspace.Develop;
+        SyncUi();
+    }
+
+    private void OnLayersToggle(object sender, RoutedEventArgs e) => SyncUi();
+
+    private async void OnCreatePairClick(object sender, RoutedEventArgs e)
+    {
+        if (!_vm.CanMutateFrame) return;
+        var dlg = new Views.HalfFramePairDialog(_vm.Frames) { Owner = this };
+        if (dlg.ShowDialog() != true || dlg.ResultPair == null || dlg.ResultFrameA == null || dlg.ResultFrameB == null) return;
+        var edit = FrameEdit.CreateBorn(_vm.Settings.ResolveNewFrameFilm(), _vm.Settings.ResolveNewFramePaper(),
+            dlg.ResultFrameA.Size, false) with
+        {
+            FilmEdge = new FilmEdgeSettings { Active = dlg.ResultPair.WearsFilmEdge, Format = FilmEdgeFormat.Half },
+            Params = new FilmParams { PairSplit = dlg.ResultPair.PairSplit, FilmStock = _vm.Settings.ResolveNewFrameFilm(), PrintStock = _vm.Settings.ResolveNewFramePaper() }
+        };
+        var rec = new LibraryFrameRecord
+        {
+            Id = Guid.NewGuid(),
+            Kind = FrameKind.HalfFramePair,
+            FileName = $"Pair · {dlg.ResultFrameA.FileName} + {dlg.ResultFrameB.FileName}",
+            SourcePath = dlg.ResultFrameA.SourcePath,
+            Width = dlg.ResultFrameA.Width,
+            Height = dlg.ResultFrameA.Height,
+            Pair = dlg.ResultPair,
+            EditJson = CatalogStore.SerializeEdit(edit)
+        };
+        _vm.Catalog.UpsertFrame(rec);
+        _vm.RefreshLibrary();
+        await _vm.OpenFrameAsync(rec, AppWorkspace.Develop);
+    }
+
+    private async void OnCreateDoubleClick(object sender, RoutedEventArgs e)
+    {
+        if (!_vm.CanMutateFrame) return;
+        var dlg = new Views.DoubleExposureDialog(_vm.Frames) { Owner = this };
+        if (dlg.ShowDialog() != true || dlg.ResultDouble == null || dlg.ResultFrameA == null || dlg.ResultFrameB == null) return;
+        var edit = FrameEdit.CreateBorn(_vm.Settings.ResolveNewFrameFilm(), _vm.Settings.ResolveNewFramePaper(),
+            dlg.ResultFrameA.Size, false);
+        var rec = new LibraryFrameRecord
+        {
+            Id = Guid.NewGuid(),
+            Kind = FrameKind.DoubleExposure,
+            FileName = $"Double · {dlg.ResultFrameA.FileName} + {dlg.ResultFrameB.FileName}",
+            SourcePath = dlg.ResultFrameA.SourcePath,
+            Width = dlg.ResultFrameA.Width,
+            Height = dlg.ResultFrameA.Height,
+            DoubleExposure = dlg.ResultDouble,
+            EditJson = CatalogStore.SerializeEdit(edit)
+        };
+        _vm.Catalog.UpsertFrame(rec);
+        _vm.RefreshLibrary();
+        await _vm.OpenFrameAsync(rec, AppWorkspace.Develop);
     }
 
     private void OnUndoClick(object sender, RoutedEventArgs e) => _ = _vm.UndoAsync();
