@@ -1,33 +1,65 @@
-# SpektraLab
+# SpektraLab（Windows x64 非官方原生移植版）
 
-[English](README.md) · **简体中文** · [spektralab.app](https://spektralab.app)
+[English](README.md) · **简体中文** · [发行版下载（`Starlordzz/SpektraLab`）](https://github.com/Starlordzz/SpektraLab/releases) · [上游仓库（`JamesQiu2005/SpektraLab`）](https://github.com/JamesQiu2005/SpektraLab)
 
-Mac 上的胶片暗房。打开一张 RAW，选好胶片和相纸，得到一张按物理过程建模的照片：光线穿过胶片与相纸各自的染料层，颗粒、光晕、DIR 成色剂、放大机滤色一样不少，全分辨率渲染约一秒。
+> 本仓库为 [JamesQiu2005/SpektraLab](https://github.com/JamesQiu2005/SpektraLab)（2.5.0）的**非官方 Windows x64 原生移植 / 个人 Fork**，引擎派生自 Andrea Volpato 的 [spektrafilm](https://github.com/andreavolpato/spektrafilm)（`GPL-3.0-or-later`）。
 
-**SpektraLab 引擎是基于 Andrea Volpato 的 [spektrafilm](https://github.com/andreavolpato/spektrafilm)（GPL-3.0-or-later）派生而来的 C++/Metal 实现。**（The SpektraLab engine is a C++/Metal implementation derived from spektrafilm by Andrea Volpato (GPL-3.0-or-later).）胶片模拟、28 款实测胶片与相纸配置、印放与扫描模型都来自 spektrafilm；SpektraLab 是这套引擎在 Metal 上的实现，以及围绕它构建的 Mac 应用。
+面向 Windows x64 的物理胶片暗房应用。打开一张 RAW 或位图照片，选定胶片与相纸型号，由 **WPF（.NET 8 自包含）+ Direct3D 11 硬件画布 + C++20/Vulkan 2.5.0 光谱引擎**沿 81 个波长追踪胶片与相纸染料层、银盐颗粒、光晕、DIR 成色剂与放大机滤色过程。便携压缩包开箱即用，无需预先安装 Python、.NET 运行时或 Visual C++ 运行库。
 
-![SpektraLab 2 冲洗页面：一头马鹿，Kodak Portra 400 胶片，Kodak Portra Endura 相纸](screenshots/Screenshot_v2.png)
+![SpektraLab 冲洗页面：一头马鹿，Kodak Portra 400 胶片，Kodak Portra Endura 相纸](screenshots/Screenshot_v2.png)
+
+## Windows 快速开始
+
+1. 前往 [`https://github.com/Starlordzz/SpektraLab/releases`](https://github.com/Starlordzz/SpektraLab/releases) 下载 **`SpektraLabWin-2.5.0-win-x64.zip`**（可结合同页 `SpektraLabWin-2.5.0-win-x64.sha256.txt` 校验文件完整性）。
+2. 解压至本地任意文件夹，直接双击 **`SpektraLab.exe`** 启动。
+3. 首次启动完成 Vulkan 管线初始化（约 1 秒）后，将 RAW、TIFF、PNG 或 JPEG 照片拖入窗口即可开始冲洗。
+
+**系统要求：**
+- Windows 10 或 Windows 11（64 位，x64）
+- 支持 Vulkan 1.2+ 与 Direct3D 11 的显卡（NVIDIA / AMD / Intel 核显或独显均可）
+- 免安装 Python、.NET 8 Desktop Runtime 与 Visual C++ 可再发行组件包
 
 ## 功能
 
-- **光谱计算，不是 LUT。** 光线以 81 个波长穿过胶片与相纸各自的染料层，和暗房里的过程一致。彩色负片、反转片、电影负片与拷贝片，彩色与黑白相纸。
-- **物理尺度。** 告诉它底片是 135 还是 120，颗粒、光晕和成色剂扩散就按画幅以微米为单位缩放。
-- **冲洗与编辑。** 冲洗是暗房：胶片与相纸；解码（胶片曝光、白平衡，以及作用于进入胶片之前的场景的曲线）；画幅；效果（颗粒、光晕、散射、眩光、成色剂）。编辑作用于冲印好的照片：亮度、对比度、影调、曲线、HSL、通道、色轮、自然饱和度、饱和度、色温与暗角。
-- **胶片本身。** 片边把画面印在它自己的胶片上（片基、齿孔、各胶片自己的片边字与格号），支持 135、半格、XPan、645 至 6×9、6×12 与 6×17。日期后背把日期曝在底片上。
-- **半格拼接。** 两张照片同在一格 135 的胶片上，各自有独立的曝光、白平衡与印放。
-- **图库。** SpektraLab 目录与会话，支持相册、变体、评级与色标；导入页可从访达选择，也可直接把照片拖进窗口；一张照片的设置可以复制并粘贴到多张照片上。
-- **只读 Capture One 目录与会话。** SpektraLab 通过快照副本读取 Capture One 目录，把会话当作文件夹读取，从不写回：评级、编辑、文件都不会回到 Capture One。编辑始终保存在 SpektraLab 自己这边。不支持 Lightroom 目录。
-- **看片台。** 冲好的底片按真实尺寸（以毫米计）摆在灯箱上，可以移动和旋转。
-- **导出。** JPEG、HEIF、PNG（8 位）与 TIFF（16 位），色彩空间可选 sRGB、Adobe RGB、Display P3 或 ProPhoto RGB，并可保存导出配方。批量导出逐张进行，每张都从原片重新冲洗。
-- **English、简体中文、繁體中文与日本語。**
+- **光谱计算，不是 LUT。** 光线以 81 个波长穿过 130 款实测与自研胶片/相纸配置（彩色负片、反转片、电影负片与拷贝片、彩色及黑白相纸），内置 `English`、`简体中文`、`繁體中文`、`日本語` 四语胶片/相纸简介。
+- **物理尺度。** 指定 135 或 120 等画幅规格后，颗粒、光晕与成色剂扩散均按真实微米尺度随画幅比例缩放。
+- **冲洗与编辑。**
+  - **冲洗（Develop）：** 原片白平衡与曝光解码、自动测光、5 通道场景曲线（主曲线 / R / G / B / 亮度）、**场景宽容度（Scene Latitude）** 自动适配、相纸选型，以及颗粒、光晕、散射、眩光、DIR 成色剂等光学与化学效应。
+  - **编辑（Edit）：** Layer-2 印放精修，涵盖亮度、对比度、影调、曲线、HSL、通道、色轮、自然饱和度、饱和度、色温与暗角，支持画笔/径向/线性局部蒙版、污点修复及相机/胶片信息水印。
+- **片边、日期与创意暗房。**
+  - **片边与日期后背：** 按真实片基、齿孔、片边文字与格号印制 135、半格、XPan、645 至 6×9、6×12 与 6×17 画幅，或将拍摄日期曝印到底片之上。
+  - **半格拼片与双重曝光：** 支持单格 135 胶片双帧拼片及双重曝光合成，各底片保留独立曝光、白平衡与印放参数。
+- **图库与看片台。** 本地目录与会话管理，支持相册、评级、色标、变体、拖拽导入、跨照片复制/粘贴调色参数、冲洗/编辑页底部缩略图胶片条，以及按毫米真实比例排布和导出印样（Contact Sheet）的看片台。
+- **导出与排版印张。** 支持全分辨率 **JPEG**、**PNG（8 位 / 16 位）**、**TIFF（16 位）**、**HEIF**、**16 位 DI TIFF** 与 **`.cube` 3D LUT**，可选 **sRGB**、**Display P3**、**Adobe RGB** 与 **ProPhoto RGB** 色彩空间；支持配方保存、批量无人值守导出及带纸张预设、边距和裁切线的**排版印张**输出。
+- **四语界面。** 设置中即时切换 `English`、`简体中文`、`繁體中文` 与 `日本語`。
 
 | RAW 解码 ⟷ 胶片与相纸 | 1:1 颗粒 |
 |---|---|
 | ![前后对比](screenshots/natural_halation.png) | ![1:1 颗粒](screenshots/physically_accurate_grain.png) |
 
-## 构建
+## Windows 构建与测试（`app/SpektraLabWin/`）
 
-需要 Apple 芯片、macOS 14 或更高版本（自 2.4.2 起应用可在 macOS 14 及以上运行），以及带 Metal 工具链的 **Xcode 27 或更高版本**（Xcode 26 无法完成部分代码的类型检查；从 Xcode 26 起 Metal 编译器是单独的组件：`xcodebuild -downloadComponent MetalToolchain`）。应用是一个 Mac Catalyst 应用。
+需要 Visual Studio 2022（MSVC x64 工具链与 Windows SDK）及 CMake；其余依赖（`glslang`、Khronos Vulkan Headers、`LibRaw 0.22.2`、便携 `.NET 8.0 SDK`）由脚本自动拉取校验并放入 `build/deps/`：
+
+```powershell
+# 1. 拉取并校验固定版本依赖（glslang、Vulkan 头文件、LibRaw 0.22.2、.NET 8 SDK）
+powershell -ExecutionPolicy Bypass -File app\SpektraLabWin\scripts\setup-windows-deps.ps1
+
+# 2. 编译原生 C++20/Vulkan 引擎、着色器、静态 CRT 桥接库（spektralab_win_native.dll）与原生测试
+powershell -ExecutionPolicy Bypass -File app\SpektraLabWin\scripts\build-engine.ps1 -Configuration Release -BuildWinApp -RunTests
+
+# 3. 运行 .NET 8 xUnit 单元测试
+build\deps\dotnet-sdk\dotnet.exe test app\SpektraLabWin\tests\SpektraLab.Tests\SpektraLab.Tests.csproj -c Release
+
+# 4. 生成自包含便携发行目录及压缩包（build\SpektraLabWin-2.5.0-win-x64.zip）
+powershell -ExecutionPolicy Bypass -File app\SpektraLabWin\scripts\build-windows.ps1 -SkipNativeBuild -Version 2.5.0
+```
+
+原生引擎独立编译说明及早期桌面前端覆盖情况见 [engine/WINDOWS.md](engine/WINDOWS.md) 与 [engine/WINDOWS_FEATURE_COVERAGE.md](engine/WINDOWS_FEATURE_COVERAGE.md)。
+
+## macOS 构建说明（`app/SpektraLab/`）
+
+上游 Mac Catalyst 应用位于 `app/SpektraLab/`，需要 Apple 芯片、macOS 14 或更高版本，以及带 Metal 工具链的 **Xcode 27 或更高版本**（`xcodebuild -downloadComponent MetalToolchain`）：
 
 ```bash
 app/SpektraLab/tools/build_engine_mac.sh      # 为 Mac Catalyst 构建 SpektraLab 引擎、着色器与资源
@@ -39,59 +71,47 @@ xcodebuild -project SpektraLab.xcodeproj -scheme SpektraLab -configuration Debug
 open build/DerivedData/Build/Products/Debug-maccatalyst/SpektraLab.app
 ```
 
-- `build_engine_mac.sh` 把 `engine/`（C++20，`-O2`，着色器以安全数学模式按 macOS 14 编译）编译为 `build/engine-macosx/libspektralab_engine.a`，并把预烘焙常量、配置文件与 `spektralab.metallib` 放进 `build/engine-macosx/EngineResources/`，由应用复制进包内。`engine/` 下有任何改动后请重新运行。
-- `gen_project.py` 按磁盘上的文件生成工程：增删源文件后请重新运行。除此之外构建不需要 Python，运行时也不需要。
-- 若 Xcode 突然找不到 `metal`，清理构建文件夹（⇧⌘K）即可：Metal 工具链的路径变了，而旧构建缓存了原路径。
+- `cd app/SpektraLab && tools/selftest.sh` 运行模型与页面自检；`python3 tools/localization_check.py` 校验四语词表。
+- 引擎一致性检验（`engine/tests/parity_*.py`）需在 `PYTHONPATH` 中提供上游 `spektrafilm` 检出，详见 [`docs/agents/BUILD-AND-TEST.md`](docs/agents/BUILD-AND-TEST.md)。
 
-图库助手 `spklib-host` 以预编译、带校验和的二进制形式放在本仓库（`vendor/spklib/macos/`），构建时会复制进应用。若也要从源码构建它，见 [`API-SPEC-library-helper.md`](API-SPEC-library-helper.md) §7。
-
-## 测试
-
-```bash
-cd app/SpektraLab
-tools/selftest.sh                   # 模型与页面的自检，用 swiftc 编译
-python3 tools/localization_check.py # 四种语言的全部文案
-```
-
-引擎的一致性检验（`engine/tests/parity_*.py`）把它与 spektrafilm 的 Python 参考实现逐项比对，需要在 `PYTHONPATH` 上提供一份 spektrafilm 检出；方法见 [`docs/agents/BUILD-AND-TEST.md`](docs/agents/BUILD-AND-TEST.md)。
-
-## 目录
+## 目录结构
 
 | | |
 |---|---|
+| `app/SpektraLabWin/` | Windows 原生应用：WPF（.NET 8）、Direct3D 11 画布及 C++/Vulkan 桥接 |
 | `app/SpektraLab/` | Mac 应用：Mac Catalyst 下的 SwiftUI、UIKit 与 Metal |
-| `engine/` | SpektraLab 引擎：C++20、Metal 着色器与 C ABI（`spk_*`） |
+| `engine/` | SpektraLab 引擎：C++20、Metal/Vulkan 计算着色器与 C ABI（`spk_*`） |
 | `engine/resources/` | 预烘焙常量、spektrafilm 的 28 款胶片与相纸配置、放大 LUT |
 | `engine/resources_product/` | SpektraLab 自己的黑白胶片与相纸配置，以及 CineStill 800T |
-| `vendor/spklib/` | 图库助手，由 spklib 预编译 |
+| `vendor/spklib/` | macOS 图库助手，由 spklib 预编译 |
 | `ARCHITECTURE.md` | 引擎的整体结构 |
-| `AGENTS.md` | 约定，以及真正耗过时间的坑 |
+| `AGENTS.md` | 开发约定与已排查记录 |
 
-## Windows 与 Linux
+## 支持上游 SpektraLab
 
-本仓库还包含独立于 Mac 应用贡献的 C++/Vulkan 引擎后端、原生 LibRaw 解码、RGB16 TIFF 导出和 Windows 桌面界面。构建方法见 [Windows 说明](engine/WINDOWS.md)，已验证功能及限制见 [功能覆盖表](engine/WINDOWS_FEATURE_COVERAGE.md)。[Qt Quick 前端](windows_UI/README.md) 把胶片与相纸编辑布局带到 Windows，同时保留[最小 Win32 窗口](engine/WINDOWS_DESKTOP.md)。上文介绍的 Mac 应用还有它们尚未具备的界面与显示功能。
-
-## 支持 SpektraLab
-
-SpektraLab Mac 版免费、开源，并将一直如此。如果它在你的创作中有了一席之地，而你愿意支持它接下来的发展，欢迎考虑 App Store 上的 SpektraLab iPhone 与 iPad 版。优惠码 **25OFF** 可享 75 折。
+SpektraLab 免费且开源。如需支持上游作者（[JamesQiu2005/SpektraLab](https://github.com/JamesQiu2005/SpektraLab)），欢迎关注 App Store 上的 **SpektraLab iPhone 与 iPad 版**（优惠码 **25OFF** 可享 75 折）。
 
 ## 致谢与许可
 
-**SpektraLab 引擎是基于 Andrea Volpato 的 spektrafilm（GPL-3.0-or-later）派生而来的 C++/Metal 实现。** 胶片过程模型、28 款实测彩色配置与放大 LUT 来自 [spektrafilm](https://github.com/andreavolpato/spektrafilm)。4 款黑白胶片配置与 Multigrade 相纸配置是 SpektraLab 自己的，依据厂商公开的技术资料构建（`engine/resources_product/NOTICE.md`）。哪些是派生、改动了什么，见 `license/NOTICE.md`。
+**SpektraLab 引擎是基于 Andrea Volpato 的 spektrafilm（`GPL-3.0-or-later`）派生而来的实现。** 胶片过程模型、28 款实测彩色配置与放大 LUT 来自 [spektrafilm](https://github.com/andreavolpato/spektrafilm)。4 款黑白胶片配置与 Multigrade 相纸配置是 SpektraLab 自己的，依据厂商公开技术资料构建（`engine/resources_product/NOTICE.md`）。派生与修改说明见 `license/NOTICE.md`。
 
 | | |
 |---|---|
 | 应用与引擎 | GPL-3.0-or-later（`license/LICENSE`） |
 | spektrafilm 的胶片与相纸配置、放大 LUT | CC BY-SA 4.0（`license/SPEKTRAFILM_LICENSE.txt`） |
 | metal-cpp | Apache-2.0 |
-| 图库助手 spklib | MIT，以预编译助手二进制随应用附带 |
-| 可选 RAW 解码器 LibRaw（2.4.2 起） | LGPL-2.1（LibRaw 为 LGPL-2.1 / CDDL-1.0 双许可），未经修改，置于独立的助手二进制中（`vendor/libraw/`） |
+| 图库助手 spklib（macOS） | MIT，以预编译助手二进制随应用附带 |
+| RAW 解码器 LibRaw | LGPL-2.1（LibRaw 为 LGPL-2.1 / CDDL-1.0 双许可）；macOS 端通过独立助手 `spkraw-host`（`vendor/libraw/`）调用，Windows 端由 LibRaw `0.22.2` 源码编译进 `spektralab_win_native.dll` |
 
-<!-- 下方 spklib 链接要等该仓库公开后才能打开。 The spklib link resolves only once that repository is published. -->
-Capture One 目录由 spklib 读取（MIT，https://github.com/JamesQiu2005/SpektraLab_library），应用附带其预编译助手。
+<!-- 下方 spklib 链接要等该仓库公开后才能打开。 -->
+macOS 版通过 spklib（MIT，`https://github.com/JamesQiu2005/SpektraLab_library`）只读读取 Capture One 目录；可选 LibRaw 解码器在 macOS 上链接进独立进程 `spkraw-host`，许可声明见 `vendor/libraw/` 与 `Licenses/`。
 
-可选的 RAW 解码器（**设置 › 冲洗 › RAW 解码器 › LibRaw**，2.4.2 起）使用 [LibRaw](https://github.com/LibRaw/LibRaw)，按其 LGPL-2.1 / CDDL-1.0 双许可中的 LGPL-2.1 使用。它未经修改，链接进 SpektraLab 自己的助手 `spkraw-host`：这是 `Contents/Helpers` 中的独立可执行文件，由应用作为单独进程运行；LibRaw 从不链接进应用本身。所用 LibRaw 源码为上游提交 `42f89c16`（0.23.0-Snapshot202611；树 ID 与校验和见 `engine/third_party/libraw-pin/`）。助手自身的源码在 `engine/raw-helper/`（GPL-3.0-or-later），`engine/raw-helper/build-mac.sh` 会下载并校验该 LibRaw、重新构建助手，因此你可以用自己的 LibRaw 重新构建并替换随附的版本。LibRaw 的许可与版权声明见 `vendor/libraw/`、应用内（`Contents/Resources/Licenses/LibRaw`）以及磁盘映像的 `Licenses` 文件夹。
+上游官方维护的 AtomGit 镜像见 [SpektraLab](https://atomgit.com/DomesticDragon05/SpektraLab)。
 
-官方维护的 AtomGit 镜像见此链接 [SpektraLab](https://atomgit.com/DomesticDragon05/SpektraLab)
+## 商标与非官方说明
 
-Capture One 是 Capture One A/S 的商标。SpektraLab 与 spklib 与其无关联，也未获其认可；它们只读取目录，从不写入。（Capture One is a trademark of Capture One A/S. SpektraLab and spklib are not affiliated with or endorsed by it; they read a catalog and never write to it.）SpektraLab 与 spektrafilm 项目无关联，也未获其认可。胶片与相纸名称是各自所有者的商标，仅用于说明配置依据的是哪份公开资料。
+本仓库为基于 [JamesQiu2005/SpektraLab](https://github.com/JamesQiu2005/SpektraLab) 的 **Windows x64 非官方个人 Fork**，与上游维护者无隶属或背书关系。
+
+SpektraLab™ 与 SpektraLab 图标由广州松子智能技术服务有限公司管理，商标正在注册中。个人 Fork 中可保留原名与图标，但若面向公众二次分发独立构建（包括免费分发），应更换独立名称与图标，并明确说明基于 SpektraLab 的非官方派生性质。
+
+Capture One 是 Capture One A/S 的商标。SpektraLab 与 spklib 与其无关联，也未获其认可；它们只读取目录，从不写入。SpektraLab 与 spektrafilm 项目无关联，也未获其认可。胶片与相纸名称是各自所有者的商标，仅用于说明配置依据的公开资料。
