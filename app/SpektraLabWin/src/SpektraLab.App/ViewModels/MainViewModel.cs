@@ -58,6 +58,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
     public EngineActor Engine { get; }
     public RenderScheduler Scheduler { get; }
     public StockCatalog StockCatalog { get; } = StockCatalog.Shared;
+    public ThumbnailLoader Thumbnails { get; } = new();
 
     public ObservableCollection<LibraryFrameRecord> Frames { get; } = [];
     public ObservableCollection<LibraryFrameRecord> SelectedFrames { get; } = [];
@@ -715,6 +716,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
                 await session.DisposeAsync();
             }
             await Scheduler.DisposeAsync();
+            Thumbnails.Clear();
             Catalog.Dispose();
             Engine.Dispose();
         }

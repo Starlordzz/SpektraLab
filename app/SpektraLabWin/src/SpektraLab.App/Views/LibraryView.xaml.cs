@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
@@ -63,8 +62,6 @@ public partial class LibraryView : UserControl
     private const int PageSize = 120;
     private int _page;
     private int _thumbnailGeneration;
-    private readonly SemaphoreSlim _thumbnailWorkers = new(4);
-    private readonly ConcurrentDictionary<Guid, BitmapSource> _thumbCache = new();
     private readonly ObservableCollection<LibraryTileItem> _tiles = [];
     private SmartFilterKind _smartFilter = SmartFilterKind.All;
     private Guid? _selectedFolderId;
@@ -116,14 +113,13 @@ public partial class LibraryView : UserControl
         BtnNextPage.IsEnabled = _page + 1 < pages;
         PageCount.Text = $"{_page + 1} / {pages}";
         int generation = Interlocked.Increment(ref _thumbnailGeneration);
-        if (_thumbCache.Count >= 3 * PageSize) _thumbCache.Clear();
         var selectedIds = GridFrames.SelectedItems.Cast<LibraryTileItem>().Select(tile => tile.Record.Id).ToHashSet();
         _tiles.Clear();
         foreach (var r in rows.Skip(_page * PageSize).Take(PageSize))
         {
             var edit = CatalogStore.DeserializeEdit(r.EditJson);
             string filmName = _vm.StockCatalog.Stock(edit.Params.FilmStock)?.ShortName ?? edit.Params.FilmStock;
-            _thumbCache.TryGetValue(r.Id, out var cached);
+            var cached = _vm.Thumbnails.TryGetCached(r.Id);
             var tile = new LibraryTileItem(r, filmName, cached);
             _tiles.Add(tile);
             if (selectedIds.Contains(r.Id)) GridFrames.SelectedItems.Add(tile);
@@ -136,39 +132,13 @@ public partial class LibraryView : UserControl
 
     private async Task LoadThumbnailAsync(LibraryTileItem tile, int generation)
     {
-        await _thumbnailWorkers.WaitAsync();
-        try
-        {
-            if (generation != _thumbnailGeneration) return;
-            var rec = tile.Record;
-            var bitmap = await Task.Run(() =>
-            {
-                var res = EngineActor.LoadThumbnail(rec.SourcePath, 320);
-                int stride = checked((int)res.Width * 4);
-                var image = BitmapSource.Create((int)res.Width, (int)res.Height, 96, 96, PixelFormats.Bgra32,
-                    null, ConvertRgbaToBgra(res.Rgba8), stride);
-                image.Freeze();
-                return image;
-            });
-            if (generation != _thumbnailGeneration) return;
-            _thumbCache[rec.Id] = bitmap;
-            tile.Thumbnail = bitmap;
-        }
-        catch (EngineException ex) { tile.SetThumbnailError(ex.Message); }
-        finally { _thumbnailWorkers.Release(); }
-    }
-
-    private static byte[] ConvertRgbaToBgra(byte[] rgba)
-    {
-        var bgra = new byte[rgba.Length];
-        for (int i = 0; i < rgba.Length; i += 4)
-        {
-            bgra[i + 0] = rgba[i + 2];
-            bgra[i + 1] = rgba[i + 1];
-            bgra[i + 2] = rgba[i + 0];
-            bgra[i + 3] = rgba[i + 3];
-        }
-        return bgra;
+        if (_vm == null || generation != _thumbnailGeneration) return;
+        var res = await _vm.Thumbnails.GetOrLoadAsync(tile.Record, 320);
+        if (generation != _thumbnailGeneration) return;
+        if (res.Image != null)
+            tile.Thumbnail = res.Image;
+        else if (res.Error != null)
+            tile.SetThumbnailError(res.Error);
     }
 
     private void OnFilterChanged(object sender, SelectionChangedEventArgs e)

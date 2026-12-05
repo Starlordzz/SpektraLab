@@ -7,11 +7,47 @@
         Title="SpektraLab" Width="1360" Height="860" MinWidth="1024" MinHeight="640"
         WindowStartupLocation="CenterScreen"
         AllowDrop="True" DragOver="OnDragOver" Drop="OnDropFiles">
+    <Window.Resources>
+        <Style x:Key="FilmstripTileButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="96"/>
+            <Setter Property="Height" Value="68"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Padding" Value="3"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Foreground" Value="{DynamicResource BrushTextPrimary}"/>
+            <Setter Property="Background" Value="{DynamicResource BrushBgElevated}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BrushBorderSubtle}"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{StaticResource CornerSm}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushBorderStrong}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushBgHover}"/>
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BrushAccent}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrushBgSurface}"/>
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
     <Grid Background="{DynamicResource BrushBgBase}">
         <Grid.RowDefinitions>
             <RowDefinition Height="44"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="52"/>
+            <RowDefinition Height="84"/>
         </Grid.RowDefinitions>
 
         <!-- TOP WORKSPACE BAR -->
@@ -119,13 +155,14 @@
         <!-- BOTTOM FILMSTRIP & STATUS BAR -->
         <Border Grid.Row="2" Background="{DynamicResource BrushBgSurface}"
                 BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="0,1,0,0"
-                Padding="12,0">
+                Padding="10,6">
             <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
                     <TextBlock x:Name="TxtStatusLine" Style="{StaticResource TabularTextStyle}"
                                Foreground="{DynamicResource BrushTextSecondary}" FontSize="11"/>
                 </StackPanel>
-                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <ScrollViewer x:Name="FilmstripScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                              PreviewMouseWheel="OnFilmstripPreviewMouseWheel">
                     <ItemsControl x:Name="FilmstripList" VerticalAlignment="Center">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -134,9 +171,27 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Style="{StaticResource DarkButtonStyle}" Height="32" Margin="0,0,6,0" Padding="10,2"
+                                <Button Style="{StaticResource FilmstripTileButtonStyle}"
+                                        ToolTip="{Binding TooltipText}"
                                         Tag="{Binding}" Click="OnFilmstripFrameClick">
-                                    <TextBlock Text="{Binding FileName}" FontSize="11"/>
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <Border Grid.Row="0" Background="{DynamicResource BrushBgBase}" CornerRadius="2" ClipToBounds="True">
+                                            <Grid>
+                                                <Image Source="{Binding Thumbnail}" Stretch="Uniform"
+                                                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                <TextBlock Text="{Binding PlaceholderText}" Visibility="{Binding PlaceholderVisibility}"
+                                                           FontSize="10" Foreground="{DynamicResource BrushTextMuted}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Border>
+                                        <TextBlock Grid.Row="1" Text="{Binding FileName}" FontSize="10"
+                                                   Foreground="{DynamicResource BrushTextSecondary}"
+                                                   TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" Margin="1,2,1,0"/>
+                                    </Grid>
                                 </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

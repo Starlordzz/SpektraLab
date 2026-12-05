@@ -24,7 +24,7 @@ public sealed record AppSettingsData
     public bool DiBlueCompensation { get; init; }
     public CanvasGamut CanvasGamut { get; init; } = CanvasGamut.ProPhoto;
 
-    public int PreviewLongEdge { get; init; } = 1600;
+    public int PreviewLongEdge { get; init; } = 2560;
     public long WorkingCopiesLimitBytes { get; init; } = 5L << 30;
     public long PreviewCopiesLimitBytes { get; init; } = 10L << 30;
     public long FullRenderCacheLimitBytes { get; init; } = 8L << 30;

@@ -1,9 +1,14 @@
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using SpektraLab.App.Interop;
 using SpektraLab.App.Themes;
 using SpektraLab.App.ViewModels;
 using SpektraLab.App.Viewport;
+using SpektraLab.Core.Catalog;
 using SpektraLab.Core.Interop;
 using SpektraLab.Core.Localization;
 using SpektraLab.Core.Model;
@@ -17,6 +22,8 @@ public partial class MainWindow : Window
     private readonly MainViewModel _vm;
     private readonly CanvasOverlayWindow _overlay = new();
     private readonly TypingKeyGuard _keyGuard = new();
+    private readonly ObservableCollection<FilmstripTileItem> _filmstripItems = [];
+    private int _filmstripThumbGen;
     private bool _closing;
     private bool _showingModal;
     private bool _refreshingViewport;
@@ -42,16 +49,18 @@ public partial class MainWindow : Window
         LayersRail.Bind(_vm);
         LibraryPanel.Bind(_vm);
         LightTablePanel.Bind(_vm);
-        FilmstripList.ItemsSource = _vm.Frames;
+        FilmstripList.ItemsSource = _filmstripItems;
 
         WireOverlayEvents();
         _keyGuard.Attach(this);
         _keyGuard.ShortcutTriggered += OnShortcutTriggered;
 
-        _vm.PropertyChanged += (_, _) => SyncUi();
+        _vm.Frames.CollectionChanged += OnFramesCollectionChanged;
+        _vm.PropertyChanged += OnViewModelPropertyChanged;
         _vm.ViewportNeedsRefresh += PushToViewport;
         Closed += (_, _) => PrepareForShutdown();
 
+        SyncFilmstripItems();
         SyncUi();
     }
 
@@ -59,12 +68,116 @@ public partial class MainWindow : Window
     {
         if (_closing) return;
         _closing = true;
+        Interlocked.Increment(ref _filmstripThumbGen);
+        _vm.Frames.CollectionChanged -= OnFramesCollectionChanged;
+        _vm.PropertyChanged -= OnViewModelPropertyChanged;
         _vm.ViewportNeedsRefresh -= PushToViewport;
         _vm.Settings.Changed -= OnSettingsChanged;
         D3DHost.ViewportError -= OnViewportError;
         _keyGuard.Detach(this);
         D3DHost.Dispose();
         _overlay.Close();
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_closing) return;
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(() => OnViewModelPropertyChanged(sender, e));
+            return;
+        }
+        SyncUi();
+        if (e.PropertyName == nameof(MainViewModel.SelectedFrame))
+            SyncFilmstripSelection();
+        else if (e.PropertyName == nameof(MainViewModel.Frames))
+            SyncFilmstripItems();
+    }
+
+    private void OnFramesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => SyncFilmstripItems();
+
+    private string FilmLabelFor(LibraryFrameRecord rec)
+    {
+        var edit = CatalogStore.DeserializeEdit(rec.EditJson);
+        return _vm.StockCatalog.Stock(edit.Params.FilmStock)?.ShortName ?? edit.Params.FilmStock;
+    }
+
+    private void SyncFilmstripItems()
+    {
+        if (_closing) return;
+        Guid? selectedId = _vm.SelectedFrame?.Id;
+
+        bool sameOrder = _filmstripItems.Count == _vm.Frames.Count;
+        if (sameOrder)
+        {
+            for (int i = 0; i < _vm.Frames.Count; i++)
+            {
+                if (_filmstripItems[i].Record.Id != _vm.Frames[i].Id)
+                {
+                    sameOrder = false;
+                    break;
+                }
+            }
+        }
+
+        if (sameOrder)
+        {
+            for (int i = 0; i < _vm.Frames.Count; i++)
+            {
+                var rec = _vm.Frames[i];
+                _filmstripItems[i].UpdateRecord(rec, FilmLabelFor(rec));
+            }
+            SyncFilmstripSelection();
+            return;
+        }
+
+        var existingThumbs = new Dictionary<Guid, System.Windows.Media.Imaging.BitmapSource>();
+        foreach (var item in _filmstripItems)
+        {
+            if (item.Thumbnail != null)
+                existingThumbs[item.Record.Id] = item.Thumbnail;
+        }
+
+        int generation = Interlocked.Increment(ref _filmstripThumbGen);
+        _filmstripItems.Clear();
+        foreach (var rec in _vm.Frames)
+        {
+            var cached = existingThumbs.GetValueOrDefault(rec.Id) ?? _vm.Thumbnails.TryGetCached(rec.Id);
+            var tile = new FilmstripTileItem(rec, FilmLabelFor(rec), cached, selectedId == rec.Id);
+            _filmstripItems.Add(tile);
+            if (cached == null && rec.OriginalState == OriginalStateKind.Available && System.IO.File.Exists(rec.SourcePath))
+                _ = LoadFilmstripThumbnailAsync(tile, generation);
+        }
+        SyncFilmstripSelection();
+    }
+
+    private async Task LoadFilmstripThumbnailAsync(FilmstripTileItem tile, int generation)
+    {
+        if (_closing || generation != _filmstripThumbGen) return;
+        var res = await _vm.Thumbnails.GetOrLoadAsync(tile.Record, 240);
+        if (_closing || generation != _filmstripThumbGen) return;
+        if (res.Image != null)
+            tile.Thumbnail = res.Image;
+        else if (res.Error != null)
+            tile.SetThumbnailError(res.Error);
+    }
+
+    private void SyncFilmstripSelection()
+    {
+        Guid? selectedId = _vm.SelectedFrame?.Id;
+        FilmstripTileItem? selectedTile = null;
+        foreach (var item in _filmstripItems)
+        {
+            bool match = selectedId == item.Record.Id;
+            item.IsSelected = match;
+            if (match) selectedTile = item;
+        }
+
+        if (selectedTile != null &&
+            FilmstripList.ItemContainerGenerator.ContainerFromItem(selectedTile) is FrameworkElement container)
+        {
+            container.BringIntoView();
+        }
     }
 
     private void OnViewportError(string message) => _vm.ReportError(message);
@@ -446,9 +559,23 @@ public partial class MainWindow : Window
         ShowModal(dlg);
     }
 
+    private void OnFilmstripPreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (e.Delta == 0) return;
+        FilmstripScroll.ScrollToHorizontalOffset(FilmstripScroll.HorizontalOffset - e.Delta * 0.5);
+        e.Handled = true;
+    }
+
     private async void OnFilmstripFrameClick(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: LibraryFrameRecord rec } && _vm.CanMutateFrame)
+        if (!_vm.CanMutateFrame || sender is not Button button) return;
+        var rec = button.Tag switch
+        {
+            FilmstripTileItem item => item.Record,
+            LibraryFrameRecord frame => frame,
+            _ => null
+        };
+        if (rec != null)
             await _vm.OpenFrameAsync(rec);
     }
 

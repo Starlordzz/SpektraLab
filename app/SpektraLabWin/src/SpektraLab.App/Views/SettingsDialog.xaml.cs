@@ -79,7 +79,7 @@ public partial class SettingsDialog : Window
             RebuildDefaultStockChoices();
             CmbCanvasGamut.ItemsSource = Enum.GetValues<CanvasGamut>();
             CmbPreviewLongEdge.DisplayMemberPath = "Label";
-            var edges = new SortedSet<int> { 1600, 2048, 2560, 3200, 3840 };
+            var edges = new SortedSet<int> { 1600, 1920, 2400, 2560, 3200, 3840 };
             edges.Add(Math.Clamp(_vm.Settings.Data.PreviewLongEdge, 1024, 4096));
             CmbPreviewLongEdge.ItemsSource = edges
                 .Select(px => new PreviewEdgeOption(px, $"{px} px"))
