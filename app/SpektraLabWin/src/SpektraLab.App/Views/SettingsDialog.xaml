@@ -3,7 +3,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:SpektraLab.App.Localization"
         Title="{loc:Loc Key='Settings'}" Width="760" Height="620" MinWidth="680" MinHeight="520"
-        Icon="pack://application:,,,/Assets/SpektraLab.ico"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource BrushBgSurface}">
     <Grid Margin="16">

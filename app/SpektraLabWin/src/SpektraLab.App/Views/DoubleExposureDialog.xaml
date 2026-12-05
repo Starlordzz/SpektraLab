@@ -4,7 +4,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ctrl="clr-namespace:SpektraLab.App.Controls"
         Title="{loc:Loc Key='Double Exposure Composer'}" Width="460" Height="440" MinWidth="420" MinHeight="380"
-        Icon="pack://application:,,,/Assets/SpektraLab.ico"
         WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip"
         Background="{DynamicResource BrushBgSurface}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">

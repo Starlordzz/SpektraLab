@@ -1,23 +1,20 @@
-# SpektraLab (Windows x64 Unofficial Port)
+# SpektraLab (Windows x64 Personal Source Fork)
 
-**English** · [简体中文](README.zh-CN.md) · [Releases (`Starlordzz/SpektraLab`)](https://github.com/Starlordzz/SpektraLab/releases) · [Upstream (`JamesQiu2005/SpektraLab`)](https://github.com/JamesQiu2005/SpektraLab)
+**English** · [简体中文](README.zh-CN.md) · [Upstream (`JamesQiu2005/SpektraLab`)](https://github.com/JamesQiu2005/SpektraLab)
 
-> **Unofficial Windows x64 native port / personal fork** of [JamesQiu2005/SpektraLab](https://github.com/JamesQiu2005/SpektraLab) (2.5.0). Derived from [spektrafilm](https://github.com/andreavolpato/spektrafilm) by Andrea Volpato (`GPL-3.0-or-later`).
+> **Personal Windows x64 source fork** based on [JamesQiu2005/SpektraLab](https://github.com/JamesQiu2005/SpektraLab) (2.5.0). Derived from [spektrafilm](https://github.com/andreavolpato/spektrafilm) by Andrea Volpato (`GPL-3.0-or-later`).
+>
+> In accordance with upstream's Trademark policy below, **no prebuilt public binaries are distributed under the `SpektraLab` name or icon**; build from source under `app/SpektraLabWin/` for local personal use or rebrand with an independent name and icon before redistributing builds.
 
-A physically modelled film-emulation darkroom for Windows x64: open a RAW or raster photograph, choose a film and paper stock, and render light traced through 81 wavelengths of dye layers, grain, halation, DIR couplers, and enlarger filtration on a **WPF (.NET 8 self-contained) + Direct3D 11 viewport + C++20/Vulkan 2.5.0 spectral engine**. The portable Windows package runs directly out of the box—no Python, .NET Runtime, or Visual C++ Redistributable installation required.
+A physically modelled film-emulation darkroom for Windows x64: open a RAW or raster photograph, choose a film and paper stock, and render light traced through 81 wavelengths of dye layers, grain, halation, DIR couplers, and enlarger filtration on a **WPF (.NET 8) + Direct3D 11 viewport + C++20/Vulkan 2.5.0 spectral engine**.
 
 ![SpektraLab's Develop page: an elk on Kodak Portra 400, printed on Kodak Portra Endura](screenshots/Screenshot_v2.png)
 
-## Windows Quick Start (Download & Run)
+## System Requirements (Build & Run from Source)
 
-1. Download **`SpektraLabWin-2.5.0-win-x64.zip`** from [`https://github.com/Starlordzz/SpektraLab/releases`](https://github.com/Starlordzz/SpektraLab/releases) (and optionally verify its checksum against `SpektraLabWin-2.5.0-win-x64.sha256.txt`).
-2. Extract the archive to any local folder and double-click **`SpektraLab.exe`**.
-3. Wait for the first-run Vulkan pipeline initialization (~1 second), then drag and drop a RAW, TIFF, PNG, or JPEG file into the window to start developing.
-
-**System requirements:**
 - Windows 10 or Windows 11 (64-bit, x64)
 - GPU with Vulkan 1.2+ and Direct3D 11 support (NVIDIA, AMD, or Intel integrated/discrete graphics)
-- No Python, .NET 8 Desktop Runtime, or Visual C++ Redistributable required
+- Build tools: Visual Studio 2022 (MSVC x64 toolset + Windows SDK) and CMake; pinned dependencies (`glslang`, Khronos Vulkan Headers, `LibRaw 0.22.2`, portable `.NET 8.0 SDK`) are bootstrapped automatically into `build/deps/`
 
 ## What it does
 

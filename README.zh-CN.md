@@ -1,23 +1,20 @@
-# SpektraLab（Windows x64 非官方原生移植版）
+# SpektraLab（Windows x64 个人源码 Fork）
 
-[English](README.md) · **简体中文** · [发行版下载（`Starlordzz/SpektraLab`）](https://github.com/Starlordzz/SpektraLab/releases) · [上游仓库（`JamesQiu2005/SpektraLab`）](https://github.com/JamesQiu2005/SpektraLab)
+[English](README.md) · **简体中文** · [上游仓库（`JamesQiu2005/SpektraLab`）](https://github.com/JamesQiu2005/SpektraLab)
 
-> 本仓库为 [JamesQiu2005/SpektraLab](https://github.com/JamesQiu2005/SpektraLab)（2.5.0）的**非官方 Windows x64 原生移植 / 个人 Fork**，引擎派生自 Andrea Volpato 的 [spektrafilm](https://github.com/andreavolpato/spektrafilm)（`GPL-3.0-or-later`）。
+> 本仓库为基于 [JamesQiu2005/SpektraLab](https://github.com/JamesQiu2005/SpektraLab)（2.5.0）的**Windows x64 个人源码 Fork**，引擎派生自 Andrea Volpato 的 [spektrafilm](https://github.com/andreavolpato/spektrafilm)（`GPL-3.0-or-later`）。
+>
+> 遵循下方上游商标政策：**本仓库不以 `SpektraLab` 名称或图标公开发布预编译安装包**；个人使用请按 `app/SpektraLabWin/` 构建脚本从源码编译，如需面向公众分发独立构建版本，请先更换独立名称与图标。
 
-面向 Windows x64 的物理胶片暗房应用。打开一张 RAW 或位图照片，选定胶片与相纸型号，由 **WPF（.NET 8 自包含）+ Direct3D 11 硬件画布 + C++20/Vulkan 2.5.0 光谱引擎**沿 81 个波长追踪胶片与相纸染料层、银盐颗粒、光晕、DIR 成色剂与放大机滤色过程。便携压缩包开箱即用，无需预先安装 Python、.NET 运行时或 Visual C++ 运行库。
+面向 Windows x64 的物理胶片暗房应用。打开一张 RAW 或位图照片，选定胶片与相纸型号，由 **WPF（.NET 8）+ Direct3D 11 硬件画布 + C++20/Vulkan 2.5.0 光谱引擎**沿 81 个波长追踪胶片与相纸染料层、银盐颗粒、光晕、DIR 成色剂与放大机滤色过程。
 
 ![SpektraLab 冲洗页面：一头马鹿，Kodak Portra 400 胶片，Kodak Portra Endura 相纸](screenshots/Screenshot_v2.png)
 
-## Windows 快速开始
+## 环境要求（源码编译与运行）
 
-1. 前往 [`https://github.com/Starlordzz/SpektraLab/releases`](https://github.com/Starlordzz/SpektraLab/releases) 下载 **`SpektraLabWin-2.5.0-win-x64.zip`**（可结合同页 `SpektraLabWin-2.5.0-win-x64.sha256.txt` 校验文件完整性）。
-2. 解压至本地任意文件夹，直接双击 **`SpektraLab.exe`** 启动。
-3. 首次启动完成 Vulkan 管线初始化（约 1 秒）后，将 RAW、TIFF、PNG 或 JPEG 照片拖入窗口即可开始冲洗。
-
-**系统要求：**
 - Windows 10 或 Windows 11（64 位，x64）
 - 支持 Vulkan 1.2+ 与 Direct3D 11 的显卡（NVIDIA / AMD / Intel 核显或独显均可）
-- 免安装 Python、.NET 8 Desktop Runtime 与 Visual C++ 可再发行组件包
+- 编译工具：Visual Studio 2022（MSVC x64 工具链与 Windows SDK）及 CMake；其余依赖（`glslang`、Vulkan Headers、`LibRaw 0.22.2`、便携 `.NET 8.0 SDK`）由脚本自动拉取校验至 `build/deps/`
 
 ## 功能
 
