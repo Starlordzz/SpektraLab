@@ -229,4 +229,54 @@ public sealed class LiveVulkanSessionTests
         float delta = after.Zip(before, (a, b) => Math.Abs(a - b)).Max();
         Assert.True(delta > 0.02f, $"Expected reprint brightness shift to alter developed output (delta={delta:F4})");
     }
+
+    [Fact]
+    public async Task ExportOverwriteRefusesWhenFalseAndReplacesWhenTrue()
+    {
+        using var scope = new TempDirScope();
+        using var engine = new EngineActor();
+        using var scheduler = new RenderScheduler();
+        var settings = new AppSettingsStore(scope.Paths);
+
+        using var synth = SyntheticFrames.CreateColorCheckerFrame(149, 100);
+        var edit = FrameEdit.CreateBorn("kodak_portra_400", "kodak_supra_endura", new PixelSize(149, 100), false) with
+        {
+            FilmEdge = new FilmEdgeSettings { Active = false },
+            DateBack = new DateBackSettings { Active = false }
+        };
+
+        await using var session = await OpenFrameSession.OpenSyntheticAsync(engine, scheduler, settings, synth, edit, new PixelSize(149, 100));
+
+        var baseRecipe = new ExportRecipe
+        {
+            Format = ExportFormat.Jpeg,
+            TargetSpace = ExportTargetSpace.SRgb,
+            JpegQuality = 65,
+            OverwriteExisting = false
+        };
+        var confirmedRecipe = baseRecipe.WithConfirmedOverwrite();
+        Assert.True(confirmedRecipe.OverwriteExisting);
+        Assert.False(baseRecipe.OverwriteExisting);
+
+        string jpgPath = Path.Combine(scope.Root, "overwrite_check.jpg");
+        await session.ExportAsync(jpgPath, baseRecipe);
+        byte[] firstBytes = await File.ReadAllBytesAsync(jpgPath);
+        Assert.True(firstBytes.Length > 100);
+
+        await Assert.ThrowsAsync<EngineException>(async () =>
+            await session.ExportAsync(jpgPath, baseRecipe with { JpegQuality = 98 }));
+        Assert.Equal(firstBytes, await File.ReadAllBytesAsync(jpgPath));
+
+        await session.ExportAsync(jpgPath, (baseRecipe with { JpegQuality = 98 }).WithConfirmedOverwrite());
+        byte[] replacedBytes = await File.ReadAllBytesAsync(jpgPath);
+        Assert.NotEqual(firstBytes, replacedBytes);
+
+        string lutPath = Path.Combine(scope.Root, "overwrite_check.cube");
+        var lutRecipe = new ExportRecipe { Format = ExportFormat.Cube, OverwriteExisting = false };
+        await session.ExportAsync(lutPath, lutRecipe);
+        await Assert.ThrowsAsync<EngineException>(async () =>
+            await session.ExportAsync(lutPath, lutRecipe));
+        await session.ExportAsync(lutPath, lutRecipe.WithConfirmedOverwrite());
+        Assert.True(File.Exists(lutPath) && new FileInfo(lutPath).Length > 100);
+    }
 }

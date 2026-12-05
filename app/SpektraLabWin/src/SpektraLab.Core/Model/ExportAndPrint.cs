@@ -74,6 +74,8 @@ public sealed record ExportRecipe
     public bool IncludeWatermarks { get; init; } = true;
     public string FilenameSuffix { get; init; } = "";
     public bool OverwriteExisting { get; init; }
+
+    public ExportRecipe WithConfirmedOverwrite() => this with { OverwriteExisting = true };
 }
 
 public enum PrintPaper

@@ -51,7 +51,7 @@ New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 
 $csproj = Join-Path $RepoRoot 'app\SpektraLabWin\src\SpektraLab.App\SpektraLab.App.csproj'
 Write-Host "Publishing self-contained Windows x64 package to $outDir..."
-& $dotnet publish $csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o $outDir
+& $dotnet publish $csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false --disable-build-servers -nodeReuse:false -o $outDir
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)." }
 
 # Defensive resource staging so portable zip always carries every required asset

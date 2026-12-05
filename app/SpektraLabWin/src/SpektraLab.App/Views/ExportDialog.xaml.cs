@@ -172,6 +172,9 @@ public partial class ExportDialog : Window
         var plan = PrintSheetPlan.Compute(_printLayout, GetActivePictureSize());
         BtnExportPrintSheet.Visibility = !isExportTab ? Visibility.Visible : Visibility.Collapsed;
         BtnExportPrintSheet.IsEnabled = !isExportTab && !busy && _vm.OpenSession != null && plan.Refusal == null;
+
+        if (ChkOverwrite != null)
+            ChkOverwrite.Visibility = RadScopeSelected.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnTabSwitchClick(object sender, RoutedEventArgs e)
@@ -308,9 +311,13 @@ public partial class ExportDialog : Window
         {
             FileName = baseName,
             DefaultExt = ext,
+            OverwritePrompt = true,
             Filter = $"{recipe.Format} (*{ext})|*{ext}|{Localizer.L("All Files")}|*.*"
         };
         if (dlg.ShowDialog(this) != true) return;
+
+        // Native SaveFileDialog already asked the user to replace any existing destination file.
+        var confirmedRecipe = recipe.WithConfirmedOverwrite();
 
         _exportCts = new CancellationTokenSource();
         BtnCancelExport.IsEnabled = true;
@@ -324,14 +331,14 @@ public partial class ExportDialog : Window
             await using var batchScope = await _vm.Scheduler.BeginBatchExportAsync(_exportCts.Token);
             byte[]? wmBytes = null;
             uint wmW = 0, wmH = 0;
-            if (recipe.IncludeWatermarks)
+            if (confirmedRecipe.IncludeWatermarks)
             {
                 int w = session.DevelopedSize.Width > 0 ? session.DevelopedSize.Width : Math.Max(1, session.SourceSize.Width);
                 int h = session.DevelopedSize.Height > 0 ? session.DevelopedSize.Height : Math.Max(1, session.SourceSize.Height);
                 (wmBytes, wmW, wmH) = RasterizeWatermarksOnUi(session.Edit, session.Probe, w, h);
             }
 
-            await session.ExportAsync(dlg.FileName, recipe, wmBytes, wmW, wmH, fullResolution: true, _exportCts.Token);
+            await session.ExportAsync(dlg.FileName, confirmedRecipe, wmBytes, wmW, wmH, fullResolution: true, _exportCts.Token);
             PrgExport.IsIndeterminate = false;
             PrgExport.Value = 100;
             TxtExportStatus.Text = Localizer.L("Exported to %@.", dlg.FileName);
@@ -773,7 +780,8 @@ public partial class ExportDialog : Window
         {
             FileName = $"{System.IO.Path.GetFileNameWithoutExtension(ses.Frame.FileName)}_{plan.Layout.Paper}{ext}",
             DefaultExt = ext,
-            Filter = $"{fmt} (*{ext})|*{ext}|All Files|*.*"
+            OverwritePrompt = true,
+            Filter = $"{fmt} (*{ext})|*{ext}|{Localizer.L("All Files")}|*.*"
         };
         if (dlg.ShowDialog(this) != true) return;
 

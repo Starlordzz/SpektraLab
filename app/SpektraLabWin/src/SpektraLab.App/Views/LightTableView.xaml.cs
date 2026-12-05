@@ -188,6 +188,7 @@ public partial class LightTableView : UserControl
         var dlg = new SaveFileDialog
         {
             FileName = "ContactSheet.jpg",
+            OverwritePrompt = true,
             Filter = $"{Localizer.L("JPEG")} (*.jpg)|*.jpg|{Localizer.L("PNG")} (*.png)|*.png|{Localizer.L("16-bit TIFF")} (*.tif)|*.tif"
         };
         if (dlg.ShowDialog() != true) return;

@@ -5,6 +5,7 @@
         xmlns:views="clr-namespace:SpektraLab.App.Views"
         xmlns:loc="clr-namespace:SpektraLab.App.Localization"
         Title="SpektraLab" Width="1360" Height="860" MinWidth="1024" MinHeight="640"
+        Icon="pack://application:,,,/Assets/SpektraLab.ico"
         WindowStartupLocation="CenterScreen"
         AllowDrop="True" DragOver="OnDragOver" Drop="OnDropFiles">
     <Window.Resources>
@@ -57,7 +58,8 @@
             <DockPanel LastChildFill="True">
                 <!-- Left: Brand + Workspace Navigation -->
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Ellipse Width="8" Height="8" Fill="{DynamicResource BrushAccent}" Margin="0,0,8,0"/>
+                    <Image Source="pack://application:,,,/Assets/SpektraLab.png" Width="20" Height="20"
+                           RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,8,0" VerticalAlignment="Center"/>
                     <TextBlock Text="SpektraLab" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" Margin="0,0,16,0"/>
 
                     <RadioButton x:Name="NavLibrary" Style="{StaticResource WorkspaceTabRadioStyle}" Content="{loc:Loc Library}" Click="OnWorkspaceTabClick"/>

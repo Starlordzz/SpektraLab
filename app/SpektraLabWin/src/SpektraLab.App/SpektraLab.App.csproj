@@ -10,10 +10,16 @@
     <AssemblyName>SpektraLab</AssemblyName>
     <RootNamespace>SpektraLab.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\SpektraLab.ico</ApplicationIcon>
     <ApplicationTitle>SpektraLab</ApplicationTitle>
     <Version>2.5.0</Version>
     <Product>SpektraLab</Product>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\SpektraLab.ico" />
+    <Resource Include="Assets\SpektraLab.png" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\SpektraLab.Core\SpektraLab.Core.csproj" />

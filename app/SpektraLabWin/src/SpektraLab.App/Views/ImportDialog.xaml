@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:SpektraLab.App.Localization"
         Title="{loc:Loc Key='Import &amp; Link Sources'}" Width="500" Height="420" MinWidth="460" MinHeight="380"
+        Icon="pack://application:,,,/Assets/SpektraLab.ico"
         WindowStartupLocation="CenterOwner" ResizeMode="CanResizeWithGrip"
         Background="{DynamicResource BrushBgSurface}">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
