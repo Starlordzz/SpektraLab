@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
+using SpektraLab.App.Controls;
 using SpektraLab.App.ViewModels;
 using SpektraLab.Core.Localization;
 using SpektraLab.Core.Model;
@@ -36,15 +37,56 @@ public partial class EditRailView : UserControl
         CbWheel.GestureEnded += () => _vm?.EndEditGesture();
         EditCurveEditor.GestureStarted += () => _vm?.BeginEditGesture();
         EditCurveEditor.GestureEnded += () => _vm?.EndEditGesture();
+
+        foreach (var slider in new[]
+        {
+            SldTemp, SldTint, SldExp, SldContrast, SldBrightness,
+            SldHighlights, SldShadows, SldWhites, SldBlacks, SldSat, SldVib
+        })
+        {
+            BindLiveSlider(slider, () => CommitLight(recordHistory: false));
+        }
+
+        BindLiveSlider(SldCbLum, () => CommitCbLum(SldCbLum.Value, recordHistory: false));
+
+        foreach (var slider in new[] { SldHslHue, SldHslSat, SldHslLum })
+            BindLiveSlider(slider, () => CommitHsl(recordHistory: false));
+
+        foreach (var slider in new[] { SldMixR, SldMixG, SldMixB })
+            BindLiveSlider(slider, () => CommitMixer(recordHistory: false));
+
+        BindLiveSlider(SldLutIntensity, () => CommitLutIntensity(recordHistory: false));
+
+        foreach (var slider in new[] { SldVigAmount, SldVigMid, SldSharpenAmt })
+            BindLiveSlider(slider, () => CommitLensL2(recordHistory: false));
+
         vm.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(MainViewModel.Edit) or nameof(MainViewModel.HistogramBins) or nameof(MainViewModel.HasClipboard) or nameof(MainViewModel.SampledRgbText))
+            if (e.PropertyName == nameof(MainViewModel.HistogramBins))
+                HistView.Bins = _vm?.HistogramBins;
+            else if (e.PropertyName is nameof(MainViewModel.Edit) or nameof(MainViewModel.HasClipboard) or nameof(MainViewModel.SampledRgbText))
                 RefreshFromModel();
         };
         Localizer.Shared.LanguageChanged += _ => { RefreshPresets(); RefreshFromModel(); };
         RefreshLuts();
         RefreshPresets();
         RefreshFromModel();
+    }
+
+    private void BindLiveSlider(DarkroomSlider slider, Action commitLive)
+    {
+        slider.GestureStarted += () => _vm?.BeginEditGesture();
+        slider.ValueChanged += _ => { if (!_syncing) commitLive(); };
+        slider.GestureEnded += () =>
+        {
+            if (!_syncing) commitLive();
+            _vm?.EndEditGesture();
+        };
+    }
+
+    private static void SetSlider(DarkroomSlider slider, double value)
+    {
+        if (!slider.IsDragging) slider.Value = value;
     }
 
     private void RefreshLuts()
@@ -77,29 +119,32 @@ public partial class EditRailView : UserControl
 
             var adj = _vm.Edit.Adjustments;
             ChkLayer2Enabled.IsChecked = adj.Enabled;
-            SldTemp.Value = adj.Temperature;
-            SldTint.Value = adj.Tint;
-            SldExp.Value = adj.Exposure;
-            SldContrast.Value = adj.Contrast;
-            SldBrightness.Value = adj.Brightness;
-            SldHighlights.Value = adj.Highlights;
-            SldShadows.Value = adj.Shadows;
-            SldWhites.Value = adj.Whites;
-            SldBlacks.Value = adj.Blacks;
-            SldSat.Value = adj.Saturation;
-            SldVib.Value = adj.Vibrance;
+            SetSlider(SldTemp, adj.Temperature);
+            SetSlider(SldTint, adj.Tint);
+            SetSlider(SldExp, adj.Exposure);
+            SetSlider(SldContrast, adj.Contrast);
+            SetSlider(SldBrightness, adj.Brightness);
+            SetSlider(SldHighlights, adj.Highlights);
+            SetSlider(SldShadows, adj.Shadows);
+            SetSlider(SldWhites, adj.Whites);
+            SetSlider(SldBlacks, adj.Blacks);
+            SetSlider(SldSat, adj.Saturation);
+            SetSlider(SldVib, adj.Vibrance);
 
             var zone = GetZone(adj.ColorBalance);
-            CbWheel.HueDeg = zone.HueDeg;
-            CbWheel.Saturation = zone.Saturation;
-            SldCbLum.Value = zone.Luminance;
+            if (!CbWheel.IsDragging)
+            {
+                CbWheel.HueDeg = zone.HueDeg;
+                CbWheel.Saturation = zone.Saturation;
+            }
+            SetSlider(SldCbLum, zone.Luminance);
 
             if (CmbHslBand.SelectedItem is HslBand hb)
             {
                 var b = adj.Hsl[hb];
-                SldHslHue.Value = b.Hue;
-                SldHslSat.Value = b.Saturation;
-                SldHslLum.Value = b.Luminance;
+                SetSlider(SldHslHue, b.Hue);
+                SetSlider(SldHslSat, b.Saturation);
+                SetSlider(SldHslLum, b.Luminance);
             }
 
             var row = CmbMixerTarget.SelectedIndex switch
@@ -108,19 +153,19 @@ public partial class EditRailView : UserControl
                 2 => adj.ChannelMixer.Blue,
                 _ => adj.ChannelMixer.Red
             };
-            SldMixR.Value = row.RedOffset;
-            SldMixG.Value = row.GreenOffset;
-            SldMixB.Value = row.BlueOffset;
+            SetSlider(SldMixR, row.RedOffset);
+            SetSlider(SldMixG, row.GreenOffset);
+            SetSlider(SldMixB, row.BlueOffset);
 
-            EditCurveEditor.CurveSet = adj.Curves;
+            if (!EditCurveEditor.IsDragging) EditCurveEditor.CurveSet = adj.Curves;
             ChkLutOn.IsChecked = adj.Lut?.On == true;
-            SldLutIntensity.Value = adj.Lut?.Intensity ?? 1.0;
+            SetSlider(SldLutIntensity, adj.Lut?.Intensity ?? 1.0);
 
             CmbSoftFilter.SelectedItem = _vm.Edit.Lens.Filter.HasValue ? (object)_vm.Edit.Lens.Filter.Value : "(None)";
             CmbSoftStrength.SelectedItem = _vm.Edit.Lens.Strength;
-            SldVigAmount.Value = adj.VignetteAmount;
-            SldVigMid.Value = adj.VignetteMidpoint;
-            SldSharpenAmt.Value = adj.SharpenAmount;
+            SetSlider(SldVigAmount, adj.VignetteAmount);
+            SetSlider(SldVigMid, adj.VignetteMidpoint);
+            SetSlider(SldSharpenAmt, adj.SharpenAmount);
         }
         finally
         {
@@ -155,7 +200,9 @@ public partial class EditRailView : UserControl
     private void OnEnabledChanged(object sender, RoutedEventArgs e) =>
         _vm?.CommitEdit(ed => ed with { Adjustments = ed.Adjustments with { Enabled = ChkLayer2Enabled.IsChecked == true } });
 
-    private void OnLightCommitted(double _)
+    private void OnLightCommitted(double _) => CommitLight(recordHistory: true);
+
+    private void CommitLight(bool recordHistory)
     {
         if (_syncing || _vm == null) return;
         _vm.CommitEdit(ed => ed with
@@ -174,7 +221,7 @@ public partial class EditRailView : UserControl
                 Saturation = SldSat.Value,
                 Vibrance = SldVib.Value
             }
-        });
+        }, recordHistory: recordHistory);
     }
 
     private void OnResetLight(object sender, RoutedEventArgs e) =>
@@ -200,7 +247,9 @@ public partial class EditRailView : UserControl
         }, recordHistory: !CbWheel.IsDragging);
     }
 
-    private void OnCbLumCommitted(double lum)
+    private void OnCbLumCommitted(double lum) => CommitCbLum(lum, recordHistory: true);
+
+    private void CommitCbLum(double lum, bool recordHistory)
     {
         if (_syncing || _vm == null) return;
         _vm.CommitEdit(ed =>
@@ -208,12 +257,14 @@ public partial class EditRailView : UserControl
             var cur = GetZone(ed.Adjustments.ColorBalance);
             var next = cur with { Luminance = lum };
             return ed with { Adjustments = ed.Adjustments with { ColorBalance = WithZone(ed.Adjustments.ColorBalance, next) } };
-        });
+        }, recordHistory: recordHistory);
     }
 
     private void OnHslBandChanged(object sender, SelectionChangedEventArgs e) => RefreshFromModel();
 
-    private void OnHslCommitted(double _)
+    private void OnHslCommitted(double _) => CommitHsl(recordHistory: true);
+
+    private void CommitHsl(bool recordHistory)
     {
         if (_syncing || _vm == null || CmbHslBand.SelectedItem is not HslBand hb) return;
         _vm.CommitEdit(ed => ed with
@@ -222,12 +273,14 @@ public partial class EditRailView : UserControl
             {
                 Hsl = ed.Adjustments.Hsl.WithBand(hb, new HslAdjustment(SldHslHue.Value, SldHslSat.Value, SldHslLum.Value))
             }
-        });
+        }, recordHistory: recordHistory);
     }
 
     private void OnMixerTargetChanged(object sender, SelectionChangedEventArgs e) => RefreshFromModel();
 
-    private void OnMixerCommitted(double _)
+    private void OnMixerCommitted(double _) => CommitMixer(recordHistory: true);
+
+    private void CommitMixer(bool recordHistory)
     {
         if (_syncing || _vm == null) return;
         var row = new ChannelMixerRow(SldMixR.Value, SldMixG.Value, SldMixB.Value);
@@ -240,7 +293,7 @@ public partial class EditRailView : UserControl
                 _ => ed.Adjustments.ChannelMixer with { Red = row }
             };
             return ed with { Adjustments = ed.Adjustments with { ChannelMixer = cm } };
-        });
+        }, recordHistory: recordHistory);
     }
 
     private void OnResetColour(object sender, RoutedEventArgs e) =>
@@ -303,10 +356,10 @@ public partial class EditRailView : UserControl
         });
     }
 
-    private void OnLutParamsChanged(object sender, RoutedEventArgs e) => CommitLutIntensity();
-    private void OnLutIntensityCommitted(double _) => CommitLutIntensity();
+    private void OnLutParamsChanged(object sender, RoutedEventArgs e) => CommitLutIntensity(recordHistory: true);
+    private void OnLutIntensityCommitted(double _) => CommitLutIntensity(recordHistory: true);
 
-    private void CommitLutIntensity()
+    private void CommitLutIntensity(bool recordHistory)
     {
         if (_syncing || _vm == null || _vm.Edit.Adjustments.Lut == null) return;
         _vm.CommitEdit(ed => ed with
@@ -315,7 +368,7 @@ public partial class EditRailView : UserControl
             {
                 Lut = ed.Adjustments.Lut! with { On = ChkLutOn.IsChecked == true, Intensity = SldLutIntensity.Value }
             }
-        });
+        }, recordHistory: recordHistory);
     }
 
     private void OnSoftFilterChanged(object sender, SelectionChangedEventArgs e)
@@ -326,7 +379,9 @@ public partial class EditRailView : UserControl
         _vm.CommitEdit(ed => ed with { Lens = ed.Lens with { Filter = filter, Strength = str } });
     }
 
-    private void OnLensL2Committed(double _)
+    private void OnLensL2Committed(double _) => CommitLensL2(recordHistory: true);
+
+    private void CommitLensL2(bool recordHistory)
     {
         if (_syncing || _vm == null) return;
         _vm.CommitEdit(ed => ed with
@@ -337,7 +392,7 @@ public partial class EditRailView : UserControl
                 VignetteMidpoint = SldVigMid.Value,
                 SharpenAmount = SldSharpenAmt.Value
             }
-        });
+        }, recordHistory: recordHistory);
     }
 
     private void OnCopySettings(object sender, RoutedEventArgs e) => _vm?.CopySettings();

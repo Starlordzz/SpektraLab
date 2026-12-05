@@ -133,4 +133,100 @@ public sealed class LiveVulkanSessionTests
         float deltaRemoved = restoredPx.Zip(basePx, (a, b) => Math.Abs(a - b)).Max();
         Assert.True(deltaRemoved < 0.02f, $"Expected removing Scene local layer to revert cleanly (delta={deltaRemoved:F4})");
     }
+
+    [Fact]
+    public async Task SolveSceneLatitudeAutoFitPopulatesRoomsAndChangesFrame()
+    {
+        using var scope = new TempDirScope();
+        using var engine = new EngineActor();
+        using var scheduler = new RenderScheduler();
+        var settings = new AppSettingsStore(scope.Paths);
+
+        const int w = 128, h = 96;
+        var rgb = new float[w * h * 3];
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                float u = (float)x / (w - 1);
+                // Span ~6 EV around mid-grey (0.025 to 1.6 linear) so slide film auto-fit activates pull-backs and fits cleanly.
+                float val = u < 0.35f ? 0.025f : (u > 0.65f ? 1.6f : 0.18f);
+                int idx = (y * w + x) * 3;
+                rgb[idx] = rgb[idx + 1] = rgb[idx + 2] = val;
+            }
+        }
+        using var synth = EngineActor.CreateFloatFrame(w, h, 3, rgb);
+        var edit = FrameEdit.CreateBorn("fujifilm_velvia_50", "kodak_supra_endura", new PixelSize(w, h), false) with
+        {
+            FilmEdge = new FilmEdgeSettings { Active = false },
+            DateBack = new DateBackSettings { Active = false }
+        };
+
+        await using var session = await OpenFrameSession.OpenSyntheticAsync(engine, scheduler, settings, synth, edit, new PixelSize(w, h));
+        float[] beforeHi = await session.SamplePixelAsync(0.85f, 0.5f);
+        float[] beforeSh = await session.SamplePixelAsync(0.15f, 0.5f);
+
+        var lat = await session.SolveSceneLatitudeAsync(null, null);
+        Assert.True(lat.CanFit, $"Expected valid auto-fit, got refusal: {lat.RefusalReason}");
+        Assert.True(lat.SolvedActive);
+        Assert.True(lat.SolvedHighlightPullBack > 0 || lat.SolvedShadowPullBack > 0);
+        Assert.True(lat.SolvedHighlightRoom > 0 || lat.SolvedShadowRoom > 0);
+        Assert.NotNull(lat.PlacedFractions);
+
+        var impossible = await session.SolveSceneLatitudeAsync(5.5, 5.5);
+        Assert.False(impossible.CanFit);
+        Assert.False(string.IsNullOrWhiteSpace(impossible.RefusalReason));
+
+        var next = edit with
+        {
+            Params = edit.Params with
+            {
+                SceneLatitude = edit.Params.SceneLatitude with
+                {
+                    Active = lat.SolvedActive,
+                    HighlightPullBack = lat.SolvedHighlightPullBack,
+                    ShadowPullBack = lat.SolvedShadowPullBack,
+                    HighlightKnee = lat.SolvedHighlightKnee,
+                    HighlightRoom = lat.SolvedHighlightRoom,
+                    ShadowKnee = lat.SolvedShadowKnee,
+                    ShadowRoom = lat.SolvedShadowRoom
+                }
+            }
+        };
+        await session.ApplyEditAsync(next);
+        Assert.True(session.Edit.Params.SceneLatitude.Active);
+
+        float[] afterHi = await session.SamplePixelAsync(0.85f, 0.5f);
+        float[] afterSh = await session.SamplePixelAsync(0.15f, 0.5f);
+        float maxDelta = Math.Max(
+            afterHi.Zip(beforeHi, (a, b) => Math.Abs(a - b)).Max(),
+            afterSh.Zip(beforeSh, (a, b) => Math.Abs(a - b)).Max());
+        Assert.True(maxDelta > 0.01f, $"Expected Scene Latitude Auto Fit to change rendered pixels (delta={maxDelta:F4})");
+    }
+
+    [Fact]
+    public async Task LivePrintReprintUsesCachedNegative()
+    {
+        using var scope = new TempDirScope();
+        using var engine = new EngineActor();
+        using var scheduler = new RenderScheduler();
+        var settings = new AppSettingsStore(scope.Paths);
+
+        using var synth = SyntheticFrames.CreateColorCheckerFrame(149, 100);
+        var edit = FrameEdit.CreateBorn("kodak_portra_400", "kodak_supra_endura", new PixelSize(149, 100), false) with
+        {
+            FilmEdge = new FilmEdgeSettings { Active = false },
+            DateBack = new DateBackSettings { Active = false }
+        };
+
+        await using var session = await OpenFrameSession.OpenSyntheticAsync(engine, scheduler, settings, synth, edit, new PixelSize(149, 100));
+        float[] before = await session.SamplePixelAsync(0.5f, 0.5f);
+
+        await session.ApplyEditAsync(edit with { Params = edit.Params with { PrintBrightnessStops = 0.5 } });
+        Assert.True(session.LastRenderWasReprint);
+
+        float[] after = await session.SamplePixelAsync(0.5f, 0.5f);
+        float delta = after.Zip(before, (a, b) => Math.Abs(a - b)).Max();
+        Assert.True(delta > 0.02f, $"Expected reprint brightness shift to alter developed output (delta={delta:F4})");
+    }
 }

@@ -73,6 +73,7 @@ $coreResSrc = Join-Path $RepoRoot 'app\SpektraLabWin\src\SpektraLab.Core\Resourc
 Get-ChildItem -Path $coreResSrc -Filter 'Strings.*.json' -File | ForEach-Object {
     Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $resDst $_.Name) -Force
 }
+Copy-Item -LiteralPath (Join-Path $coreResSrc 'StockDescriptions.json') -Destination (Join-Path $resDst 'StockDescriptions.json') -Force
 foreach ($macAsset in @('StockCatalog.json', 'DIView-Cineon-to-ProPhoto.cube')) {
     $src = Join-Path $RepoRoot "app\SpektraLab\Resources\$macAsset"
     $dst = Join-Path $resDst $macAsset
@@ -99,6 +100,7 @@ $requiredFiles = @(
     'EngineResources\spektralab_constants.bin',
     'EngineResources\PRODUCT_PROFILES_NOTICE.md',
     'Resources\StockCatalog.json',
+    'Resources\StockDescriptions.json',
     'Resources\Strings.en.json',
     'Resources\Strings.zh-Hans.json',
     'Resources\Strings.zh-Hant.json',

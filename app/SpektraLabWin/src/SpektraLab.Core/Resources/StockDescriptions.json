@@ -1,0 +1,782 @@
+{
+  "cinestill_800t": {
+    "en": "ISO 800 tungsten (3200K) film with remjet removed, famed for cool nights and red highlight halation.",
+    "ja": "レムジェットを除去した ISO 800 タングステン（3200K）フィルム。光源周りの赤いハレーションが象徴。",
+    "zh-Hans": "ISO 800 灯光型（3200K）去碳层电影负片，夜景偏冷调且高光伴随标志性红晕光渗。",
+    "zh-Hant": "ISO 800 燈光型（3200K）去碳層電影負片，夜景偏冷調且高光伴隨標誌性紅暈光滲。"
+  },
+  "fujifilm_200": {
+    "en": "Modern US-made Fuji 200 emulsion blending golden midtone warmth with crisp everyday snapshot contrast.",
+    "ja": "現行米国製造の Fujifilm 200。暖かな中間調と歯切れよいコントラストで日常を明るく描く。",
+    "zh-Hans": "现产美产新版 Fujifilm 200 负片，融合温润金黄色调与清晰日常反差，色彩明亮而有胶片味。",
+    "zh-Hant": "現產美產新版 Fujifilm 200 負片，融合溫潤金黃色調與清晰日常反差，色彩明亮而有膠片味。"
+  },
+  "fujifilm_400": {
+    "en": "Modern US-made Fuji 400 daylight negative pairing fast shutter versatility with warm contrast and brisk grain.",
+    "ja": "現行米国製造の ISO 400 デイライトネガ。扱いやすい高感度と暖かくメリハリのある発色。",
+    "zh-Hans": "现产美产新版 Fujifilm 400 负片，兼顾高速快门实用性与偏暖饱满对比，适合多场景日常拍摄。",
+    "zh-Hant": "現產美產新版 Fujifilm 400 負片，兼顧高速快門實用性與偏暖飽滿對比，適合多場景日常拍攝。"
+  },
+  "fujifilm_64t_type_ii": {
+    "en": "Fine-grain tungsten (3100K) ISO 64 E-6 transparency tuned for accurate studio and architectural lighting.",
+    "ja": "3100K タングステン設計の微粒子プロポジ。建築室内やスタジオ静物の忠実な色再現に。",
+    "zh-Hans": "细颗粒 3100K 灯光型专业正片 Fujichrome 64T II，建筑室内与静物微距下白炽灯光色还原精准。",
+    "zh-Hant": "細顆粒 3100K 燈光型專業正片 Fujichrome 64T II，建築室內與靜物微距下白熾燈光色還原精準。"
+  },
+  "fujifilm_astia_100f": {
+    "en": "Soft-contrast ISO 100 portrait and fashion slide prized for silky skin and gentle highlight shoulder.",
+    "ja": "リバーサル随一の滑らかな肌色階調と穏やかなハイライトを持つファッション・人物用 Astia 100F。",
+    "zh-Hans": "极品人像时尚正片 Astia 100F，正片中罕见的柔和反差与柔顺肤色过渡，颗粒同样极微细。",
+    "zh-Hant": "極品人像時尚正片 Astia 100F，正片中罕見的柔和反差與柔順膚色過渡，顆粒同樣極微細。"
+  },
+  "fujifilm_c200": {
+    "en": "Classic ISO 200 daylight budget negative featuring signature Fuji emerald greens and crisp everyday tones.",
+    "ja": "富士フイルム定番の ISO 200 デイライトネガ。爽やかなエメラルドグリーンと軽やかな階調。",
+    "zh-Hans": "富士经典日光入门负片 C200，绿调清新雅致、日常反差适中，展现典型日式日常胶片色感。",
+    "zh-Hant": "富士經典日光入門負片 C200，綠調清新雅緻、日常反差適中，展現典型日式日常膠片色感。"
+  },
+  "fujifilm_crystal_archive_typeii": {
+    "en": "Long-life daylight RA-4 colour paper known for cool clean whites, vivid emerald greens, and fine tonal separation.",
+    "ja": "長期保存性に優れた RA-4 印画紙。澄んだ白、鮮やかな緑、繊細な階調分離が特長。",
+    "zh-Hans": "高耐保存日光型 RA-4 相纸，白场清透微冷、青绿色彩鲜活、中间调层次细腻。",
+    "zh-Hant": "高耐保存日光型 RA-4 相紙，白場清透微冷、青綠色彩鮮活、中間調層次細膩。"
+  },
+  "fujifilm_eterna_250": {
+    "en": "Soft-graded Fuji cinema tungsten negative renowned for subtle muted colour and creamy cyan-green highlights.",
+    "ja": "控えめな彩度と青緑がかった柔らかなハイライトで日本映画の空気感を描く Eterna 250（3200K）。",
+    "zh-Hans": "富士电影名卷 Eterna 250（3200K），以温和灰调、内敛饱和与清冷青绿高光构建经典日影美学。",
+    "zh-Hant": "富士電影名卷 Eterna 250（3200K），以溫和灰調、內斂飽和與清冷青綠高光建構經典日影美學。"
+  },
+  "fujifilm_eterna_250d": {
+    "en": "Daylight (5500K) Fuji Eterna negative offering low-contrast pastel foliage and refined calm skin tones.",
+    "ja": "穏やかなパステル調の緑と落ち着いた肌色をもたらす昼光用（5500K）Eterna 250D。",
+    "zh-Hans": "日光版 Eterna 250D（5500K）电影负片，影调平缓清润、肤色克制细腻、绿色温婉不过艳。",
+    "zh-Hant": "日光版 Eterna 250D（5500K）電影負片，影調平緩清潤、膚色克制細膩、綠色溫婉不過豔。"
+  },
+  "fujifilm_eterna_400": {
+    "en": "Earlier Fuji Eterna ISO 400 tungsten negative delivering smooth atmospheric shadows and classic indie poise.",
+    "ja": "柔らかな暗部と落ち着いた寒色基調でインディペンデント映画のような質感を生む Eterna 400。",
+    "zh-Hans": "早年 ISO 400 灯光型 Eterna 400，对比温和舒展、暗部顺滑清冷，散发浓郁日式独立电影质感。",
+    "zh-Hant": "早年 ISO 400 燈光型 Eterna 400，對比溫和舒展、暗部順滑清冷，散發濃郁日式獨立電影質感。"
+  },
+  "fujifilm_eterna_500": {
+    "en": "High-speed ISO 500 tungsten Eterna negative prized for gentle highlight roll-off and cool night ambience.",
+    "ja": "滑らかなハイライトロールオフと澄んだ青みで夜の情景を情緒豊かに描く Eterna 500。",
+    "zh-Hans": "富士高感电影主力 Eterna 500（3200K），高光过渡柔和不刺眼，擅长表现夜色、雨景与内敛情绪。",
+    "zh-Hant": "富士高感電影主力 Eterna 500（3200K），高光過渡柔和不刺眼，擅長表現夜色、雨景與內斂情緒。"
+  },
+  "fujifilm_eterna_vivid_160": {
+    "en": "Punchy Eterna Vivid 160 cinema negative boosting primary saturation and contrast while keeping Eterna finesse.",
+    "ja": "Eterna の洗練された階調を保ちつつ彩度とコントラストを高めた Vivid 160（3200K）。",
+    "zh-Hans": "高反差高饱和版 Eterna Vivid 160（3200K），兼具商业明艳色彩与扎实黑位，适合风格化叙事大片。",
+    "zh-Hant": "高反差高飽和版 Eterna Vivid 160（3200K），兼具商業明豔色彩與紮實黑位，適合風格化敘事大片。"
+  },
+  "fujifilm_f_64d": {
+    "en": "Ultra-fine-grain Fuji F-series ISO 64 daylight cinema negative yielding delicate pastel colour and crisp clarity.",
+    "ja": "極めて細かい粒状性と上品なパステル発色を誇る昼光用低感度シネマネガ F-64D（ISO 64）。",
+    "zh-Hans": "超细颗粒低感富士 F-64D（5500K）电影卷，画面精致通透、绿青与柔调色彩带着胶片黄金时代的优雅。",
+    "zh-Hant": "超細顆粒低感富士 F-64D（5500K）電影卷，畫面精緻通透、綠青與柔調色彩帶著膠片黃金時代的優雅。"
+  },
+  "fujifilm_neopan_1600": {
+    "en": "Cult high-speed ISO 1600 documentary B&W negative pairing steep contrast with sharp compact shadow grain.",
+    "ja": "伝説の高感度スナップ用モノクロ Neopan 1600。鋭いコントラストと締まった暗部粒子が日本スナップの代名詞。",
+    "zh-Hans": "传奇高速黑白名卷 Neopan 1600（Super Presto），陡峭高反差搭配细致利落的暗部颗粒，是日本街头写实灵魂。",
+    "zh-Hant": "傳奇高速黑白名卷 Neopan 1600（Super Presto），陡峭高反差搭配細緻俐落的暗部顆粒，是日本街頭寫實靈魂。"
+  },
+  "fujifilm_neopan_400": {
+    "en": "Classic Presto ISO 400 monochrome negative prized for crisp street contrast, deep blacks, and tight grain.",
+    "ja": "名門モノクロ Neopan 400 Presto。街撮りに最適な歯切れよい黒と繊細にまとまった粒状性を誇る。",
+    "zh-Hans": "备受赞誉的停产街拍黑白名卷 Neopan 400 Presto，反差凌厉干脆、黑位扎实而颗粒比一般传统卷更精细。",
+    "zh-Hant": "備受讚譽的停產街拍黑白名卷 Neopan 400 Presto，反差凌厲乾脆、黑位紮實而顆粒比一般傳統卷更精細。"
+  },
+  "fujifilm_neopan_acros_100_ii": {
+    "en": "Orthopanchromatic ISO 100 B&W negative famed for microscopic grain, deep blacks, and long-exposure stability.",
+    "ja": "世界最高水準の微粒子性と深い黒、長時間露光耐性を誇る正全色モノクロネガ Acros 100 II。",
+    "zh-Hans": "正全色（弱感红）黑白神卷 Acros 100 II，颗粒几乎不可见、黑位深沉锐利且耐长曝极佳。",
+    "zh-Hant": "正全色（弱感紅）黑白神卷 Acros 100 II，顆粒幾乎不可見、黑位深沉銳利且耐長曝極佳。"
+  },
+  "fujifilm_nexia_400": {
+    "en": "APS-system ISO 400 negative tailored for overcast daylight, indoor flash, and punchy casual snapshots.",
+    "ja": "曇天やフラッシュ撮影にも対応する APS 用 ISO 400 ネガ。メリハリのある日常描写が特徴。",
+    "zh-Hans": "APS 规格 Nexia 400 负片，兼顾阴天与室内闪光补光，反差鲜明而富于抓拍活力。",
+    "zh-Hant": "APS 規格 Nexia 400 負片，兼顧陰天與室內閃光補光，反差鮮明而富於抓拍活力。"
+  },
+  "fujifilm_nexia_800": {
+    "en": "APS-system fast ISO 800 negative made for dim interiors, adding lively vintage grain texture.",
+    "ja": "暗所向けの APS 高感度 ISO 800 ネガ。ヴィンテージ感のある豊かな粒状性を備える。",
+    "zh-Hans": "APS 规格高感卷 Nexia 800，专为室内弱光与运动设计，呈现明显而富有年代感的颗粒纹理。",
+    "zh-Hant": "APS 規格高感卷 Nexia 800，專為室內弱光與運動設計，呈現明顯而富有年代感的顆粒紋理。"
+  },
+  "fujifilm_nexia_a200": {
+    "en": "APS-system ISO 200 daylight negative with pleasant neutral colour and bright casual snapshot contrast.",
+    "ja": "APS システム用 ISO 200 デイライトネガ。明るく素直な発色で2000年前後の軽快な写真表現に。",
+    "zh-Hans": "APS 规格 Nexia A200 彩色负片，影调明朗干净、还原中性偏自然，带着千禧年紧凑相机的轻快气韵。",
+    "zh-Hant": "APS 規格 Nexia A200 彩色負片，影調明朗乾淨、還原中性偏自然，帶著千禧年緊湊相機的輕快氣韻。"
+  },
+  "fujifilm_npl_160": {
+    "en": "Tungsten-balanced (3100K) ISO 160 long-exposure pro negative resisting reciprocity shift indoors or at night.",
+    "ja": "3100K タングステン設計・長時間露光対応のプロネガ。室内照明や夜景建築の長時間撮影に好適。",
+    "zh-Hans": "专业灯光型（3100K）长曝光负片 NPL 160，耐倒易律失效出色，适合棚内灯光与夜景建筑长曝。",
+    "zh-Hant": "專業燈光型（3100K）長曝光負片 NPL 160，耐倒易律失效出色，適合棚內燈光與夜景建築長曝。"
+  },
+  "fujifilm_pro_160c": {
+    "en": "Fine-grain ISO 160 higher-contrast negative offering crisp saturation for commercial and architecture.",
+    "ja": "Pro 160S と同等の微粒子性を保ちながらコントラストと彩度を高めた商業・ロケ向け ISO 160 ネガ。",
+    "zh-Hans": "高反差版 Pro 160C 专业负片，同样细腻画质下拥有更饱满色彩与对比，适合商业与晴天建筑。",
+    "zh-Hant": "高反差版 Pro 160C 專業負片，同樣細膩畫質下擁有更飽滿色彩與對比，適合商業與晴天建築。"
+  },
+  "fujifilm_pro_160s": {
+    "en": "Fine-grain ISO 160 soft-contrast portrait negative producing delicate skin and airy luminous highlights.",
+    "ja": "柔らかなコントラストと透明感のある肌色を生む微粒子ポートレート用 ISO 160 ネガ。",
+    "zh-Hans": "低反差细腻人像专业负片 Pro 160S，颗粒细微、皮肤柔润亮泽，最适合户外柔光婚礼人像。",
+    "zh-Hant": "低反差細膩人像專業負片 Pro 160S，顆粒細微、皮膚柔潤亮澤，最適合戶外柔光婚禮人像。"
+  },
+  "fujifilm_pro_400h": {
+    "en": "ISO 400 portrait negative using a fourth cyan layer for airy pastel greens and neutral highlights.",
+    "ja": "第4感色層により軽やかなパステルグリーンと透明感のあるハイライトを描く ISO 400 人像ネガ。",
+    "zh-Hans": "ISO 400 专业人像负片，第四感色层造就清透青绿空气感、柔美粉彩与干净肤色。",
+    "zh-Hant": "ISO 400 專業人像負片，第四感色層造就清透青綠空氣感、柔美粉彩與乾淨膚色。"
+  },
+  "fujifilm_pro_800z": {
+    "en": "High-speed ISO 800 portrait negative delivering supple skin, cool shadow separation, and mixed-light poise.",
+    "ja": "高感度 ISO 800 ながら滑らかな肌色と澄んだ寒色系シャドウを保つウエディング向けプロネガ。",
+    "zh-Hans": "高速婚礼/人像专业负片 Pro 800Z，高感下依然保持细腻肤色与清冷纯净暗部，混光下极稳定。",
+    "zh-Hant": "高速婚禮/人像專業負片 Pro 800Z，高感下依然保持細膩膚色與清冷純淨暗部，混光下極穩定。"
+  },
+  "fujifilm_provia_100f": {
+    "en": "Reference-grade ISO 100 daylight E-6 slide combining ultra-fine grain, neutral fidelity, and cool clarity.",
+    "ja": "基準となるプロ仕様 ISO 100 リバーサル。極めて微細な粒子と忠実・クリアな色再現を備える。",
+    "zh-Hans": "基准级专业正片 Fujifilm Provia 100F，颗粒超细微、色彩忠实中正且高光冷冽通透，适配全题材。",
+    "zh-Hant": "基準級專業正片 Fujifilm Provia 100F，顆粒超細微、色彩忠實中正且高光冷冽通透，適配全題材。"
+  },
+  "fujifilm_provia_400f": {
+    "en": "Fast ISO 400 daylight E-6 slide combining Provia colour neutrality with agile outdoor shutter speeds.",
+    "ja": "Provia 系統の中立な発色を保ちつつ動体・屋外スナップ対応の高感度を備えた ISO 400 ポジ。",
+    "zh-Hans": "高速正片 Provia 400F，延续 Provia 系列中正准确的色彩，同时提供生态、体育抓拍所需的感光度。",
+    "zh-Hant": "高速正片 Provia 400F，延續 Provia 系列中正準確的色彩，同時提供生態、體育抓拍所需的感光度。"
+  },
+  "fujifilm_reala_500d": {
+    "en": "Rare four-layer ISO 500 daylight cinema negative delivering natural colour under harsh fluorescent/mixed light.",
+    "ja": "第4感色層により蛍光灯などの難しい混合光下でも自然な色再現を保つ希少な高速 Reala 500D。",
+    "zh-Hans": "搭载第四感色层的珍稀电影卷 Reala 500D，即使在荧光与混杂光源下也能维持极为自然准确的肤色与绿调。",
+    "zh-Hant": "搭載第四感色層的珍稀電影卷 Reala 500D，即使在螢光與混雜光源下也能維持極為自然準確的膚色與綠調。"
+  },
+  "fujifilm_sensia_100": {
+    "en": "Natural consumer ISO 100 daylight slide sharing Astia-like smooth skin and gentle everyday contrast.",
+    "ja": "Astia に通じる穏やかな発色と自然な肌色再現を備えた一般向け ISO 100 デイライトポジ。",
+    "zh-Hans": "消费级经典日光正片 Sensia 100，承袭 Astia 般温和清甜的色感与柔顺人像肤色，十分耐看。",
+    "zh-Hant": "消費級經典日光正片 Sensia 100，承襲 Astia 般溫和清甜的色感與柔順人像膚色，十分耐看。"
+  },
+  "fujifilm_sensia_200": {
+    "en": "Versatile ISO 200 consumer daylight slide offering clean travel hues and crisp portable camera ease.",
+    "ja": "旅行スナップに扱いやすい ISO 200 一般用ポジ。クセのない爽やかな色調と程よい粒状性を持つ。",
+    "zh-Hans": "ISO 200 日光旅行正片 Sensia 200，色调明快柔和，颗粒可控，阴晴多变旅行抓拍从容优雅。",
+    "zh-Hant": "ISO 200 日光旅行正片 Sensia 200，色調明快柔和，顆粒可控，陰晴多變旅行抓拍從容優雅。"
+  },
+  "fujifilm_sensia_400": {
+    "en": "High-speed ISO 400 consumer slide offering lively contrast and distinct grain for handheld low light.",
+    "ja": "手持ちや暗所向けの一般用 ISO 400 デイライトポジ。軽快なコントラストと明確な粒状感が特長。",
+    "zh-Hans": "ISO 400 高速民用正片 Sensia 400，提供暗光手持速度与鲜明反差，带明朗胶片粒子质感。",
+    "zh-Hant": "ISO 400 高速民用正片 Sensia 400，提供暗光手持速度與鮮明反差，帶明朗膠片粒子質感。"
+  },
+  "fujifilm_superia_100": {
+    "en": "Clean ISO 100 daylight consumer negative delivering very fine grain and cool, crisp outdoor hues.",
+    "ja": "微粒子でクリアな青と緑の抜けを持つ往年の ISO 100 デイライトネガ。",
+    "zh-Hans": "停产佳品 Superia 100，颗粒细致紧实，晴天下蓝绿冷色调干净利落，极适合日常晴景与出行。",
+    "zh-Hant": "停產佳品 Superia 100，顆粒細緻緊實，晴天下藍綠冷色調乾淨俐落，極適合日常晴景與出行。"
+  },
+  "fujifilm_superia_1600": {
+    "en": "High-sensitivity ISO 1600 low-light street negative delivering moody shadow grain and concert-ready speed.",
+    "ja": "暗所スナップやライブ撮影向けの希少な ISO 1600 ネガ。雰囲気のある粒状感とクールな暗部が特長。",
+    "zh-Hans": "稀缺高感街拍卷 Superia 1600，暗夜与室内舞台无需闪光灯，保留丰富氛围颗粒与青调冷感暗部。",
+    "zh-Hant": "稀缺高感街拍卷 Superia 1600，暗夜與室內舞台無需閃光燈，保留豐富氛圍顆粒與青調冷感暗部。"
+  },
+  "fujifilm_superia_200": {
+    "en": "Balanced ISO 200 everyday negative known for clean sky blues, lively greens, and brisk snapshot contrast.",
+    "ja": "澄んだ空と軽快な緑、程よいコントラストを備えた万能デイライト ISO 200 ネガ。",
+    "zh-Hans": "经典 Superia 200，对比清晰、蓝天清澈、绿色偏冷萃且不过艳，全天候抓拍色彩耐看。",
+    "zh-Hant": "經典 Superia 200，對比清晰、藍天清澈、綠色偏冷萃且不過豔，全天候抓拍色彩耐看。"
+  },
+  "fujifilm_superia_reala": {
+    "en": "Legendary ISO 100 four-layer negative revered for microscopic grain and true-to-life greens under mixed light.",
+    "ja": "伝説的4層感色設計により極小の粒状性と肉眼に忠実な緑・肌色を実現した銘ネガ（ISO 100）。",
+    "zh-Hans": "传奇四层感色技术负片 Reala 100，颗粒近乎消失、绿意与肤色极度忠实自然，被誉为富士巅峰民用卷。",
+    "zh-Hant": "傳奇四層感色技術負片 Reala 100，顆粒近乎消失、綠意與膚色極度忠實自然，被譽為富士巔峰民用卷。"
+  },
+  "fujifilm_superia_xtra_800": {
+    "en": "Fast ISO 800 4-layer street and indoor negative balancing vivid night colour with punchy shadow weight.",
+    "ja": "第4感色層で蛍光灯や夜景のネオンを鮮やかに捉える高速 ISO 800 ストリートネガ。",
+    "zh-Hans": "Superia X-TRA 800（同 Venus 800 血统），四层感色应对室内荧光与霓虹夜拍极具质感与高感颗粒。",
+    "zh-Hant": "Superia X-TRA 800（同 Venus 800 血統），四層感色應對室內螢光與霓虹夜拍極具質感與高感顆粒。"
+  },
+  "fujifilm_true_definition_400": {
+    "en": "Natural-palette ISO 400 consumer negative toned down from vivid films for truer everyday skin tones.",
+    "ja": "過度な発色を抑え、日常光下での自然で正確な肌色と階調を重視した ISO 400 ネガ。",
+    "zh-Hans": "True Definition 400 彩色负片，有意收敛过艳色彩，强光与日常室内均可获平和自然的肤色还原。",
+    "zh-Hant": "True Definition 400 彩色負片，有意收斂過豔色彩，強光與日常室內均可獲平和自然的膚色還原。"
+  },
+  "fujifilm_velvia_100": {
+    "en": "Modern ISO 100 high-saturation landscape slide delivering deep reds, purples, and punchy contrast.",
+    "ja": "夕景の赤や紫を鮮烈に描き出す現代的高彩度風景ポジ Velvia 100。緻密な粒状性も魅力。",
+    "zh-Hans": "高饱和风光正片 Velvia 100（RVP 100），红紫暮色表现尤为夺目，兼顾高反差与细腻颗粒。",
+    "zh-Hant": "高飽和風光正片 Velvia 100（RVP 100），紅紫暮色表現尤為奪目，兼顧高反差與細膩顆粒。"
+  },
+  "fujifilm_velvia_100f": {
+    "en": "Slightly calmer-palette Velvia 100F retaining Velvia shadow depth alongside truer skin and foliage tones.",
+    "ja": "Velvia の深い締まりを残しつつ肌色や葉色をやや現実的に抑えたバランス型 Velvia 100F。",
+    "zh-Hans": "更趋写实的 Velvia 100F 正片，保留 Velvia 标志性扎实黑位同时收紧过饱和红橙，适合风光兼人物。",
+    "zh-Hant": "更趨寫實的 Velvia 100F 正片，保留 Velvia 標誌性紮實黑位同時收緊過飽和紅橙，適合風光兼人物。"
+  },
+  "fujifilm_velvia_50": {
+    "en": "Legendary ISO 50 landscape transparency revered for lush emerald greens and jewel-toned saturation.",
+    "ja": "風景写真の王道 Velvia 50。深みのあるエメラルドグリーンと宝石のように濃密な彩度を誇る。",
+    "zh-Hans": "风景正片之王 Velvia 50（RVP 50），浓艳深沉的绿松石、翠绿草木与高反差造就殿堂级自然摄影色彩。",
+    "zh-Hant": "風景正片之王 Velvia 50（RVP 50），濃豔深沉的綠松石、翠綠草木與高反差造就殿堂級自然攝影色彩。"
+  },
+  "fujifilm_xtra_400": {
+    "en": "Classic Superia X-TRA 400 with 4th cyan layer, cool shadows, and vibrant everyday contrast.",
+    "ja": "第4感色層で混合光に強く、涼しげなシャドウと鮮やかな発色が持ち味の Superia X-TRA 400。",
+    "zh-Hans": "经典 Superia X-TRA 400，第四感色层兼顾混合光修正，暗部带清冷青调、色彩鲜活生动。",
+    "zh-Hant": "經典 Superia X-TRA 400，第四感色層兼顧混合光修正，暗部帶清冷青調、色彩鮮活生動。"
+  },
+  "ilford_delta_100": {
+    "en": "Modern core-shell ISO 100 B&W negative combining ultra-fine grain with crisp contemporary tonal separation.",
+    "ja": "コアシェル型粒子により極めて微細な描写と現代的でクリアな階調分離を叶える ISO 100 モノクロ。",
+    "zh-Hans": "现代核壳乳剂细颗粒黑白负片 Delta 100，在极高清晰度下兼具通透利落的明暗分离与顺滑灰调。",
+    "zh-Hant": "現代核殼乳劑細顆粒黑白負片 Delta 100，在極高清晰度下兼具通透俐落的明暗分離與順滑灰調。"
+  },
+  "ilford_delta_3200": {
+    "en": "Ultra-high-speed low-light monochrome negative delivering expressive coarse grain and atmospheric dark shadows.",
+    "ja": "暗所撮影向けの超高速モノクロ。大胆で表現力豊かな粒状性と重厚なシャドウを描く。",
+    "zh-Hans": "极弱光高速黑白负片 Delta 3200，具备张扬而富于表现力的大颗粒与深邃暗夜氛围，适合舞台与街拍。",
+    "zh-Hant": "極弱光高速黑白負片 Delta 3200，具備張揚而富於表現力的大顆粒與深邃暗夜氛圍，適合舞台與街拍。"
+  },
+  "ilford_delta_400": {
+    "en": "Modern tabular-grain ISO 400 B&W negative providing finer grain than HP5 Plus with brisk midtone clarity.",
+    "ja": "HP5 Plus より細かく引き締まった粒状性と明快な中間階調を備えた現代型 ISO 400 モノクロ。",
+    "zh-Hans": "现代平板颗粒高感黑白卷 Delta 400，颗粒较 HP5 Plus 更细密紧实，反差清晰明快。",
+    "zh-Hant": "現代平板顆粒高感黑白卷 Delta 400，顆粒較 HP5 Plus 更細密緊實，反差清晰明快。"
+  },
+  "ilford_fp4_plus_125": {
+    "en": "Medium-speed ISO 125 all-purpose B&W negative delivering broad tonal range and refined classic grain.",
+    "ja": "繊細なクラシック粒状性と豊かな中階調を両立した中感度オールラウンダー（ISO 125 モノクロ）。",
+    "zh-Hans": "全能中速黑白负片 FP4 Plus 125，颗粒精细有质感、中间调层次绵密丰富，兼顾人像、建筑与风光。",
+    "zh-Hant": "全能中速黑白負片 FP4 Plus 125，顆粒精細有質感、中間調層次綿密豐富，兼顧人像、建築與風光。"
+  },
+  "ilford_hp5_plus_400": {
+    "en": "Versatile cubic-grain ISO 400 B&W negative offering wide exposure latitude, forgiving midtones, and easy pushing.",
+    "ja": "広いラティチュードと穏やかな中間階調、優れた増感耐性を持つ伝統的立方体粒子の ISO 400 モノクロ。",
+    "zh-Hans": "万能传统颗粒黑白负片 Ilford HP5 Plus 400，灰阶丰富宽容、宽容度极大且极其耐迫冲，日常纪实首选。",
+    "zh-Hant": "萬能傳統顆粒黑白負片 Ilford HP5 Plus 400，灰階豐富寬容、寬容度極大且極其耐迫沖，日常紀實首選。"
+  },
+  "ilford_multigrade_iv_rc": {
+    "en": "Neutral variable-contrast resin-coated monochrome paper with smooth midtone gradation and clean whites.",
+    "ja": "ニュートラル調の多階調 RC モノクロ印画紙。滑らかな中間階調と純白のハイライトが得られる。",
+    "zh-Hans": "经典中性色调涂塑可变反差黑白相纸，中间调平滑细腻、高光白场纯净。",
+    "zh-Hant": "經典中性色調塗塑可變反差黑白相紙，中間調平滑細膩、高光白場純淨。"
+  },
+  "ilford_ortho_plus_80": {
+    "en": "Blue-green orthochromatic ISO 80 monochrome film blind to red, carving dramatic skin texture and dark lips.",
+    "ja": "赤色に感度を持たないオルソクロマティック ISO 80。深い唇の色味と立体的な陰影でクラシックな肖像表現に。",
+    "zh-Hans": "正色感光（对红光不敏）黑白胶片 Ortho Plus 80，使唇色深沉、肤质纹理立体突显，极具古典肖像与景观感。",
+    "zh-Hant": "正色感光（對紅光不敏）黑白膠片 Ortho Plus 80，使唇色深沉、膚質紋理立體突顯，極具古典肖像與景觀感。"
+  },
+  "ilford_pan_f_plus_50": {
+    "en": "Ultra-slow ISO 50 fine-grain B&W negative producing razor-sharp tonality, smooth highlights, and velvety blacks.",
+    "ja": "超高解像・超微粒子の低感度 ISO 50 モノクロ。緻密なハイライトとベルベットのような黒が得られる。",
+    "zh-Hans": "超低感精微黑白负片 Pan F Plus 50，颗粒极细、高光与暗部如丝绒般扎实锐利，适合晴景与三脚架静物。",
+    "zh-Hant": "超低感精微黑白負片 Pan F Plus 50，顆粒極細、高光與暗部如絲絨般紮實銳利，適合晴景與三腳架靜物。"
+  },
+  "ilford_sfx_200": {
+    "en": "Extended-red-sensitivity ISO 200 monochrome film brightening skin and darkening blue skies toward infrared feel.",
+    "ja": "赤色域への感度を高めた ISO 200 特殊モノクロ。青空を深く落とし肌を明るく描く赤外線調表現に対応。",
+    "zh-Hans": "扩展红敏特效黑白负片 SFX 200，日常使用已呈现戏剧暗蓝天与亮洁人像肤色，加配滤镜可呈红外效果。",
+    "zh-Hant": "擴展紅敏特效黑白負片 SFX 200，日常使用已呈現戲劇暗藍天與亮潔人像膚色，加配濾鏡可呈紅外效果。"
+  },
+  "ilford_xp2_super_400": {
+    "en": "Chromogenic C-41-processed ISO 400 B&W negative offering nearly grainless creamy highlights and wide latitude.",
+    "ja": "C-41 現像対応の発色型モノクロ XP2 Super 400。極めて少ない粒状性と非常に広い過露光耐性が魅力。",
+    "zh-Hans": "可按 C-41 彩负冲洗的色染黑白胶片 XP2 Super 400，高光温润少颗粒，过曝越充分画质越细腻奶油。",
+    "zh-Hant": "可按 C-41 彩負沖洗的色染黑白膠片 XP2 Super 400，高光溫潤少顆粒，過曝越充分畫質越細膩奶油。"
+  },
+  "kodak_2383": {
+    "en": "Classic 35mm cinema positive print film creating deep S-curve blacks, dense midtones, and theatrical contrast.",
+    "ja": "定番の 35mm シネマプリントフィルム。重厚な黒と劇場の S 字コントラストを生む。",
+    "zh-Hans": "经典 35mm 电影正片拷贝胶片，具有标志性 S 型曲线、厚实暗部密度与浓郁银幕反差。",
+    "zh-Hant": "經典 35mm 電影正片拷貝膠片，具有標誌性 S 型曲線、厚實暗部密度與濃郁銀幕反差。"
+  },
+  "kodak_2393": {
+    "en": "High-contrast premier cinema print film offering ultra-deep D-max blacks and bold saturated primaries.",
+    "ja": "高コントラストのプレミア・シネマプリント。極めて深い D-max と鮮烈な原色表現を備える。",
+    "zh-Hans": "高端高反差电影拷贝胶片，最大黑密度更深沉、三原色浓郁饱满，银幕戏剧感极强。",
+    "zh-Hant": "高端高反差電影拷貝膠片，最大黑密度更深沉、三原色濃郁飽滿，銀幕戲劇感極強。"
+  },
+  "kodak_double_x_5222": {
+    "en": "Iconic ISO 250 B&W 35mm cinema negative producing stark silver-screen contrast and rich charcoal blacks.",
+    "ja": "名作映画で愛された 35mm 白黒シネマネガ 5222。重厚な銀幕コントラストと豊かな黒の階調を描く。",
+    "zh-Hans": "经典好莱坞黑白电影胶片 Double-X 5222（EI 250），硬朗银幕反差与饱满炭黑成就纯粹黑白影像质感。",
+    "zh-Hant": "經典好萊塢黑白電影膠片 Double-X 5222（EI 250），硬朗銀幕反差與飽滿炭黑成就純粹黑白影像質感。"
+  },
+  "kodak_ektachrome_100": {
+    "en": "Modern Ektachrome E100 ISO 100 daylight E-6 slide offering neutral whites, crisp cool blues, and ultra-fine detail.",
+    "ja": "現行の E-6 デイライトリバーサル E100。澄んだ白、クールな青、極めて精細な描写が持ち味。",
+    "zh-Hans": "现产 Kodak Ektachrome E100（E-6 反转正片），白场中性微冷、蓝调通透清澈、高光细节锐利。",
+    "zh-Hant": "現產 Kodak Ektachrome E100（E-6 反轉正片），白場中性微冷、藍調通透清澈、高光細節銳利。"
+  },
+  "kodak_ektachrome_100_plus": {
+    "en": "Vintage EPP 100 Plus daylight slide offering gently warmed flesh tones and pleasing mid-saturation snap.",
+    "ja": "EPR の中立性を保ちつつ温かな肌色と程よい彩度の張りを加えた往年の E-6 スライド EPP 100 Plus。",
+    "zh-Hans": "经典正片 EPP 100 Plus，肤色比 EPR 略带健康暖意，色彩微微提艳而依然保持干净职业灰阶。",
+    "zh-Hant": "經典正片 EPP 100 Plus，膚色比 EPR 略帶健康暖意，色彩微微提豔而依然保持乾淨職業灰階。"
+  },
+  "kodak_ektachrome_100d_7294": {
+    "en": "Motion-picture daylight (5500K) ISO 100 E-6 reversal yielding vivid silver-screen blues and crisp contrast.",
+    "ja": "映画用 5500K リバーサル 7294（100D）。冴えた青と引き締まったシネマ調コントラストが特徴。",
+    "zh-Hans": "电影正片 7294（Ektachrome 100D），日光 5500K 校色，画面清亮鲜明、冷蓝色极富戏剧电影感。",
+    "zh-Hant": "電影正片 7294（Ektachrome 100D），日光 5500K 校色，畫面清亮鮮明、冷藍色極富戲劇電影感。"
+  },
+  "kodak_ektachrome_160t": {
+    "en": "Tungsten-balanced (3200K) ISO 160 E-6 slide built for gallery interiors, architecture, and stage work.",
+    "ja": "美術館や建築、舞台照明など 3200K 環境での撮影向けに設計された ISO 160 タングステンポジ。",
+    "zh-Hans": "3200K 灯光型中速正片 Ektachrome 160T，室内暖光白炽灯与美术馆建筑光影还原准确冷峻。",
+    "zh-Hant": "3200K 燈光型中速正片 Ektachrome 160T，室內暖光白熾燈與美術館建築光影還原準確冷峻。"
+  },
+  "kodak_ektachrome_320t": {
+    "en": "High-speed tungsten (3200K) ISO 320 E-6 slide designed for moody stage performances and neon nights.",
+    "ja": "舞台やネオン夜景向けの高感度 ISO 320 タングステン E-6 スライド。引き締まった暗部が特長。",
+    "zh-Hans": "高速灯光型正片 Ektachrome 320T，适合剧院舞台、音乐现场与霓虹街头，反差凝练且颗粒富质感。",
+    "zh-Hant": "高速燈光型正片 Ektachrome 320T，適合劇院舞台、音樂現場與霓虹街頭，反差凝練且顆粒富質感。"
+  },
+  "kodak_ektachrome_400x": {
+    "en": "Fast ISO 400 daylight action E-6 slide offering crisp grain and a subtle warm golden cast.",
+    "ja": "ほのかな暖色傾向とキレのある粒状性を持つ高速 ISO 400 デイライトスポーツ用リバーサル。",
+    "zh-Hans": "ISO 400 日光高速反转片 EPL/400X，略带温润阳光倾向与干脆粒感，适合高速外景与体育摄影。",
+    "zh-Hant": "ISO 400 日光高速反轉片 EPL/400X，略帶溫潤陽光傾向與乾脆粒感，適合高速外景與體育攝影。"
+  },
+  "kodak_ektachrome_64": {
+    "en": "Classic EPR 64 daylight E-6 transparency valued for dead-neutral greys and clean commercial colour accuracy.",
+    "ja": "厳密なグレーバランスと忠実な色再現でスタジオ・商業撮影の基準となった往年の E-6 正片 EPR 64。",
+    "zh-Hans": "经典棚拍商业正片 EPR 64，灰阶极其准确中性、色彩严谨写实，曾是静物广告与目录翻拍标准。",
+    "zh-Hant": "經典棚拍商業正片 EPR 64，灰階極其準確中性、色彩嚴謹寫實，曾是靜物廣告與目錄翻拍標準。"
+  },
+  "kodak_ektachrome_64t": {
+    "en": "Classic EPY 64T tungsten (3200K) studio reversal film delivering accurate incandescent product and art reproduction.",
+    "ja": "3200K タングステン照明下の美術複写・商品撮影に最適化された往年のスタジオ用ポジ EPY 64T。",
+    "zh-Hans": "经典 3200K 灯光型商业反转片 EPY 64T，针对卤素棚灯校色，精细还原艺术品与室内物体原色。",
+    "zh-Hant": "經典 3200K 燈光型商業反轉片 EPY 64T，針對鹵素棚燈校色，精細還原藝術品與室內物體原色。"
+  },
+  "kodak_ektachrome_e100_2": {
+    "en": "Alternate measured profile of modern Ektachrome E100 with clean highlights and slightly firmer contrast.",
+    "ja": "現行 Ektachrome E100 の別測定プロファイル。澄んだ白を保ちつつ中間調のコントラストがやや硬調。",
+    "zh-Hans": "现产 Ektachrome E100 第二组实测曲线，高光通透干净，中间调反差略更紧致有力。",
+    "zh-Hant": "現產 Ektachrome E100 第二組實測曲線，高光通透乾淨，中間調反差略更緊緻有力。"
+  },
+  "kodak_ektachrome_e100g": {
+    "en": "Neutral-palette E100G ISO 100 E-6 transparency prioritising clean white highlights and true grey balance.",
+    "ja": "極めて微細な粒子と無彩色の純度を追求したニュートラル設計の E100G（ISO 100 リバーサル）。",
+    "zh-Hans": "E100G（中性自然版）ISO 100 正片，颗粒极微细、白平衡纯正无偏色，呈现清澈准确的职业反转质感。",
+    "zh-Hant": "E100G（中性自然版）ISO 100 正片，顆粒極微細、白平衡純正無偏色，呈現清澈準確的職業反轉質感。"
+  },
+  "kodak_ektachrome_e100vs": {
+    "en": "Vivid Saturation ISO 100 E-6 slide engineered for blazing crimsons, deep blues, and high commercial contrast.",
+    "ja": "強烈な赤と青、引き締まった高コントラストを実現した高彩度（VS）E-6 風景・ファッション用ポジ。",
+    "zh-Hans": "E100VS（极艳版）ISO 100 正片，红蓝色彩浓郁炽烈、反差凌厉，是柯达响应高饱和风光与时尚的力作。",
+    "zh-Hant": "E100VS（極豔版）ISO 100 正片，紅藍色彩濃郁熾烈、反差凌厲，是柯達響應高飽和風光與時尚的力作。"
+  },
+  "kodak_ektachrome_e200": {
+    "en": "Push-friendly ISO 200 daylight E-6 slide holding clean neutral colour smoothly through EI 400–800 pushes.",
+    "ja": "増感耐性に優れた ISO 200 デイライトポジ。EI 400〜800 のプッシュ現像でも中立な発色を維持。",
+    "zh-Hans": "极其耐迫冲的 E200 正片，EI 200 起步即可无压力迫冲至 400–800，影调细腻不偏青绿，备受时尚与报道青睐。",
+    "zh-Hant": "極其耐迫沖的 E200 正片，EI 200 起步即可無壓力迫沖至 400–800，影調細膩不偏青綠，備受時尚與報道青睞。"
+  },
+  "kodak_ektachrome_p1600": {
+    "en": "Multi-speed push-process ISO 1600 E-6 slide delivering gritty raw texture and intense low-light contrast.",
+    "ja": "プッシュ現像前提の超高感度 ISO 1600 E-6 正片。粗削りな粒状感と強い低照度コントラストを持つ。",
+    "zh-Hans": "多挡位迫冲高速正片 Ektachrome P1600，专为极弱光纪实而生，粒子粗放硬朗、暗夜氛围浓郁。",
+    "zh-Hant": "多檔位迫沖高速正片 Ektachrome P1600，專為極弱光紀實而生，粒子粗放硬朗、暗夜氛圍濃郁。"
+  },
+  "kodak_ektacolor_edge": {
+    "en": "Classic consumer RA-4 colour paper tuned for warm bright midtones and lively snapshot punch.",
+    "ja": "コンシューマー向け RA-4 印画紙。明るく暖かみのある中間調と軽快なスナップ発色を持つ。",
+    "zh-Hans": "经典家用消费级 RA-4 相纸，中间调明亮暖润、色调明艳活泼，富有胶片冲印感。",
+    "zh-Hant": "經典家用消費級 RA-4 相紙，中間調明亮暖潤、色調明豔活潑，富有膠片沖印感。"
+  },
+  "kodak_ektapress_pj100": {
+    "en": "Legacy ISO 100 photojournalism negative tuned for neutral flash skin and accurate press reproduction.",
+    "ja": "フラッシュ光や昼光下での忠実な報道撮影向けに調律された旧プレス用 ISO 100 ネガ。",
+    "zh-Hans": "经典新闻纪实彩色负片 ISO 100，针对闪光灯与中性色温优化，色彩直白稳重、肤色还原准。",
+    "zh-Hant": "經典新聞紀實彩色負片 ISO 100，針對閃光燈與中性色溫優化，色彩直白穩重、膚色還原準。"
+  },
+  "kodak_ektapress_pj800": {
+    "en": "Legacy ISO 800 reportage negative built for fast indoor action, mixed lighting, and crisp press contrast.",
+    "ja": "混合光下の高速報道撮影向けに設計された旧 ISO 800 プレスネガ。力強いコントラストが特長。",
+    "zh-Hans": "经典新闻纪实高感负片 ISO 800，适应室内混杂光源与高速快门，对比利落、颗粒写实。",
+    "zh-Hant": "經典新聞紀實高感負片 ISO 800，適應室內混雜光源與高速快門，對比俐落、顆粒寫實。"
+  },
+  "kodak_ektar_100": {
+    "en": "ISO 100 daylight negative with the finest grain in its class, vivid primaries, and crisp landscape contrast.",
+    "ja": "ISO 100 の世界最小クラス微粒子ネガ。鮮烈な色彩とシャープな階調で風景・旅行に最適。",
+    "zh-Hans": "ISO 100 超细颗粒日光负片，高饱和、高锐度与明快反差，适合风光、建筑与旅行。",
+    "zh-Hant": "ISO 100 超細顆粒日光負片，高飽和、高銳度與明快反差，適合風光、建築與旅行。"
+  },
+  "kodak_elite_chrome_200": {
+    "en": "Versatile ISO 200 consumer E-6 slide balancing saturated travel colours with manageable low-light speed.",
+    "ja": "旅行に適した鮮やかな発色と手持ち対応の機動力を備えた一般用 ISO 200 リバーサル。",
+    "zh-Hans": "柯达 Elite Chrome 200 日光反转片，兼顾活泼饱和色彩与手持阴天适应力，曾是旅行正片常客。",
+    "zh-Hant": "柯達 Elite Chrome 200 日光反轉片，兼顧活潑飽和色彩與手持陰天適應力，曾是旅行正片常客。"
+  },
+  "kodak_elite_chrome_400": {
+    "en": "Fast ISO 400 consumer daylight slide offering high contrast and pronounced grain for dim action.",
+    "ja": "高いコントラストと力強い粒状感で動きのある暗所撮影に応える一般用 ISO 400 ポジ。",
+    "zh-Hans": "柯达 Elite Chrome 400 民用高速正片，反差明快锐利、带经典粗颗粒质地，适合运动与弱光抓拍。",
+    "zh-Hant": "柯達 Elite Chrome 400 民用高速正片，對比明快銳利、帶經典粗顆粒質地，適合運動與弱光抓拍。"
+  },
+  "kodak_elite_chrome_extra_color_100": {
+    "en": "Consumer EBX 100 daylight slide famed for ultra-punchy blue skies, rich reds, and tight snap.",
+    "ja": "強烈な青い空と鮮やかな赤を生むコンシューマー向け高彩度 E-6 スライド EBX 100。",
+    "zh-Hans": "柯达民用超艳反转片 EBX 100（Extra Color），蓝天极深、红黄鲜艳抢眼，风光视觉冲击极强。",
+    "zh-Hant": "柯達民用超豔反轉片 EBX 100（Extra Color），藍天極深、紅黃鮮豔搶眼，風光視覺衝擊極強。"
+  },
+  "kodak_endura_premier": {
+    "en": "Next-generation RA-4 colour paper engineered for wider colour gamut, crisp highlights, and snappy neutral blacks.",
+    "ja": "広色域設計の新世代 RA-4 カラー印画紙。抜けるハイライトと締まったニュートラルブラックが特長。",
+    "zh-Hans": "新一代 RA-4 彩色相纸，色域更广、高光通透干净、暗部黑位紧致利落。",
+    "zh-Hant": "新一代 RA-4 彩色相紙，色域更廣、高光通透乾淨、暗部黑位緊緻俐落。"
+  },
+  "kodak_gold_200": {
+    "en": "ISO 200 daylight consumer negative delivering warm golden highlights and nostalgic sunny-day contrast.",
+    "ja": "ISO 200 の定番デイライトネガ。黄金色の暖かなハイライトと懐かしい発色が持ち味。",
+    "zh-Hans": "ISO 200 日光消费级彩色负片，高光带招牌金黄暖意、颗粒柔和，极具夏日怀旧感。",
+    "zh-Hant": "ISO 200 日光消費級彩色負片，高光帶招牌金黃暖意、顆粒柔和，極具夏日懷舊感。"
+  },
+  "kodak_high_definition_200": {
+    "en": "Mid-2000s ISO 200 consumer negative tuned for crisp optical sharpness and vivid blues and reds.",
+    "ja": "高い鮮鋭度とクリアな青・赤の発色を追求した2000年代中期の ISO 200 一般用ネガ。",
+    "zh-Hans": "2000 年代中期高清晰度民用卷 ISO 200，强调锐度表现，蓝天与红黄色彩明快通透。",
+    "zh-Hant": "2000 年代中期高清晰度民用卷 ISO 200，強調銳度表現，藍天與紅黃色彩明快通透。"
+  },
+  "kodak_high_definition_400": {
+    "en": "Mid-2000s ISO 400 everyday negative delivering punchy clarity and crisp handheld versatility.",
+    "ja": "明快な鮮鋭感と扱いやすい高感度を両立した2000年代中期の ISO 400 日常スナップネガ。",
+    "zh-Hans": "2000 年代中期高清晰度民用卷 ISO 400，画面清晰明快、色彩活跃，适合日常随身街拍。",
+    "zh-Hant": "2000 年代中期高清晰度民用卷 ISO 400，畫面清晰明快、色彩活躍，適合日常隨身街拍。"
+  },
+  "kodak_kodachrome_200": {
+    "en": "Fast ISO 200 K-14 transparency pairing iconic Kodachrome colour weight with raw documentary grain.",
+    "ja": "Kodachrome 特有の重厚な発色に荒々しい報道写真風の粒状感を掛け合わせた ISO 200 K-14 正片。",
+    "zh-Hans": "高速版 K-14 正片 Kodachrome 200，保留经典红褐与深沉暗调同时，以明显硬朗颗粒成就新闻摄影美学。",
+    "zh-Hant": "高速版 K-14 正片 Kodachrome 200，保留經典紅褐與深沉暗調同時，以明顯硬朗顆粒成就新聞攝影美學。"
+  },
+  "kodak_kodachrome_25": {
+    "en": "Ultra-slow ISO 25 K-14 transparency celebrated as the sharpest, cleanest grain Kodachrome ever made.",
+    "ja": "比類なき解像度と極限の微粒子性を誇った超低感度 ISO 25 の伝説的 K-14 リバーサル。",
+    "zh-Hans": "传奇超低感 K-14 反转正片 Kodachrome 25，颗粒几乎不可见、锐度极高，展现无可比拟的质感与沉稳色彩。",
+    "zh-Hant": "傳奇超低感 K-14 反轉正片 Kodachrome 25，顆粒幾乎不可見、銳度極高，展現無可比擬的質感與沉穩色彩。"
+  },
+  "kodak_kodachrome_64": {
+    "en": "Iconic ISO 64 K-14 transparency famed for archival depth, deep blacks, and unmistakable vintage documentary tone.",
+    "ja": "伝説的 K-14 外式リバーサル Kodachrome 64。深い黒と重厚な報道写真の色彩を刻む歴史的銘フィルム。",
+    "zh-Hans": "传奇 K-14 工艺反转正片 Kodachrome 64，拥有深邃暗部、经典红暖感与无可替代的黄金纪实色调。",
+    "zh-Hant": "傳奇 K-14 工藝反轉正片 Kodachrome 64，擁有深邃暗部、經典紅暖感與無可替代的黃金紀實色調。"
+  },
+  "kodak_plus_x_125": {
+    "en": "Classic mid-century ISO 125 B&W negative admired for silvery midtones, crisp highlights, and compact grain.",
+    "ja": "銀塩らしいシルバートーンの中間階調と端正な粒状感で愛された往年の ISO 125 モノクロ名フィルム。",
+    "zh-Hans": "传世经典的 125 度传统黑白卷 Plus-X，银质感中灰尤为迷人，比 Tri-X 更细洁而比现代卷更具韵味。",
+    "zh-Hant": "傳世經典的 125 度傳統黑白卷 Plus-X，銀質感中灰尤為迷人，比 Tri-X 更細潔而比現代卷更具韻味。"
+  },
+  "kodak_portra_100t": {
+    "en": "Rare tungsten-balanced (3200K) ISO 100 Portra tuned for studio hot lights and cool blue-hour mood.",
+    "ja": "希少なタングステン（3200K）設計の Portra 100T。白熱灯下での正確な色再現やクールな薄暮描写に。",
+    "zh-Hans": "稀有的 3200K 灯光型 Portra 100T，室内白炽灯光色温准确，用于日光蓝调时刻则呈清冽冷蓝。",
+    "zh-Hant": "稀有的 3200K 燈光型 Portra 100T，室內白熾燈光色溫準確，用於日光藍調時刻則呈清冽冷藍。"
+  },
+  "kodak_portra_160": {
+    "en": "ISO 160 low-grain daylight negative offering smooth tonal gradation and faithful studio skin rendering.",
+    "ja": "ISO 160 の低粒状デイライトネガ。滑らかな階調と忠実な肌色でスタジオ・人物撮影に最適。",
+    "zh-Hans": "ISO 160 超细颗粒专业负片，反差柔和、过渡丝滑、肤色还原准确，适合棚拍与户外人像。",
+    "zh-Hant": "ISO 160 超細顆粒專業負片，反差柔和、過渡絲滑、膚色還原準確，適合棚拍與戶外人像。"
+  },
+  "kodak_portra_160nc": {
+    "en": "Legacy Natural Color ISO 160 negative with restrained saturation and low contrast for controlled lighting.",
+    "ja": "控えめな彩度と軟調な階調を持つ旧 Natural Color 版 Portra 160。スタジオ照明下で真価を発揮。",
+    "zh-Hans": "经典 NC（自然色彩）版 Portra 160，低反差与克制饱和度，适合可控棚光下保留丰富细节。",
+    "zh-Hant": "經典 NC（自然色彩）版 Portra 160，低反差與克制飽和度，適合可控棚光下保留豐富細節。"
+  },
+  "kodak_portra_160vc": {
+    "en": "Legacy Vivid Color ISO 160 negative adding lively saturation and extra snap over the NC emulsion.",
+    "ja": "NC 版に比べ彩度とヌケを強調した旧 Vivid Color 版 Portra 160。明快な発色が得られる。",
+    "zh-Hans": "经典 VC（鲜艳色彩）版 Portra 160，在保持细腻肤色基础上提高明快反差与色彩张力。",
+    "zh-Hant": "經典 VC（鮮豔色彩）版 Portra 160，在保持細膩膚色基礎上提高明快反差與色彩張力。"
+  },
+  "kodak_portra_400": {
+    "en": "ISO 400 pro portrait negative prized for fine grain, vast overexposure latitude, and natural luminous skin.",
+    "ja": "ISO 400 のプロ用ポートレートネガ。微粒子と広いオーバー露光耐性、自然な肌色再現が魅力。",
+    "zh-Hans": "ISO 400 专业人像彩色负片，以细腻颗粒、超大过曝宽容度及自然通透肤色闻名。",
+    "zh-Hant": "ISO 400 專業人像彩色負片，以細膩顆粒、超大過曝寬容度及自然通透膚色聞名。"
+  },
+  "kodak_portra_400nc": {
+    "en": "Legacy Natural Color ISO 400 negative favouring muted pastels and subtle, neutral portrait rendering.",
+    "ja": "淡く上品なパステル調と自然な肌色再現を重視した旧 Natural Color 版 Portra 400。",
+    "zh-Hans": "经典 NC（自然色彩）版 Portra 400，影调淡雅柔和、暗部温和，适合柔光人像与纪实。",
+    "zh-Hant": "經典 NC（自然色彩）版 Portra 400，影調淡雅柔和、暗部溫和，適合柔光人像與紀實。"
+  },
+  "kodak_portra_400vc": {
+    "en": "Legacy Vivid Color ISO 400 negative boosting midtone punch and richer primaries for commercial work.",
+    "ja": "力強いコントラストと豊かな発色を持つ旧 Vivid Color 版 Portra 400。商業ロケにも適する。",
+    "zh-Hans": "经典 VC（鲜艳色彩）版 Portra 400，对比扎实、色彩更浓艳，兼顾人像与商业外景表现。",
+    "zh-Hant": "經典 VC（鮮豔色彩）版 Portra 400，對比紮實、色彩更濃豔，兼顧人像與商業外景表現。"
+  },
+  "kodak_portra_800": {
+    "en": "ISO 800 high-speed pro negative balancing rich warm skin tones with punchier contrast in low light.",
+    "ja": "ISO 800 の高感度プロネガ。豊かな肌色を保ちつつ引き締まったコントラストで暗所にも対応。",
+    "zh-Hans": "ISO 800 高感专业负片，兼具温润肤色与略高的明快反差，弱光室内与夜间表现稳健。",
+    "zh-Hant": "ISO 800 高感專業負片，兼具溫潤膚色與略高的明快反差，弱光室內與夜間表現穩健。"
+  },
+  "kodak_portra_800_push1": {
+    "en": "Portra 800 pushed +1 stop (EI 1600), boosting contrast, saturation density, and crisp grain texture.",
+    "ja": "Portra 800 を +1 段増感（EI 1600）。コントラストと発色密度が増し、粒状感が際立つ。",
+    "zh-Hans": "Portra 800 迫冲 +1 档（EI 1600），反差与色彩密度明显提升，颗粒感更为紧凑。",
+    "zh-Hant": "Portra 800 迫沖 +1 檔（EI 1600），反差與色彩密度明顯提升，顆粒感更為緊湊。"
+  },
+  "kodak_portra_800_push2": {
+    "en": "Portra 800 pushed +2 stops (EI 3200) for dark scenes, adding steep contrast and pronounced grain.",
+    "ja": "Portra 800 を +2 段増感（EI 3200）。強いコントラストと力強い粒状感で極暗所に対応。",
+    "zh-Hans": "Portra 800 迫冲 +2 档（EI 3200），高反差与粗犷颗粒赋予夜景强烈氛围与张力。",
+    "zh-Hant": "Portra 800 迫沖 +2 檔（EI 3200），高反差與粗獷顆粒賦予夜景強烈氛圍與張力。"
+  },
+  "kodak_portra_endura": {
+    "en": "Soft-contrast RA-4 portrait colour paper with creamy skin tones and gentle highlight roll-off.",
+    "ja": "ポートレート向け軟調 RA-4 カラー印画紙。滑らかな肌色と穏やかなハイライト階調が特長。",
+    "zh-Hans": "柔调人像 RA-4 彩色相纸，肤色温润柔和、高光过渡平顺，适合婚礼与人像印放。",
+    "zh-Hant": "柔調人像 RA-4 彩色相紙，膚色溫潤柔和、高光過渡平順，適合婚禮與人像印放。"
+  },
+  "kodak_pro_100": {
+    "en": "Classic ISO 100 Japanese-market Kodak portrait negative with gentle daylight warmth and smooth tones.",
+    "ja": "かつて日本向けに展開された ISO 100 ポートレートネガ。穏やかな暖みと滑らかな階調が魅力。",
+    "zh-Hans": "曾专供日本市场的柯达 Pro 100 彩色负片，影调温润清丽、过曝柔顺，适合人像与柔和外景。",
+    "zh-Hant": "曾專供日本市場的柯達 Pro 100 彩色負片，影調溫潤清麗、過曝柔順，適合人像與柔和外景。"
+  },
+  "kodak_pro_400mc": {
+    "en": "Legacy Medium Contrast ISO 400 event negative sitting between muted NC and vivid VC palettes.",
+    "ja": "NC と VC の中間に位置する旧 Medium Contrast ISO 400。イベント撮影向けの均整ある発色。",
+    "zh-Hans": "经典 MC（中等反差）婚礼活动负片 ISO 400，反差介于 NC 与 VC 之间，平衡通透且耐看。",
+    "zh-Hant": "經典 MC（中等反差）婚禮活動負片 ISO 400，反差介於 NC 與 VC 之間，平衡通透且耐看。"
+  },
+  "kodak_pro_image_100": {
+    "en": "Warm, saturated ISO 100 daylight negative designed for vivid portrait skin and sunny travel scenes.",
+    "ja": "高温多湿環境に強い設計の ISO 100 デイライトネガ。暖かく鮮烈な発色で晴れの日向に最適。",
+    "zh-Hans": "ISO 100 耐高温日光人像负片，色调偏暖、饱和度明艳、中灰质感硬朗，阳光外拍极具氛围。",
+    "zh-Hant": "ISO 100 耐高溫日光人像負片，色調偏暖、飽和度明豔、中灰質感硬朗，陽光外拍極具氛圍。"
+  },
+  "kodak_profoto_100": {
+    "en": "Warm ISO 100 daylight portrait and wedding negative offering pleasant skin and forgiving headroom.",
+    "ja": "温かな肌色と扱いやすいラティチュードを持つコストパフォーマンス重視の ISO 100 人像ネガ。",
+    "zh-Hans": "高性价比 ISO 100 人像婚礼负片，色调温暖明快、暗部友好，深受工作室日常人像喜爱。",
+    "zh-Hant": "高性價比 ISO 100 人像婚禮負片，色調溫暖明快、暗部友好，深受工作室日常人像喜愛。"
+  },
+  "kodak_royal_gold_100": {
+    "en": "Legacy ISO 100 premium consumer negative famed for ultra-fine grain and rich sunlit saturation.",
+    "ja": "プロ並みの超微粒子と宝石のように濃密な発色を誇った往年の高級一般用ネガ（ISO 100）。",
+    "zh-Hans": "经典皇家金卷 Royal Gold 100，颗粒如专业卷般细腻，阳光下呈浓郁宝石般饱和色彩。",
+    "zh-Hant": "經典皇家金卷 Royal Gold 100，顆粒如專業卷般細膩，陽光下呈濃郁寶石般飽和色彩。"
+  },
+  "kodak_royal_gold_200": {
+    "en": "Legacy ISO 200 consumer negative delivering rich warm amber highlights and smooth snapshot tone.",
+    "ja": "暖かなアンバー調と締まった階調で90年代スナップの雰囲気を伝える旧 ISO 200 ネガ。",
+    "zh-Hans": "经典皇家金卷 Royal Gold 200，中间调暖润醇厚、暗部扎实，展现地道 90 年代胶片氛围。",
+    "zh-Hant": "經典皇家金卷 Royal Gold 200，中間調暖潤醇厚、暗部紮實，展現道地 90 年代膠片氛圍。"
+  },
+  "kodak_royal_gold_400": {
+    "en": "Legacy ISO 400 fast consumer negative combining bold vintage colour punch with lively classic grain.",
+    "ja": "濃いコントラストとクラシックな粒状感でレトロなスナップ表現を生む旧 ISO 400 ネガ。",
+    "zh-Hans": "经典皇家金卷 Royal Gold 400，反差饱满、色彩浓郁热烈，兼具复古质感与明确颗粒感。",
+    "zh-Hant": "經典皇家金卷 Royal Gold 400，對比飽滿、色彩濃郁熱烈，兼具復古質感與明確顆粒感。"
+  },
+  "kodak_royal_supra_200": {
+    "en": "Prosumer ISO 200 negative tuned for rich travel greens, crisp sky blues, and smooth enlargements.",
+    "ja": "豊かな緑と澄んだ青空を描くハイアマ向け ISO 200 ネガ。大伸ばしにも適した微粒子設計。",
+    "zh-Hans": "进阶级 Kodak Royal Supra 200，风光青绿饱满、蓝天通透，颗粒细致适合大幅放大。",
+    "zh-Hant": "進階級 Kodak Royal Supra 200，風光青綠飽滿、藍天通透，顆粒細緻適合大幅放大。"
+  },
+  "kodak_royal_supra_400": {
+    "en": "Prosumer ISO 400 negative pairing wide exposure forgiveness with lively all-weather colour.",
+    "ja": "露出許容度の広さと鮮やかな発色を兼ね備えたハイアマ向け ISO 400 旅行・スナップネガ。",
+    "zh-Hans": "进阶级 Kodak Royal Supra 400，高光容错高、色彩生动明快，适合旅行纪实与阴晴街拍。",
+    "zh-Hant": "進階級 Kodak Royal Supra 400，高光容錯高、色彩生動明快，適合旅行紀實與陰晴街拍。"
+  },
+  "kodak_supra_200": {
+    "en": "Early-2000s ISO 200 fine-grain negative offering clean modern colour neutrality and crisp detail.",
+    "ja": "2000年代初頭の微粒子プロネガ（ISO 200）。ニュートラルで澄んだ色彩と高い解像感を持つ。",
+    "zh-Hans": "千禧年代经典 ISO 200 中速专业负片，色彩中性偏清亮、颗粒细致、细节解析度高。",
+    "zh-Hant": "千禧年代經典 ISO 200 中速專業負片，色彩中性偏清亮、顆粒細緻、細節解析度高。"
+  },
+  "kodak_supra_400": {
+    "en": "Early-2000s ISO 400 speed negative balancing wide exposure latitude with crisp commercial colour.",
+    "ja": "幅広いラティチュードと洗練された発色を両立した2000年代初頭の汎用 ISO 400 ネガ。",
+    "zh-Hans": "千禧年代 ISO 400 专业多用途负片，高光与暗部宽容度俱佳，色彩均衡而富有现代感。",
+    "zh-Hant": "千禧年代 ISO 400 專業多用途負片，高光與暗部寬容度俱佳，色彩均衡而富有現代感。"
+  },
+  "kodak_supra_endura": {
+    "en": "Balanced RA-4 general colour paper offering clean neutrals, luminous skin, and crisp everyday colour.",
+    "ja": "標準コントラストの汎用 RA-4 カラー印画紙。澄んだニュートラルグレーと自然な肌色を再現。",
+    "zh-Hans": "均衡反差通用 RA-4 彩色相纸，中性灰干净、肤色明亮且色彩明快，适配多数负片。",
+    "zh-Hant": "均衡反差通用 RA-4 彩色相紙，中性灰乾淨、膚色明亮且色彩明快，適配多數負片。"
+  },
+  "kodak_tmax_100": {
+    "en": "Tabular-grain ISO 100 monochrome negative offering ultra-fine resolution, clean greys, and crisp architectural detail.",
+    "ja": "T-グレイン乳剤による極微粒子・高解像度が魅力の ISO 100 モノクロネガ。建築や風景に最適。",
+    "zh-Hans": "T 颗粒低感黑白负片 T-Max 100，拥有超高解像度、干净利落的灰阶与极细颗粒，适合风光、建筑与静物。",
+    "zh-Hant": "T 顆粒低感黑白負片 T-Max 100，擁有超高解像度、乾淨俐落的灰階與極細顆粒，適合風光、建築與靜物。"
+  },
+  "kodak_tmax_400": {
+    "en": "Modern T-grain ISO 400 monochrome negative uniting fast action speed with crisp resolution and clean contrast.",
+    "ja": "ISO 400 としてトップクラスの微粒子性と解像感を誇る現代的な T-グレインモノクロネガ。",
+    "zh-Hans": "现代平板乳剂黑白主力 T-Max 400，以同级高感中数一数二的细颗粒、高锐度与明晰灰阶著称。",
+    "zh-Hant": "現代平板乳劑黑白主力 T-Max 400，以同級高感中數一數二的細顆粒、高銳度與明晰灰階著稱。"
+  },
+  "kodak_tmax_p3200": {
+    "en": "Multi-speed T-grain low-light monochrome negative built for EI 800–3200 pushing with gritty tight grain.",
+    "ja": "EI 800〜3200 の暗所増感向けに設計された多段感度 T-グレイン。引き締まった黒と力強い粒子を持つ。",
+    "zh-Hans": "专为暗光高推感设计的 T-Max P3200，对比硬朗且带紧密粒状感，胜任夜景纪实与暗夜演出。",
+    "zh-Hant": "專為暗光高推感設計的 T-Max P3200，對比硬朗且帶緊密粒狀感，勝任夜景紀實與暗夜演出。"
+  },
+  "kodak_tri_x_400": {
+    "en": "Classic cubic-grain ISO 400 monochrome negative iconic for gritty photojournalism contrast and punch.",
+    "ja": "伝統的な立方体粒子が生む力強いコントラストと銀塩の迫力で報道・スナップの定番となった Tri-X 400。",
+    "zh-Hans": "传世经典立方颗粒黑白负片 Tri-X 400，反差硬朗有力、中灰质感丰富，塑造纪实与街头摄影标杆。",
+    "zh-Hant": "傳世經典立方顆粒黑白負片 Tri-X 400，反差硬朗有力、中灰質感豐富，塑造紀實與街頭攝影標竿。"
+  },
+  "kodak_ultra_color_100uc": {
+    "en": "Legacy ISO 100 ultra-vivid pro negative delivering fine grain and saturated, high-impact colour.",
+    "ja": "極めて細かい粒状性と圧倒的な高彩度を誇った旧プロ用ネガ（ISO 100）。",
+    "zh-Hans": "经典停产高饱和专业负片 ISO 100，颗粒极细、三原色极其鲜亮，兼具冷艳与高反差冲击力。",
+    "zh-Hant": "經典停產高飽和專業負片 ISO 100，顆粒極細、三原色極其鮮亮，兼具冷豔與高反差衝擊力。"
+  },
+  "kodak_ultra_color_400uc": {
+    "en": "Legacy ISO 400 high-saturation negative pairing fast shutter utility with vivid commercial colour.",
+    "ja": "高感度でありながら鮮烈な原色と締まった階調を実現した旧 Ultra Color ISO 400。",
+    "zh-Hans": "经典停产高饱和高感专业负片 ISO 400，色彩鲜丽、暗部干净利落，在高速卷中少见的明艳。",
+    "zh-Hant": "經典停產高飽和高感專業負片 ISO 400，色彩鮮麗、暗部乾淨俐落，在高速卷中少見的明豔。"
+  },
+  "kodak_ultra_endura": {
+    "en": "High-contrast commercial RA-4 paper delivering deep blacks, bold punch, and rich saturated greens and reds.",
+    "ja": "高コントラストの商業向け RA-4 カラー印画紙。深い黒と鮮烈な発色をもたらす。",
+    "zh-Hans": "高反差商业 RA-4 彩色相纸，黑位深沉扎实、红绿色彩浓烈饱满，适合风光与陈列。",
+    "zh-Hant": "高反差商業 RA-4 彩色相紙，黑位深沉紮實、紅綠色彩濃烈飽滿，適合風光與陳列。"
+  },
+  "kodak_ultramax_400": {
+    "en": "ISO 400 all-purpose daylight negative with vibrant consumer colours, crisp contrast, and classic grain.",
+    "ja": "ISO 400 の万能デイライトネガ。鮮やかな発色と歯切れよいコントラストで日常スナップに定番。",
+    "zh-Hans": "ISO 400 日光通用彩色负片，色彩明快偏饱和、对比鲜明带典型胶片颗粒，适合日常抓拍。",
+    "zh-Hant": "ISO 400 日光通用彩色負片，色彩明快偏飽和、對比鮮明帶典型膠片顆粒，適合日常抓拍。"
+  },
+  "kodak_vericolor_iii": {
+    "en": "Classic 1980s–90s ISO 160 wedding studio negative known for gentle pastels and buttery highlights.",
+    "ja": "Portra の前身にあたる80〜90年代の名門スタジオネガ（ISO 160）。淡いパステル調が特長。",
+    "zh-Hans": "Portra 系列前身经典 VPS III（ISO 160），低反差粉彩色调与柔和奶油高光极具复古婚礼气质。",
+    "zh-Hant": "Portra 系列前身經典 VPS III（ISO 160），低反差粉彩色調與柔和奶油高光極具復古婚禮氣質。"
+  },
+  "kodak_verita_200d": {
+    "en": "Low-contrast daylight cinema negative designed for clean neutral colour and soft shadow retention.",
+    "ja": "落ち着いた階調と中立な色彩でシャドウ情報を豊かに保持する低コントラスト昼光シネマネガ 200D。",
+    "zh-Hans": "低反差中立色日光电影负片 Verita 200D，灰阶平缓宽容，保留充沛暗部细节以供后期调色或温和直出。",
+    "zh-Hant": "低反差中立色日光電影負片 Verita 200D，灰階平緩寬容，保留充沛暗部細節以供後期調色或溫和直出。"
+  },
+  "kodak_vision2_100t": {
+    "en": "Fine-grain tungsten (3200K) ISO 100 cinema negative tailored for tightly lit studio film sets.",
+    "ja": "十分なスタジオ照明下での精細な表現向けに作られた第2世代 3200K 低感度ネガ（ISO 100）。",
+    "zh-Hans": "第二代低感灯光电影负片 Vision2 100T，适合充足棚灯下的精致电影拍摄，粒子极细、肤色油润。",
+    "zh-Hant": "第二代低感燈光電影負片 Vision2 100T，適合充足棚燈下的精緻電影拍攝，粒子極細、膚色油潤。"
+  },
+  "kodak_vision2_200t": {
+    "en": "2000s tungsten (3200K) ISO 200 cinema negative delivering organic shadows and supple skin midtones.",
+    "ja": "2000年代を代表する 3200K シネマネガ Vision2 200T。柔らかな肌色と有機的な暗部階調が魅力。",
+    "zh-Hans": "千禧年代主力灯光卷 Vision2 200T，肤色柔润平滑、暗部微暖并带着恰到好处的有机银幕颗粒。",
+    "zh-Hant": "千禧年代主力燈光卷 Vision2 200T，膚色柔潤平滑、暗部微暖並帶著恰到好處的有機銀幕顆粒。"
+  },
+  "kodak_vision2_250d": {
+    "en": "2000s daylight (5500K) ISO 250 cinema negative balancing lively outdoor hues with smooth highlight compression.",
+    "ja": "自然なハイライト圧縮と軽やかな屋外発色を持つ第2世代 5500K シネマネガ 250D。",
+    "zh-Hans": "千禧年代日光主力 Vision2 250D，晴天下绿色鲜明而不过度夸张，高光滚降自然柔和。",
+    "zh-Hant": "千禧年代日光主力 Vision2 250D，晴天下綠色鮮明而不過度誇張，高光滾降自然柔和。"
+  },
+  "kodak_vision2_500t": {
+    "en": "2000s high-speed tungsten (3200K) ISO 500 cinema negative offering gritty textured shadows and rich night tone.",
+    "ja": "荒々しく映画的な粒状感と豊かな夜のトーンを持つ2000年代の主力高速 500T シネマネガ。",
+    "zh-Hans": "经典二代高感夜戏电影卷 Vision2 500T，暗部略带颗粒粗糙感与浓郁胶片质感，极具年代电影韵味。",
+    "zh-Hant": "經典二代高感夜戲電影卷 Vision2 500T，暗部略帶顆粒粗糙感與濃郁膠片質感，極具年代電影韻味。"
+  },
+  "kodak_vision2_50d": {
+    "en": "Second-generation ISO 50 daylight cinema negative with crisp fine grain and slightly warmer contrast.",
+    "ja": "第2世代の昼光用 ISO 50 シネマネガ。微粒子・高鮮鋭でありつつ Vision3 よりやや暖色寄りの階調。",
+    "zh-Hans": "第二代日光电影负片 Vision2 50D，画质细腻锐利，比 Vision3 略添一抹暖色调与厚实感。",
+    "zh-Hant": "第二代日光電影負片 Vision2 50D，畫質細膩銳利，比 Vision3 略添一抹暖色調與厚實感。"
+  },
+  "kodak_vision2_expression_500t": {
+    "en": "Low-contrast Expression series 500T negative engineered to preserve delicate skin pastels and deep shadows.",
+    "ja": "柔らかなコントラストと繊細なパステル肌の再現を狙った Expression シリーズ 500T ネガ。",
+    "zh-Hans": "柔和表达系列 Vision2 Expression 500T，专为低对比柔美影调与高容错暗部细节设计，画面温婉通透。",
+    "zh-Hant": "柔和表達系列 Vision2 Expression 500T，專為低對比柔美影調與高容錯暗部細節設計，畫面溫婉通透。"
+  },
+  "kodak_vision3_200t": {
+    "en": "Balanced tungsten (3200K) ISO 200 cinema negative combining tighter grain with smooth night and indoor range.",
+    "ja": "500T より細かい粒子を持ちつつ暗所耐性を備えたバランスの良い 3200K シネマネガ（ISO 200）。",
+    "zh-Hans": "中速灯光型（3200K）电影负片 Vision3 200T，颗粒较 500T 更精细，室内戏剧与夜晚人像润泽饱满。",
+    "zh-Hant": "中速燈光型（3200K）電影負片 Vision3 200T，顆粒較 500T 更精細，室內戲劇與夜晚人像潤澤飽滿。"
+  },
+  "kodak_vision3_250d": {
+    "en": "All-round daylight (5500K) ISO 250 cinema negative favoured for smooth highlight roll-off outdoors.",
+    "ja": "晴天から日陰まで滑らかなハイライトと豊かな肌色を保つ万能デイライト映画用ネガ 250D。",
+    "zh-Hans": "全能日光型（5500K）电影负片 Vision3 250D，从烈日到林荫皆呈柔和电影级反差与醇厚肤色。",
+    "zh-Hant": "全能日光型（5500K）電影負片 Vision3 250D，從烈日到林蔭皆呈柔和電影級反差與醇厚膚色。"
+  },
+  "kodak_vision3_500t": {
+    "en": "High-speed tungsten (3200K) ISO 500 cinema negative famous for vast highlight latitude and cool shadows.",
+    "ja": "現行シネマネガの主軸 Vision3 500T（3200K）。圧倒的なハイライト耐性とクールな夜景表現が特長。",
+    "zh-Hans": "柯达现役旗舰高感电影负片 Vision3 500T，拥有惊人的高光宽容度，室内夜景暗部清冷细腻。",
+    "zh-Hant": "柯達現役旗艦高感電影負片 Vision3 500T，擁有驚人的高光寬容度，室內夜景暗部清冷細膩。"
+  },
+  "kodak_vision3_50d": {
+    "en": "Ultra-fine-grain daylight (5500K) ISO 50 cinema negative delivering pristine detail and rich sunlit depth.",
+    "ja": "昼光（5500K）設計の超微粒子シネマネガ Vision3 50D。晴天外景で極上の精細感と色深さを描く。",
+    "zh-Hans": "日光型（5500K）超细颗粒电影负片 Vision3 50D，阳光下颗粒几乎不可见，色彩纯正通透、层次极深。",
+    "zh-Hant": "日光型（5500K）超細顆粒電影負片 Vision3 50D，陽光下顆粒幾乎不可見，色彩純正通透、層次極深。"
+  },
+  "kodak_vision_200t": {
+    "en": "Late-1990s first-gen Vision 200T tungsten negative offering slightly punchier contrast and classic celluloid weight.",
+    "ja": "90年代後半の初代 Vision 200T。引き締まったコントラストとクラシックなフィルム密度を備える。",
+    "zh-Hans": "初代 1990 年代末 Vision 200T（3200K），色调更为凝重扎实、对比鲜明，带着千禧年前夕的电影密度。",
+    "zh-Hant": "初代 1990 年代末 Vision 200T（3200K），色調更為凝重紮實、對比鮮明，帶著千禧年前夕的電影密度。"
+  },
+  "kodak_vision_250d": {
+    "en": "Late-1990s first-gen Vision 250D daylight negative with brisk outdoor contrast and warm golden midtones.",
+    "ja": "暖かな中間調と力強い屋外コントラストで90年代映画の質感を再現する初代 Vision 250D。",
+    "zh-Hans": "初代 Vision 250D 日光电影负片，中间调带复古金色暖意、暗部深沉，极具 90 年代院线片感。",
+    "zh-Hant": "初代 Vision 250D 日光電影負片，中間調帶復古金色暖意、暗部深沉，極具 90 年代院線片感。"
+  },
+  "kodak_vision_320t": {
+    "en": "Telecine-oriented ISO 320 low-contrast tungsten negative built for smooth highlight and shadow retention.",
+    "ja": "テレシネ・階調保持向けに低コントラストで設計された初代 Vision 320T タングステンネガ。",
+    "zh-Hans": "初代低对比版 Vision 320T（3200K），面向胶转磁调色设计，暗部层次从容舒展、过曝柔和。",
+    "zh-Hant": "初代低對比版 Vision 320T（3200K），面向膠轉磁調色設計，暗部層次從容舒展、過曝柔和。"
+  },
+  "kodak_vision_500t": {
+    "en": "Classic 1990s Vision 500T tungsten negative pairing textured film grain with punchy theatrical shadows.",
+    "ja": "90年代映画の迫力あるシャドウと存在感ある粒状性を生み出す初代 Vision 500T。",
+    "zh-Hans": "初代 90 年代经典高感 Vision 500T，对比紧凑有力、暗部扎实偏重，散发经典胶片放映厅气息。",
+    "zh-Hant": "初代 90 年代經典高感 Vision 500T，對比緊湊有力、暗部紮實偏重，散發經典膠片放映廳氣息。"
+  },
+  "kodak_vision_500t_5263": {
+    "en": "Refined late-Vision 500T (5263) tungsten formulation featuring tighter colour control and crisp shadow tone.",
+    "ja": "色安定性と暗部の階調分離を高めた初代 Vision 500T 改良型（5263）。",
+    "zh-Hans": "改进版初代 Vision 500T（5263），色彩纯度与暗部分离更加精炼利落，兼顾高感戏剧张力。",
+    "zh-Hant": "改進版初代 Vision 500T（5263），色彩純度與暗部分離更加精煉俐落，兼顧高感戲劇張力。"
+  },
+  "kodak_vision_800t": {
+    "en": "Ultra-fast ISO 800 tungsten cinema negative crafted for available-light night shoots with bold grain.",
+    "ja": "夜間ロケ向けに設計された超高速 ISO 800 タングステン映画ネガ。大胆で力強い粒状性が特長。",
+    "zh-Hans": "罕见超高感电影卷 Vision 800T（3200K），针对无补光暗夜拍摄而生，颗粒奔放粗犷、暗影感强烈。",
+    "zh-Hant": "罕見超高感電影卷 Vision 800T（3200K），針對無補光暗夜拍攝而生，顆粒奔放粗獷、暗影感強烈。"
+  }
+}

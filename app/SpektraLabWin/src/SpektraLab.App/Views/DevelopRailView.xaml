@@ -37,6 +37,7 @@
                     <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="{loc:Loc Film}" Margin="0,2,0,4"/>
 
                     <TextBox x:Name="TxtFilmSearch" Style="{StaticResource DarkTextBoxStyle}" Margin="0,0,0,6"
+                             ctrl:TextBoxPlaceholder.Text="{loc:Loc Key='Search film stocks...'}"
                              ToolTip="{loc:Loc Key='Filter 121 film stocks'}" TextChanged="OnFilmSearchChanged"/>
                     <UniformGrid Rows="1" Margin="0,0,0,6">
                         <RadioButton x:Name="CatAll" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" IsChecked="True" Content="{loc:Loc Key='All'}" Click="OnCategoryChanged"/>
@@ -47,6 +48,8 @@
                     </UniformGrid>
                     <ComboBox x:Name="CmbFilmStock" Style="{StaticResource DarkComboBoxStyle}" ItemTemplate="{StaticResource StockSwatchTemplate}"
                               SelectionChanged="OnFilmStockChanged"/>
+                    <TextBlock x:Name="TxtFilmDescription" Foreground="{DynamicResource BrushTextSecondary}" FontSize="11"
+                               TextWrapping="Wrap" Margin="2,4,2,2" Visibility="Collapsed"/>
 
                     <ctrl:DarkroomSlider x:Name="SldFilmExposure" Label="{loc:Loc Key='Exposure (EV)'}" Minimum="-8" Maximum="8" DefaultValue="0"
                                          ValueFormat="+0.0;-0.0;0.0" Unit="EV" Margin="0,8,0,2"
@@ -55,7 +58,7 @@
                         <TextBlock Text="{loc:Loc Key='AE Method'}" Foreground="{DynamicResource BrushTextSecondary}" VerticalAlignment="Center" Width="88"/>
                         <ComboBox x:Name="CmbAeMethod" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="OnAeMethodChanged">
                             <ComboBox.ItemTemplate>
-                                <DataTemplate><TextBlock Text="{loc:LocEnum Path=Item2}"/></DataTemplate>
+                                <DataTemplate><TextBlock Text="{loc:LocEnum Path=LabelKey}"/></DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </DockPanel>
@@ -83,6 +86,8 @@
 
                     <ComboBox x:Name="CmbPrintStock" Style="{StaticResource DarkComboBoxStyle}" ItemTemplate="{StaticResource StockSwatchTemplate}"
                               SelectionChanged="OnPrintStockChanged"/>
+                    <TextBlock x:Name="TxtPaperDescription" Foreground="{DynamicResource BrushTextSecondary}" FontSize="11"
+                               TextWrapping="Wrap" Margin="2,4,2,0" Visibility="Collapsed"/>
                     <TextBlock x:Name="TxtPaperReason" Foreground="{DynamicResource BrushTextMuted}" FontSize="11"
                                TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
                     <WrapPanel Margin="0,4">
@@ -113,13 +118,22 @@
                         <Button Style="{StaticResource AccentButtonStyle}" Content="{loc:Loc Key='Auto Fit Window'}" Margin="0,0,4,0" Click="OnAutoFitLatitude"/>
                         <Button Style="{StaticResource DarkButtonStyle}" Content="{loc:Loc Key='Reset Placement'}" Click="OnResetLatitude"/>
                     </UniformGrid>
+                    <TextBlock x:Name="TxtLatitudeStatus" Foreground="{DynamicResource BrushTextMuted}" FontSize="11"
+                               TextWrapping="Wrap" Margin="0,2,0,4" Visibility="Collapsed"/>
 
                     <Border Style="{StaticResource HairlineDividerStyle}"/>
                     <DockPanel Margin="0,2,0,4">
                         <TextBlock Text="{loc:Loc Key='Decode Scene Curve'}" Foreground="{DynamicResource BrushTextSecondary}" FontWeight="SemiBold" FontSize="11"/>
                         <Button DockPanel.Dock="Right" Style="{StaticResource DarkButtonStyle}" Height="22" Padding="8,0" Content="{loc:Loc Key='Reset'}" Click="OnResetSceneCurve"/>
                     </DockPanel>
-                    <ctrl:CurveEditorControl x:Name="SceneCurveEditor" Height="140" Margin="0,2,0,8" CurveChanged="OnSceneCurveChanged"/>
+                    <UniformGrid Rows="1" Margin="0,2,0,4">
+                        <RadioButton x:Name="SceneCurRgb" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" IsChecked="True" Content="RGB" Click="OnSceneCurveChannelChanged"/>
+                        <RadioButton x:Name="SceneCurLuma" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" Content="{loc:Loc Key='Luma'}" Click="OnSceneCurveChannelChanged"/>
+                        <RadioButton x:Name="SceneCurR" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" Content="R" Click="OnSceneCurveChannelChanged"/>
+                        <RadioButton x:Name="SceneCurG" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" Content="G" Click="OnSceneCurveChannelChanged"/>
+                        <RadioButton x:Name="SceneCurB" Style="{StaticResource WorkspaceTabRadioStyle}" Padding="2,3" FontSize="11" Content="B" Click="OnSceneCurveChannelChanged"/>
+                    </UniformGrid>
+                    <ctrl:CurveEditorControl x:Name="SceneCurveEditor" Height="140" Margin="0,2,0,8" IsSceneCurve="True" CurveChanged="OnSceneCurveChanged"/>
 
                     <Border Style="{StaticResource HairlineDividerStyle}"/>
                     <TextBlock Style="{StaticResource SectionHeaderTextStyle}" Text="{loc:Loc Key='Light Leak'}"/>
@@ -154,7 +168,9 @@
                     <ctrl:DarkroomSlider x:Name="SldEdgeLeaks" Label="{loc:Loc Key='Rebate Leaks'}" Minimum="0" Maximum="1" DefaultValue="0" ValueFormat="0.00" ValueCommitted="OnFilmEdgeSliderCommitted"/>
                     <DockPanel Margin="0,4">
                         <TextBlock Text="{loc:Loc Key='Edge Text'}" Foreground="{DynamicResource BrushTextSecondary}" Width="76" VerticalAlignment="Center"/>
-                        <TextBox x:Name="TxtEdgeText" Style="{StaticResource DarkTextBoxStyle}" TextChanged="OnEdgeTextChanged"/>
+                        <TextBox x:Name="TxtEdgeText" Style="{StaticResource DarkTextBoxStyle}"
+                                 ctrl:TextBoxPlaceholder.Text="{loc:Loc Key='Custom edge text...'}"
+                                 TextChanged="OnEdgeTextChanged"/>
                     </DockPanel>
 
                     <Border Style="{StaticResource HairlineDividerStyle}"/>

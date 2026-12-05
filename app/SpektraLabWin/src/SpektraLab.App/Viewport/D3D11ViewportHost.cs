@@ -35,6 +35,23 @@ public sealed class D3D11ViewportHost : HwndHost
     private SpkLayer2Params? _pendingLayer2;
     private SpkViewState _pendingView = SpkViewState.CreateDefault();
 
+    private SpkRgba16FrameHandle? _uploadedDevRef;
+    private nint _uploadedDevHandle;
+    private SpkRgba16FrameHandle? _uploadedOrigRef;
+    private nint _uploadedOrigHandle;
+    private int _uploadedOverlayIdx = int.MinValue;
+    private readonly List<CachedLocalLayer> _uploadedLocals = [];
+
+    private sealed class CachedLocalLayer
+    {
+        public int Enabled;
+        public float Coverage;
+        public uint Width;
+        public uint Height;
+        public readonly float[] Delta = new float[11];
+        public ushort[] Mask = [];
+    }
+
     public event Action? ViewportBoundsChanged;
     public event Action<string>? ViewportError;
 
@@ -62,6 +79,7 @@ public sealed class D3D11ViewportHost : HwndHost
     protected override void DestroyWindowCore(HandleRef hwnd)
     {
         _parentHwnd = 0;
+        InvalidateSourceCache();
         _bridge?.Dispose();
         _bridge = null;
     }
@@ -111,8 +129,11 @@ public sealed class D3D11ViewportHost : HwndHost
 
         void Apply(NativeViewportBridge bridge, ReadOnlySpan<SpkLocalLayer> localSpan)
         {
-            if (developedProPhoto != null)
+            if (developedProPhoto != null && !IsSourceUnchanged(developedProPhoto, originalOpt, localSpan, activeOverlayIdx))
+            {
                 bridge.SetSource(developedProPhoto, originalOpt, localSpan, activeOverlayIdx);
+                RecordUploadedSource(developedProPhoto, originalOpt, localSpan, activeOverlayIdx);
+            }
             bridge.SetLayer2(layer2);
             bridge.SetViewState(viewState);
             bridge.Render();
@@ -125,6 +146,94 @@ public sealed class D3D11ViewportHost : HwndHost
         catch (EngineException ex) when (ex.Status == SpkStatus.ErrGpu && TryRecreateBridge() && _bridge != null)
         {
             Apply(_bridge, locals);
+        }
+    }
+
+    private void InvalidateSourceCache()
+    {
+        _uploadedDevRef = null;
+        _uploadedDevHandle = 0;
+        _uploadedOrigRef = null;
+        _uploadedOrigHandle = 0;
+        _uploadedOverlayIdx = int.MinValue;
+        _uploadedLocals.Clear();
+    }
+
+    private unsafe bool IsSourceUnchanged(
+        SpkRgba16FrameHandle dev,
+        SpkRgba16FrameHandle? orig,
+        ReadOnlySpan<SpkLocalLayer> locals,
+        int activeOverlayIdx)
+    {
+        nint devHandle = dev.DangerousGetHandle();
+        nint origHandle = orig?.DangerousGetHandle() ?? 0;
+        if (!ReferenceEquals(dev, _uploadedDevRef) || devHandle != _uploadedDevHandle ||
+            !ReferenceEquals(orig, _uploadedOrigRef) || origHandle != _uploadedOrigHandle ||
+            activeOverlayIdx != _uploadedOverlayIdx ||
+            locals.Length != _uploadedLocals.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < locals.Length; i++)
+        {
+            SpkLocalLayer l = locals[i];
+            CachedLocalLayer c = _uploadedLocals[i];
+            if (l.Enabled != c.Enabled || l.Coverage != c.Coverage || l.Width != c.Width || l.Height != c.Height)
+                return false;
+            for (int k = 0; k < 11; k++)
+            {
+                if (l.Delta[k] != c.Delta[k]) return false;
+            }
+            int len = checked((int)(l.Width * l.Height));
+            if (c.Mask.Length != len) return false;
+            if (len > 0)
+            {
+                if (l.MaskU16 == 0) return false;
+                var span = new ReadOnlySpan<ushort>((void*)l.MaskU16, len);
+                if (!span.SequenceEqual(c.Mask)) return false;
+            }
+        }
+        return true;
+    }
+
+    private unsafe void RecordUploadedSource(
+        SpkRgba16FrameHandle dev,
+        SpkRgba16FrameHandle? orig,
+        ReadOnlySpan<SpkLocalLayer> locals,
+        int activeOverlayIdx)
+    {
+        _uploadedDevRef = dev;
+        _uploadedDevHandle = dev.DangerousGetHandle();
+        _uploadedOrigRef = orig;
+        _uploadedOrigHandle = orig?.DangerousGetHandle() ?? 0;
+        _uploadedOverlayIdx = activeOverlayIdx;
+
+        while (_uploadedLocals.Count > locals.Length)
+            _uploadedLocals.RemoveAt(_uploadedLocals.Count - 1);
+        while (_uploadedLocals.Count < locals.Length)
+            _uploadedLocals.Add(new CachedLocalLayer());
+
+        for (int i = 0; i < locals.Length; i++)
+        {
+            SpkLocalLayer l = locals[i];
+            CachedLocalLayer c = _uploadedLocals[i];
+            c.Enabled = l.Enabled;
+            c.Coverage = l.Coverage;
+            c.Width = l.Width;
+            c.Height = l.Height;
+            for (int k = 0; k < 11; k++)
+                c.Delta[k] = l.Delta[k];
+            int len = checked((int)(l.Width * l.Height));
+            if (len <= 0 || l.MaskU16 == 0)
+            {
+                c.Mask = [];
+            }
+            else
+            {
+                if (c.Mask.Length != len) c.Mask = new ushort[len];
+                new ReadOnlySpan<ushort>((void*)l.MaskU16, len).CopyTo(c.Mask);
+            }
         }
     }
 
@@ -159,6 +268,7 @@ public sealed class D3D11ViewportHost : HwndHost
                 hasPos = true;
             }
         }
+        InvalidateSourceCache();
         _bridge?.Dispose();
         _bridge = null;
         try

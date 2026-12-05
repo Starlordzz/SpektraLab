@@ -44,11 +44,16 @@ public partial class DarkroomSlider : UserControl
     public string ValueFormat { get => (string)GetValue(ValueFormatProperty); set => SetValue(ValueFormatProperty, value); }
     public string Unit { get => (string)GetValue(UnitProperty); set => SetValue(UnitProperty, value); }
 
+    public event Action<double>? ValueChanged;
     public event Action<double>? ValueCommitted;
+    public event Action? GestureStarted;
+    public event Action? GestureEnded;
 
     private bool _dragging;
     private double _dragStartX;
     private double _dragStartVal;
+
+    public bool IsDragging => _dragging;
 
     public DarkroomSlider()
     {
@@ -78,6 +83,7 @@ public partial class DarkroomSlider : UserControl
         _dragging = true;
         _dragStartX = e.GetPosition(TrackHost).X;
         _dragStartVal = Value;
+        GestureStarted?.Invoke();
         TrackHost.CaptureMouse();
         UpdateFromPointer(e.GetPosition(TrackHost).X, shiftFine: false, commitDelta: false);
         e.Handled = true;
@@ -94,6 +100,7 @@ public partial class DarkroomSlider : UserControl
             double deltaRatio = (x - _dragStartX) / w * 0.15;
             double v = Math.Clamp(_dragStartVal + deltaRatio * (Maximum - Minimum), Minimum, Maximum);
             SetCurrentValue(ValueProperty, v);
+            ValueChanged?.Invoke(Value);
         }
         else
         {
@@ -106,7 +113,10 @@ public partial class DarkroomSlider : UserControl
         if (!_dragging) return;
         _dragging = false;
         TrackHost.ReleaseMouseCapture();
-        ValueCommitted?.Invoke(Value);
+        if (GestureEnded != null)
+            GestureEnded.Invoke();
+        else
+            ValueCommitted?.Invoke(Value);
         e.Handled = true;
     }
 
@@ -114,7 +124,10 @@ public partial class DarkroomSlider : UserControl
     {
         if (!_dragging) return;
         _dragging = false;
-        ValueCommitted?.Invoke(Value);
+        if (GestureEnded != null)
+            GestureEnded.Invoke();
+        else
+            ValueCommitted?.Invoke(Value);
     }
 
     private void UpdateFromPointer(double x, bool shiftFine, bool commitDelta)
@@ -123,6 +136,7 @@ public partial class DarkroomSlider : UserControl
         double ratio = Math.Clamp((x - 4.0) / w, 0.0, 1.0);
         double v = Minimum + ratio * (Maximum - Minimum);
         SetCurrentValue(ValueProperty, v);
+        if (_dragging) ValueChanged?.Invoke(Value);
         if (commitDelta) ValueCommitted?.Invoke(Value);
     }
 

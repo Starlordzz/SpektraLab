@@ -383,6 +383,12 @@
     "zh-Hans": "正在取消…",
     "zh-Hant": "正在取消…"
   },
+  "Cannot fit scene within this film/paper window.": {
+    "en": "Cannot fit scene within this film/paper window.",
+    "ja": "このフィルム・印画紙のラティチュード内にシーンを収められません。",
+    "zh-Hans": "无法将场景压缩到此胶片/相纸宽容度窗口内。",
+    "zh-Hant": "無法將場景壓縮到此膠片/相紙寬容度窗口內。"
+  },
   "Capture One Catalog...": {
     "en": "Capture One Catalog...",
     "ja": "Capture One カタログ…",
@@ -538,6 +544,12 @@
     "ja": "カスタム書き出し",
     "zh-Hans": "自定义导出",
     "zh-Hant": "自訂導出"
+  },
+  "Custom edge text...": {
+    "en": "Custom edge text...",
+    "ja": "カスタム縁テキスト...",
+    "zh-Hans": "自定义片边文字...",
+    "zh-Hant": "自訂片邊文字..."
   },
   "DI TIFF": {
     "en": "DI TIFF",
@@ -1871,6 +1883,12 @@
     "zh-Hans": "场景调整",
     "zh-Hant": "場景調整"
   },
+  "Scene already fits inside this film/paper window.": {
+    "en": "Scene already fits inside this film/paper window.",
+    "ja": "シーンはこのフィルム・印画紙のラティチュード内に収まっています。",
+    "zh-Hans": "场景已完整落在此胶片/相纸宽容度窗口内。",
+    "zh-Hant": "場景已完整落在此膠片/相紙寬容度窗口內。"
+  },
   "Screen": {
     "en": "Screen",
     "ja": "スクリーン",
@@ -1882,6 +1900,18 @@
     "ja": "ファイル名、カメラ、レンズ、フィルムで検索",
     "zh-Hans": "搜索文件名、机身、镜头或胶片",
     "zh-Hant": "搜尋檔案名稱、機身、鏡頭或膠片"
+  },
+  "Search film stocks...": {
+    "en": "Search film stocks...",
+    "ja": "フィルム銘柄を検索...",
+    "zh-Hans": "搜索胶片型号...",
+    "zh-Hant": "搜尋膠片型號..."
+  },
+  "Search photographs...": {
+    "en": "Search photographs...",
+    "ja": "写真を検索...",
+    "zh-Hans": "搜索照片...",
+    "zh-Hant": "搜尋照片..."
   },
   "Select Batch Export Destination Folder": {
     "en": "Select Batch Export Destination Folder",

@@ -1,10 +1,13 @@
 #include "internal.hpp"
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <exception>
 #include <new>
+#include <thread>
 
 #include "json.hpp"
 #include "platform.hpp"
@@ -120,7 +123,59 @@ bool ensure_display_p3(spkwin_engine* engine, spkwin_rgba16_frame* frame, std::s
     if (!xf) return false;
     std::vector<float> lin;
     xf->xform.to_linear(frame->rgba16.data(), frame->width, frame->height, frame->width, lin);
-    xf->xform.encode_rgba16(lin, frame->p3_rgba16);
+    if (xf->dst_mode == 0u) {
+        static const std::array<float, 4097> srgb_lut = [] {
+            std::array<float, 4097> t{};
+            for (size_t i = 0; i <= 4096; ++i) {
+                const float v = float(i) / 4096.0f;
+                t[i] = (v <= 0.0031308f) ? (12.92f * v) : (1.055f * std::pow(v, 1.0f / 2.4f) - 0.055f);
+            }
+            return t;
+        }();
+        auto encode_srgb16 = [&](float v) -> uint16_t {
+            if (!(v > 0.0f)) return 0u;
+            if (v >= 1.0f) return 65535u;
+            float e;
+            if (v <= 0.0031308f) {
+                e = 12.92f * v;
+            } else {
+                const float x = v * 4096.0f;
+                const size_t idx = std::min<size_t>(size_t(x), 4095u);
+                const float f = x - float(idx);
+                e = srgb_lut[idx] + (srgb_lut[idx + 1u] - srgb_lut[idx]) * f;
+            }
+            return uint16_t(std::lround(std::clamp(e, 0.0f, 1.0f) * 65535.0f));
+        };
+        const size_t pixels = lin.size() / 3u;
+        frame->p3_rgba16.resize(pixels * 4u);
+        const uint32_t blocks = uint32_t((pixels + 4095u) / 4096u);
+        const unsigned threads = std::min<unsigned>(spkhost::hardware_threads(), std::max<uint32_t>(1u, blocks / 4u));
+        auto worker = [&](uint32_t b0, uint32_t b1) {
+            const size_t p0 = size_t(b0) * 4096u;
+            const size_t p1 = std::min(pixels, size_t(b1) * 4096u);
+            for (size_t p = p0; p < p1; ++p) {
+                frame->p3_rgba16[p * 4u + 0] = encode_srgb16(lin[p * 3u + 0]);
+                frame->p3_rgba16[p * 4u + 1] = encode_srgb16(lin[p * 3u + 1]);
+                frame->p3_rgba16[p * 4u + 2] = encode_srgb16(lin[p * 3u + 2]);
+                frame->p3_rgba16[p * 4u + 3] = 65535u;
+            }
+        };
+        if (threads <= 1u) {
+            worker(0u, blocks);
+        } else {
+            std::vector<std::thread> pool;
+            pool.reserve(threads);
+            const uint32_t step = (blocks + threads - 1u) / threads;
+            for (unsigned t = 0; t < threads; ++t) {
+                const uint32_t b0 = t * step;
+                const uint32_t b1 = std::min(blocks, b0 + step);
+                if (b0 < b1) pool.emplace_back([&, b0, b1] { worker(b0, b1); });
+            }
+            for (auto& th : pool) th.join();
+        }
+    } else {
+        xf->xform.encode_rgba16(lin, frame->p3_rgba16);
+    }
     frame->has_p3_cache = true;
     return true;
 }

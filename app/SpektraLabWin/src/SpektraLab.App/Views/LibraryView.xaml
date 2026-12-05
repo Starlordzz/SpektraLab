@@ -1,6 +1,7 @@
 <UserControl x:Class="SpektraLab.App.Views.LibraryView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="clr-namespace:SpektraLab.App.Controls"
              xmlns:loc="clr-namespace:SpektraLab.App.Localization">
     <Grid Background="{DynamicResource BrushBgBase}">
         <Grid.ColumnDefinitions>
@@ -35,6 +36,7 @@
                         <Button DockPanel.Dock="Right" Style="{StaticResource DarkButtonStyle}" Height="20" Padding="6,0" Content="+" Click="OnNewAlbumClick"/>
                     </DockPanel>
                     <TextBox x:Name="TxtNewAlbumName" Style="{StaticResource DarkTextBoxStyle}" Margin="0,2,0,4"
+                             ctrl:TextBoxPlaceholder.Text="{loc:Loc Key='Album name (press + to create)'}"
                              ToolTip="{loc:Loc Key='Album name (press + to create)'}"/>
                     <ListBox x:Name="LstAlbums" Background="Transparent" BorderThickness="0"
                              Foreground="{DynamicResource BrushTextPrimary}" DisplayMemberPath="Name"
@@ -56,6 +58,7 @@
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBox x:Name="TxtSearch" Style="{StaticResource DarkTextBoxStyle}" Width="200" Margin="0,0,8,0"
+                                 ctrl:TextBoxPlaceholder.Text="{loc:Loc Key='Search photographs...'}"
                                  ToolTip="{loc:Loc Key='Search filename, camera, lens, film stock'}" TextChanged="OnSearchChanged"/>
                         <ToggleButton x:Name="BtnOldestFirst" Style="{StaticResource PillToggleStyle}" Content="{loc:Loc Key='Oldest First'}" Margin="0,0,6,0" Click="OnSortChanged"/>
                         <Button Style="{StaticResource DarkButtonStyle}" Content="{loc:Loc Key='Add to Album'}" Margin="0,0,6,0" Click="OnAddSelectedToAlbumClick"/>

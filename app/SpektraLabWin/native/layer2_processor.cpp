@@ -600,26 +600,43 @@ void apply_sharpen_unsharp_p3(
 
 void apply_cached_transform_float(const spkwin_engine::CachedTransform& xf, std::vector<float>& rgb) {
     if (xf.xform.identity() || rgb.empty()) return;
-    // OutputTransform expects uint16_t RGBA16 input in to_linear; quantize to 16-bit then run xform.
+    // OutputTransform::to_linear parallelizes across rows; split into full rows of 256 pixels
+    // plus any trailing remainder (< 256 pixels) so arbitrary sample counts stay multi-threaded.
     const size_t pixels = rgb.size() / 3u;
     std::vector<uint16_t> tmp(pixels * 4u);
-    for (size_t i = 0; i < pixels; ++i) {
-        tmp[i * 4u + 0] = to16(rgb[i * 3u + 0]);
-        tmp[i * 4u + 1] = to16(rgb[i * 3u + 1]);
-        tmp[i * 4u + 2] = to16(rgb[i * 3u + 2]);
-        tmp[i * 4u + 3] = 65535u;
+    constexpr uint32_t kRowW = 256u;
+    const uint32_t full_rows = uint32_t(pixels / kRowW);
+    const uint32_t rem = uint32_t(pixels % kRowW);
+    parallel_rows(full_rows + (rem > 0u ? 1u : 0u), [&](uint32_t y0, uint32_t y1) {
+        const size_t p0 = size_t(y0) * kRowW;
+        const size_t p1 = std::min(pixels, size_t(y1) * kRowW);
+        for (size_t i = p0; i < p1; ++i) {
+            tmp[i * 4u + 0] = to16(rgb[i * 3u + 0]);
+            tmp[i * 4u + 1] = to16(rgb[i * 3u + 1]);
+            tmp[i * 4u + 2] = to16(rgb[i * 3u + 2]);
+            tmp[i * 4u + 3] = 65535u;
+        }
+    });
+
+    std::vector<float> lin_main;
+    if (full_rows > 0u) {
+        xf.xform.to_linear(tmp.data(), kRowW, full_rows, kRowW, lin_main);
     }
-    const uint32_t w = uint32_t(std::min<size_t>(pixels, 4096u));
-    const uint32_t h = uint32_t(pixels / w);
-    std::vector<float> lin;
-    if (size_t(w) * h == pixels) {
-        xf.xform.to_linear(tmp.data(), w, h, w, lin);
-    } else {
-        xf.xform.to_linear(tmp.data(), uint32_t(pixels), 1u, uint32_t(pixels), lin);
+    std::vector<float> lin_tail;
+    if (rem > 0u) {
+        xf.xform.to_linear(tmp.data() + size_t(full_rows) * kRowW * 4u, rem, 1u, rem, lin_tail);
     }
-    for (size_t i = 0; i < lin.size(); ++i) {
-        rgb[i] = spkhost::cctf_encode_mode(std::clamp(lin[i], 0.0f, 1.0f), xf.dst_mode);
-    }
+
+    const uint32_t dst_mode = xf.dst_mode;
+    parallel_rows(full_rows + (rem > 0u ? 1u : 0u), [&](uint32_t y0, uint32_t y1) {
+        const size_t main_elems = lin_main.size();
+        const size_t f0 = size_t(y0) * kRowW * 3u;
+        const size_t f1 = std::min(rgb.size(), size_t(y1) * kRowW * 3u);
+        for (size_t i = f0; i < f1; ++i) {
+            const float v = (i < main_elems) ? lin_main[i] : lin_tail[i - main_elems];
+            rgb[i] = spkhost::cctf_encode_mode(std::clamp(v, 0.0f, 1.0f), dst_mode);
+        }
+    });
 }
 
 }  // namespace spkwin
@@ -723,40 +740,62 @@ static spkwin_status compute_histogram(spkwin_engine* engine, spkwin_rgba16_fram
         const uint32_t oriented_h = turn & 1 ? w : h;
         const uint32_t sample_w = view ? std::max(1L, std::lround(oriented_w * view->crop_w)) : w;
         const uint32_t sample_h = view ? std::max(1L, std::lround(oriented_h * view->crop_h)) : h;
-        const uint32_t stride = std::max(1u, (std::max(sample_w, sample_h) + 1199u) / 1200u);
+        const uint32_t stride = std::max(1u, (std::max(sample_w, sample_h) + 319u) / 320u);
+        const uint32_t grid_w = (sample_w + stride - 1u) / stride;
+        const uint32_t grid_h = (sample_h + stride - 1u) / stride;
+        const size_t grid_n = size_t(grid_w) * grid_h;
         const double radians = view ? -view->straighten_deg * (3.141592653589793 / 180.0) : 0.0;
         const double cs = std::cos(radians), sn = std::sin(radians);
-        std::vector<float> samples;
-        samples.reserve(size_t((sample_w + stride - 1) / stride) * ((sample_h + stride - 1) / stride) * 3u);
 
-        for (uint32_t y = 0; y < sample_h; y += stride) {
-            for (uint32_t x = 0; x < sample_w; x += stride) {
-                float sx = (float(x) + 0.5f) / float(sample_w);
-                float sy = (float(y) + 0.5f) / float(sample_h);
-                if (view) {
-                    sx = view->crop_x + sx * view->crop_w;
-                    sy = view->crop_y + sy * view->crop_h;
-                    const double px = (sx - 0.5) * oriented_w, py = (sy - 0.5) * oriented_h;
-                    sx = float((cs * px - sn * py) / oriented_w + 0.5);
-                    sy = float((sn * px + cs * py) / oriented_h + 0.5);
-                    if (view->flip_h) sx = 1.0f - sx;
-                    if (view->flip_v) sy = 1.0f - sy;
-                    const float before_x = sx;
-                    if (turn == 1) { sx = sy; sy = 1.0f - before_x; }
-                    else if (turn == 2) { sx = 1.0f - sx; sy = 1.0f - sy; }
-                    else if (turn == 3) { sx = 1.0f - sy; sy = before_x; }
-                    if (sx < 0.0f || sx > 1.0f || sy < 0.0f || sy > 1.0f) continue;
+        std::vector<float> grid_rgb(grid_n * 3u);
+        std::vector<uint8_t> grid_valid(grid_n, 0u);
+        parallel_rows(grid_h, [&](uint32_t gy0, uint32_t gy1) {
+            for (uint32_t gy = gy0; gy < gy1; ++gy) {
+                const uint32_t y = gy * stride;
+                const float sy_base = (float(y) + 0.5f) / float(sample_h);
+                for (uint32_t gx = 0; gx < grid_w; ++gx) {
+                    const uint32_t x = gx * stride;
+                    float sx = (float(x) + 0.5f) / float(sample_w);
+                    float sy = sy_base;
+                    if (view) {
+                        sx = view->crop_x + sx * view->crop_w;
+                        sy = view->crop_y + sy * view->crop_h;
+                        const double px = (sx - 0.5) * oriented_w, py = (sy - 0.5) * oriented_h;
+                        sx = float((cs * px - sn * py) / oriented_w + 0.5);
+                        sy = float((sn * px + cs * py) / oriented_h + 0.5);
+                        if (view->flip_h) sx = 1.0f - sx;
+                        if (view->flip_v) sy = 1.0f - sy;
+                        const float before_x = sx;
+                        if (turn == 1) { sx = sy; sy = 1.0f - before_x; }
+                        else if (turn == 2) { sx = 1.0f - sx; sy = 1.0f - sy; }
+                        else if (turn == 3) { sx = 1.0f - sy; sy = before_x; }
+                        if (sx < 0.0f || sx > 1.0f || sy < 0.0f || sy > 1.0f) continue;
+                    }
+                    const uint32_t ix = std::min(w - 1u, uint32_t(sx * w));
+                    const uint32_t iy = std::min(h - 1u, uint32_t(sy * h));
+                    const size_t i = (size_t(iy) * w + ix) * 4u;
+                    Vec3 c{float(p3[i]) / 65535.0f, float(p3[i + 1]) / 65535.0f, float(p3[i + 2]) / 65535.0f};
+                    if (u.enabled) {
+                        const auto local = has_local ? l2LocalBlock(u, local_layers, local_count, sx, sy) : u;
+                        c = l2LutApply(l2Apply(c, sx, sy, local, params.curves), lut);
+                    }
+                    c = clamp01(c);
+                    const size_t gi = size_t(gy) * grid_w + gx;
+                    grid_rgb[gi * 3u + 0] = c.x;
+                    grid_rgb[gi * 3u + 1] = c.y;
+                    grid_rgb[gi * 3u + 2] = c.z;
+                    grid_valid[gi] = 1u;
                 }
-                const uint32_t ix = std::min(w - 1u, uint32_t(sx * w));
-                const uint32_t iy = std::min(h - 1u, uint32_t(sy * h));
-                const size_t i = (size_t(iy) * w + ix) * 4u;
-                Vec3 c{float(p3[i]) / 65535.0f, float(p3[i + 1]) / 65535.0f, float(p3[i + 2]) / 65535.0f};
-                if (u.enabled) {
-                    const auto local = has_local ? l2LocalBlock(u, local_layers, local_count, sx, sy) : u;
-                    c = l2LutApply(l2Apply(c, sx, sy, local, params.curves), lut);
-                }
-                c = clamp01(c);
-                samples.insert(samples.end(), {c.x, c.y, c.z});
+            }
+        });
+
+        std::vector<float> samples;
+        samples.reserve(grid_n * 3u);
+        for (size_t gi = 0; gi < grid_n; ++gi) {
+            if (grid_valid[gi]) {
+                samples.push_back(grid_rgb[gi * 3u + 0]);
+                samples.push_back(grid_rgb[gi * 3u + 1]);
+                samples.push_back(grid_rgb[gi * 3u + 2]);
             }
         }
         if (view) {

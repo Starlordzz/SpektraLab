@@ -31,7 +31,9 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
     private AppSettingsData _appliedSettings;
     private FrameEdit _edit = new();
     private (Guid Frame, FrameEdit Edit)? _editGesture;
+    private bool _dirtyEditDuringGesture;
     private SceneLatitudeResult? _latitudeResult;
+    private string? _latitudeStatusText;
     private CanvasInteractionTool _activeTool = CanvasInteractionTool.Navigate;
     private CompareMode _compareMode = CompareMode.Off;
     private float _splitPos = 0.5f;
@@ -186,6 +188,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
     public OpenFrameSession? OpenSession => _openSession;
     public FrameEdit Edit => _edit;
     public SceneLatitudeResult? LatitudeResult => _latitudeResult;
+    public string? LatitudeStatusText { get => _latitudeStatusText; private set { if (_latitudeStatusText != value) { _latitudeStatusText = value; Notify(); } } }
     public uint[] HistogramBins => _openSession?.HistogramBins ?? new uint[1024];
 
     public CanvasInteractionTool ActiveTool
@@ -292,11 +295,18 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
             request.Token.ThrowIfCancellationRequested();
             if (Scheduler.IsBatchExporting) return;
 
+            FlushPendingGesturePersistence();
+            _editGesture = null;
+
             if (_openSession is { } previous)
             {
                 previous.FrameUpdated -= OnSessionFrameUpdated;
+                previous.HistogramUpdated -= OnSessionHistogramUpdated;
                 previous.ErrorOccurred -= OnSessionError;
                 _openSession = null;
+                _latitudeResult = null;
+                Notify(nameof(LatitudeResult));
+                LatitudeStatusText = null;
                 NotifyAllEditBindings();
                 await previous.DisposeAsync();
             }
@@ -311,16 +321,20 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
             }
 
             session.FrameUpdated += OnSessionFrameUpdated;
+            session.HistogramUpdated += OnSessionHistogramUpdated;
             session.ErrorOccurred += OnSessionError;
             _openSession = session;
             _selectedFrame = frame;
             _edit = session.Edit;
             _zoom = _panX = _panY = 0f;
+            _latitudeResult = null;
+            LatitudeStatusText = null;
 
             if (targetWorkspace.HasValue)
                 Workspace = targetWorkspace.Value;
 
             Notify(nameof(SelectedFrame));
+            Notify(nameof(LatitudeResult));
             NotifyAllEditBindings();
             ViewportNeedsRefresh?.Invoke();
         }
@@ -370,6 +384,7 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
     {
         var start = _editGesture;
         _editGesture = null;
+        FlushPendingGesturePersistence();
         if (start is { } previous && _openSession is { } session && session.Frame.Id == previous.Frame &&
             previous.Edit != Edit)
         {
@@ -379,16 +394,38 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
         }
     }
 
+    private void FlushPendingGesturePersistence()
+    {
+        if (!_dirtyEditDuringGesture || _openSession is not { } session) return;
+        _dirtyEditDuringGesture = false;
+        Catalog.UpdateEdit(session.Frame.Id, _edit);
+        ReplaceFrameInCollection(session.Frame with { EditJson = CatalogStore.SerializeEdit(_edit) });
+    }
+
     public void CommitEdit(Func<FrameEdit, FrameEdit> mutator, bool recordHistory = true, string? label = null)
     {
         if (_openSession == null || Scheduler.IsBatchExporting) return;
-        var next = mutator(_edit);
-        if (next == _edit) return;
+        var prev = _edit;
+        var next = mutator(prev);
+        if (next == prev) return;
+        bool deferDbWrite = _editGesture != null && !recordHistory;
+        var ctx = _openSession.BuildWireContext();
+        var impact = EngineWire.ClassifyChange(prev, next, ctx, ctx, StockCatalog);
         _edit = next;
-        Catalog.UpdateEdit(_openSession.Frame.Id, next);
-        ReplaceFrameInCollection(_openSession.Frame with { EditJson = CatalogStore.SerializeEdit(next) });
+        if (deferDbWrite)
+        {
+            _dirtyEditDuringGesture = true;
+        }
+        else
+        {
+            _dirtyEditDuringGesture = false;
+            Catalog.UpdateEdit(_openSession.Frame.Id, next);
+            ReplaceFrameInCollection(_openSession.Frame with { EditJson = CatalogStore.SerializeEdit(next) });
+        }
         NotifyAllEditBindings();
         _ = ApplyEditSafeAsync(next, recordHistory, label);
+        if (impact == ChangeImpact.Layer2Only)
+            ViewportNeedsRefresh?.Invoke();
     }
 
     private async Task ApplyEditSafeAsync(FrameEdit next, bool recordHistory, string? label)
@@ -434,6 +471,24 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
         }
     }
 
+    public async Task RefreshSceneLatitudePreviewAsync()
+    {
+        if (_openSession == null || !Edit.AppliesFilm) return;
+        try
+        {
+            var sl = Edit.Params.SceneLatitude;
+            var res = await _openSession.SolveSceneLatitudeAsync(sl.HighlightPullBack, sl.ShadowPullBack);
+            _latitudeResult = res;
+            Notify(nameof(LatitudeResult));
+            LatitudeStatusText = res.CanFit ? null : res.RefusalReason;
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            LatitudeStatusText = ex.Message;
+        }
+    }
+
     public async Task SolveAndApplyScenePlacementAsync(double? highlightPullBack, double? shadowPullBack)
     {
         if (_openSession == null || !CanMutateFrame) return;
@@ -444,15 +499,19 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
             Notify(nameof(LatitudeResult));
             if (res.CanFit)
             {
+                bool isAutoFit = !highlightPullBack.HasValue && !shadowPullBack.HasValue;
+                LatitudeStatusText = isAutoFit && !res.SolvedActive
+                    ? Localizer.L("Scene already fits inside this film/paper window.")
+                    : null;
                 CommitEdit(e => e with
                 {
                     Params = e.Params with
                     {
                         SceneLatitude = e.Params.SceneLatitude with
                         {
-                            Active = (highlightPullBack ?? 0) > 0 || (shadowPullBack ?? 0) > 0,
-                            HighlightPullBack = highlightPullBack ?? e.Params.SceneLatitude.HighlightPullBack,
-                            ShadowPullBack = shadowPullBack ?? e.Params.SceneLatitude.ShadowPullBack,
+                            Active = res.SolvedActive,
+                            HighlightPullBack = res.SolvedHighlightPullBack,
+                            ShadowPullBack = res.SolvedShadowPullBack,
                             HighlightKnee = res.SolvedHighlightKnee,
                             HighlightRoom = res.SolvedHighlightRoom,
                             ShadowKnee = res.SolvedShadowKnee,
@@ -460,6 +519,10 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
                         }
                     }
                 }, recordHistory: true, label: Localizer.L("Scene Placement"));
+            }
+            else
+            {
+                LatitudeStatusText = res.RefusalReason;
             }
         }
         catch (Exception ex)
@@ -553,11 +616,16 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
         {
             if (_openSession != null)
             {
-                Settings.Update(s => s with
+                string film = _openSession.Edit.Params.FilmStock;
+                string paper = _openSession.Edit.Params.PrintStock;
+                if (Settings.Data.LastFilm != film || Settings.Data.LastPaper != paper)
                 {
-                    LastFilm = _openSession.Edit.Params.FilmStock,
-                    LastPaper = _openSession.Edit.Params.PrintStock
-                });
+                    Settings.Update(s => s with
+                    {
+                        LastFilm = film,
+                        LastPaper = paper
+                    });
+                }
             }
             Notify(nameof(HasOpenFrame));
             Notify(nameof(HistogramBins));
@@ -566,6 +634,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
             UpdateStatusLine();
             ViewportNeedsRefresh?.Invoke();
         });
+    }
+
+    private void OnSessionHistogramUpdated()
+    {
+        RunOnUi(() => Notify(nameof(HistogramBins)));
     }
 
     private void OnSessionError(string err) => ReportError(err);
@@ -632,9 +705,11 @@ public sealed class MainViewModel : INotifyPropertyChanged, IAsyncDisposable
         await _openGate.WaitAsync();
         try
         {
+            FlushPendingGesturePersistence();
             if (_openSession is { } session)
             {
                 session.FrameUpdated -= OnSessionFrameUpdated;
+                session.HistogramUpdated -= OnSessionHistogramUpdated;
                 session.ErrorOccurred -= OnSessionError;
                 _openSession = null;
                 await session.DisposeAsync();

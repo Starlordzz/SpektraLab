@@ -42,6 +42,13 @@ public sealed class StockInfo
         IsBlackAndWhite ? StockCategory.BlackAndWhite :
         IsCine ? StockCategory.Cine :
         StockCategory.ColourNegative;
+
+    [JsonIgnore]
+    public string LocalizedDescription => StockCatalog.Shared.Description(Id);
+
+    [JsonIgnore]
+    public string TooltipText =>
+        string.IsNullOrEmpty(LocalizedDescription) ? Name : $"{Name}\n{LocalizedDescription}";
 }
 
 /// <summary>
@@ -56,17 +63,23 @@ public sealed class StockCatalog
     public IReadOnlyList<StockInfo> Papers { get; }
 
     private readonly Dictionary<string, StockInfo> _byId;
+    private readonly Dictionary<string, Dictionary<string, string>> _descriptions;
 
-    public StockCatalog(IEnumerable<StockInfo> items)
+    public IReadOnlyCollection<string> DescribedStockIds => _descriptions.Keys;
+
+    public StockCatalog(
+        IEnumerable<StockInfo> items,
+        Dictionary<string, Dictionary<string, string>>? descriptions = null)
     {
         var list = items.ToList();
         All = list;
         Films = list.Where(s => s.IsFilm).ToList();
         Papers = list.Where(s => s.IsPaper).ToList();
         _byId = list.ToDictionary(s => s.Id, StringComparer.OrdinalIgnoreCase);
+        _descriptions = descriptions ?? LoadDescriptions(NativeLocator.FindAppResourceFile("StockDescriptions.json"));
     }
 
-    public static StockCatalog LoadFromFile(string path)
+    public static StockCatalog LoadFromFile(string path, string? descriptionsPath = null)
     {
         using var fs = File.OpenRead(path);
         using var doc = JsonDocument.Parse(fs);
@@ -89,13 +102,69 @@ public sealed class StockCatalog
         var items = arrayEl.ValueKind == JsonValueKind.Array
             ? JsonSerializer.Deserialize<List<StockInfo>>(arrayEl.GetRawText()) ?? []
             : [];
-        return new StockCatalog(items);
+        var descs = descriptionsPath != null
+            ? LoadDescriptions(descriptionsPath)
+            : LoadDescriptions(NativeLocator.FindAppResourceFile("StockDescriptions.json"));
+        return new StockCatalog(items, descs);
+    }
+
+    private static Dictionary<string, Dictionary<string, string>> LoadDescriptions(string? path)
+    {
+        var result = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+        if (string.IsNullOrEmpty(path) || !File.Exists(path))
+            return result;
+        try
+        {
+            var raw = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(
+                File.ReadAllText(path));
+            if (raw != null)
+            {
+                foreach (var (id, langs) in raw)
+                {
+                    result[id] = new Dictionary<string, string>(langs, StringComparer.OrdinalIgnoreCase);
+                }
+            }
+        }
+        catch
+        {
+            // Keep catalog usable even if an external descriptions file is malformed.
+        }
+        return result;
     }
 
     private static StockCatalog LoadDefault()
     {
         string? path = NativeLocator.FindAppResourceFile("StockCatalog.json");
-        return path != null && File.Exists(path) ? LoadFromFile(path) : new StockCatalog([]);
+        string? descPath = NativeLocator.FindAppResourceFile("StockDescriptions.json");
+        return path != null && File.Exists(path)
+            ? LoadFromFile(path, descPath)
+            : new StockCatalog([], LoadDescriptions(descPath));
+    }
+
+    public bool HasDescription(string id, AppLanguage language)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return false;
+        return _descriptions.TryGetValue(id, out var langs) &&
+               langs.TryGetValue(language.WireCode(), out var txt) &&
+               !string.IsNullOrWhiteSpace(txt);
+    }
+
+    public string Description(string? id, AppLanguage? language = null)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return "";
+        if (_descriptions.TryGetValue(id, out var langs))
+        {
+            string code = (language ?? Localizer.Shared.Current).WireCode();
+            if (langs.TryGetValue(code, out var localized) && !string.IsNullOrWhiteSpace(localized))
+                return localized;
+            if (langs.TryGetValue("en", out var enText) && !string.IsNullOrWhiteSpace(enText))
+                return enText;
+        }
+        if (Stock(id) is { } stock)
+        {
+            return stock.Iso is { } iso ? $"ISO {iso} · {stock.Kind}" : stock.Kind;
+        }
+        return "";
     }
 
     public StockInfo? Stock(string? id) =>
@@ -148,7 +217,8 @@ public sealed class StockCatalog
             q = q.Where(f =>
                 f.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ||
                 f.ShortName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                f.Id.Contains(term, StringComparison.OrdinalIgnoreCase));
+                f.Id.Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                Description(f.Id).Contains(term, StringComparison.OrdinalIgnoreCase));
         }
         return q.ToList();
     }

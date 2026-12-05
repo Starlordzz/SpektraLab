@@ -1,16 +1,23 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
+using SpektraLab.App.Controls;
 using SpektraLab.App.ViewModels;
 using SpektraLab.App.Viewport;
 using SpektraLab.Core.Catalog;
+using SpektraLab.Core.Localization;
 using SpektraLab.Core.Model;
 
 namespace SpektraLab.App.Views;
 
 public partial class DevelopRailView : UserControl
 {
+    private sealed record AeMethodOption(string Key, string LabelKey);
+
     private MainViewModel? _vm;
     private bool _syncing;
+    private DispatcherTimer? _sceneCurveTimer;
+    private CurveSet? _pendingSceneCurve;
 
     public DevelopRailView()
     {
@@ -20,13 +27,13 @@ public partial class DevelopRailView : UserControl
 
     private void InitStaticChoices()
     {
-        CmbAeMethod.ItemsSource = new[]
+        CmbAeMethod.ItemsSource = new AeMethodOption[]
         {
-            ("custom", "Source exposure"),
-            ("balanced", "Balanced"),
-            ("center", "Centre"),
-            ("protect_highlights", "Protect highlights"),
-            ("protect_shadows", "Protect shadows")
+            new("custom", "Source exposure"),
+            new("balanced", "Balanced"),
+            new("center", "Centre"),
+            new("protect_highlights", "Protect highlights"),
+            new("protect_shadows", "Protect shadows")
         };
         CmbFilmSideLen.ItemsSource = new[] { 24.0, 36.0, 45.0, 56.0, 70.0, 120.0 };
         CmbLeakKind.ItemsSource = Enum.GetValues<LeakKind>();
@@ -44,26 +51,77 @@ public partial class DevelopRailView : UserControl
     {
         _vm = vm;
         SceneCurveEditor.GestureStarted += () => _vm?.BeginEditGesture();
-        SceneCurveEditor.GestureEnded += () => _vm?.EndEditGesture();
+        SceneCurveEditor.GestureEnded += OnSceneCurveGestureEnded;
+        BindLiveSlider(SldPrintBrightness, () => CommitEnlarger(recordHistory: false));
+        BindLiveSlider(SldYFilter, () => CommitEnlarger(recordHistory: false));
+        BindLiveSlider(SldMFilter, () => CommitEnlarger(recordHistory: false));
+        BindLiveSlider(SldPreflash, () => CommitEnlarger(recordHistory: false));
         vm.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(MainViewModel.Edit) or nameof(MainViewModel.SelectedFrame) or nameof(MainViewModel.LatitudeResult) or nameof(MainViewModel.ActiveTool))
+            if (e.PropertyName is nameof(MainViewModel.Edit) or nameof(MainViewModel.SelectedFrame) or
+                nameof(MainViewModel.LatitudeResult) or nameof(MainViewModel.LatitudeStatusText) or
+                nameof(MainViewModel.ActiveTool))
+            {
                 RefreshFromModel();
+            }
+            if (e.PropertyName == nameof(MainViewModel.SelectedFrame) && TabSceneCurve.IsChecked == true)
+                _ = _vm.RefreshSceneLatitudePreviewAsync();
         };
         PopulateFilmList();
         CmbPrintStock.ItemsSource = vm.StockCatalog.Papers;
+        Localizer.Shared.LanguageChanged += _ => OnLanguageChanged();
         RefreshFromModel();
+    }
+
+    private void OnLanguageChanged()
+    {
+        if (_vm == null) return;
+        bool prev = _syncing;
+        _syncing = true;
+        try
+        {
+            PopulateFilmList();
+            CmbFilmStock.Items.Refresh();
+            CmbPrintStock.Items.Refresh();
+        }
+        finally
+        {
+            _syncing = prev;
+        }
+        RefreshFromModel();
+    }
+
+    private void BindLiveSlider(DarkroomSlider slider, Action commitLive)
+    {
+        slider.GestureStarted += () => _vm?.BeginEditGesture();
+        slider.ValueChanged += _ => { if (!_syncing) commitLive(); };
+        slider.GestureEnded += () =>
+        {
+            if (!_syncing) commitLive();
+            _vm?.EndEditGesture();
+        };
     }
 
     private void PopulateFilmList()
     {
         if (_vm == null) return;
-        StockCategory cat = CatNeg.IsChecked == true ? StockCategory.ColourNegative
-            : CatSlide.IsChecked == true ? StockCategory.Slide
-            : CatBw.IsChecked == true ? StockCategory.BlackAndWhite
-            : CatCine.IsChecked == true ? StockCategory.Cine
-            : StockCategory.All;
-        CmbFilmStock.ItemsSource = _vm.StockCatalog.SearchFilms(TxtFilmSearch.Text, cat);
+        bool prev = _syncing;
+        _syncing = true;
+        try
+        {
+            StockCategory cat = CatNeg.IsChecked == true ? StockCategory.ColourNegative
+                : CatSlide.IsChecked == true ? StockCategory.Slide
+                : CatBw.IsChecked == true ? StockCategory.BlackAndWhite
+                : CatCine.IsChecked == true ? StockCategory.Cine
+                : StockCategory.All;
+            var list = _vm.StockCatalog.SearchFilms(TxtFilmSearch.Text, cat);
+            CmbFilmStock.ItemsSource = list;
+            CmbFilmStock.SelectedItem = list.FirstOrDefault(s => s.Id == _vm.Edit.Params.FilmStock);
+        }
+        finally
+        {
+            _syncing = prev;
+        }
     }
 
     public void RefreshFromModel()
@@ -81,18 +139,25 @@ public partial class DevelopRailView : UserControl
 
             if (CmbFilmStock.ItemsSource is IReadOnlyList<StockInfo> films)
                 CmbFilmStock.SelectedItem = films.FirstOrDefault(s => s.Id == p.FilmStock);
+            string filmDesc = _vm.StockCatalog.Description(p.FilmStock);
+            TxtFilmDescription.Text = filmDesc;
+            TxtFilmDescription.Visibility = string.IsNullOrEmpty(filmDesc) ? Visibility.Collapsed : Visibility.Visible;
+
             CmbPrintStock.SelectedItem = _vm.StockCatalog.Papers.FirstOrDefault(s => s.Id == p.PrintStock);
 
             string? why = _vm.StockCatalog.WhyNotPrinted(p.FilmStock, p.ScanFilm, p.DigitalIntermediate);
             CmbPrintStock.IsEnabled = why == null;
+            string paperDesc = why == null ? _vm.StockCatalog.Description(p.PrintStock) : "";
+            TxtPaperDescription.Text = paperDesc;
+            TxtPaperDescription.Visibility = string.IsNullOrEmpty(paperDesc) ? Visibility.Collapsed : Visibility.Visible;
             TxtPaperReason.Text = why ?? "";
             TxtPaperReason.ToolTip = why;
             TxtPaperReason.Visibility = string.IsNullOrEmpty(why) ? Visibility.Collapsed : Visibility.Visible;
 
             SldFilmExposure.Value = p.ExposureCompensationEv;
             string aeKey = !p.AutoExposure ? "custom" : (p.AutoExposureMethod ?? "balanced");
-            if (CmbAeMethod.ItemsSource is ValueTuple<string, string>[] aeList)
-                CmbAeMethod.SelectedItem = aeList.FirstOrDefault(x => x.Item1 == aeKey);
+            if (CmbAeMethod.ItemsSource is AeMethodOption[] aeList)
+                CmbAeMethod.SelectedItem = aeList.FirstOrDefault(x => x.Key == aeKey);
             CmbFilmSideLen.SelectedItem = p.SideLengthMm;
 
             ChkGrain.IsChecked = p.GrainActive;
@@ -107,10 +172,10 @@ public partial class DevelopRailView : UserControl
 
             ChkScanFilm.IsChecked = p.ScanFilm;
             ChkDigitalIntermediate.IsChecked = p.DigitalIntermediate;
-            SldPrintBrightness.Value = p.PrintBrightnessStops;
-            SldYFilter.Value = p.YFilterShift;
-            SldMFilter.Value = p.MFilterShift;
-            SldPreflash.Value = p.PreflashExposure;
+            if (!SldPrintBrightness.IsDragging) SldPrintBrightness.Value = p.PrintBrightnessStops;
+            if (!SldYFilter.IsDragging) SldYFilter.Value = p.YFilterShift;
+            if (!SldMFilter.IsDragging) SldMFilter.Value = p.MFilterShift;
+            if (!SldPreflash.IsDragging) SldPreflash.Value = p.PreflashExposure;
             ChkGlare.IsChecked = p.GlareActive;
             SldGlareAmount.Value = p.Effects.Glare;
 
@@ -120,9 +185,11 @@ public partial class DevelopRailView : UserControl
 
             // Scene Placement & Leak
             LatCard.Result = _vm.LatitudeResult;
-            SldHighlightPull.Value = p.SceneLatitude.HighlightPullBack;
-            SldShadowPull.Value = p.SceneLatitude.ShadowPullBack;
-            SceneCurveEditor.CurveSet = p.SceneCurve;
+            TxtLatitudeStatus.Text = _vm.LatitudeStatusText ?? "";
+            TxtLatitudeStatus.Visibility = string.IsNullOrEmpty(_vm.LatitudeStatusText) ? Visibility.Collapsed : Visibility.Visible;
+            if (!SldHighlightPull.IsDragging) SldHighlightPull.Value = p.SceneLatitude.HighlightPullBack;
+            if (!SldShadowPull.IsDragging) SldShadowPull.Value = p.SceneLatitude.ShadowPullBack;
+            if (!SceneCurveEditor.IsDragging) SceneCurveEditor.CurveSet = p.SceneCurve;
             CmbLeakKind.SelectedItem = e.Leak.Kind;
             SldLeakAmount.Value = e.Leak.Amount;
             SldLeakEdge.Value = e.Leak.Edge;
@@ -172,6 +239,8 @@ public partial class DevelopRailView : UserControl
         PanelSceneCurve.Visibility = TabSceneCurve.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PanelEdgeDate.Visibility = TabEdgeDate.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PanelDecodeCrop.Visibility = TabDecodeCrop.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (TabSceneCurve.IsChecked == true)
+            _ = _vm?.RefreshSceneLatitudePreviewAsync();
     }
 
     private void OnFilmSearchChanged(object sender, TextChangedEventArgs e) => PopulateFilmList();
@@ -212,13 +281,13 @@ public partial class DevelopRailView : UserControl
 
     private void OnAeMethodChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_syncing || _vm == null || CmbAeMethod.SelectedItem is not ValueTuple<string, string> sel) return;
+        if (_syncing || _vm == null || CmbAeMethod.SelectedItem is not AeMethodOption sel) return;
         _vm.CommitEdit(ed => ed with
         {
             Params = ed.Params with
             {
-                AutoExposure = sel.Item1 != "custom",
-                AutoExposureMethod = sel.Item1 == "custom" ? ed.Params.AutoExposureMethod : sel.Item1
+                AutoExposure = sel.Key != "custom",
+                AutoExposureMethod = sel.Key == "custom" ? ed.Params.AutoExposureMethod : sel.Key
             }
         });
     }
@@ -274,7 +343,9 @@ public partial class DevelopRailView : UserControl
         _vm.CommitEdit(ed => ed with { Params = ed.Params with { ScanFilm = scan, DigitalIntermediate = di } });
     }
 
-    private void OnEnlargerCommitted(double _)
+    private void OnEnlargerCommitted(double _) => CommitEnlarger(recordHistory: true);
+
+    private void CommitEnlarger(bool recordHistory)
     {
         if (_syncing || _vm == null) return;
         _vm.CommitEdit(ed => ed with
@@ -286,7 +357,7 @@ public partial class DevelopRailView : UserControl
                 MFilterShift = SldMFilter.Value,
                 PreflashExposure = SldPreflash.Value
             }
-        });
+        }, recordHistory: recordHistory);
     }
 
     private void OnEdrChanged(object sender, RoutedEventArgs e)
@@ -312,14 +383,55 @@ public partial class DevelopRailView : UserControl
     private void OnAutoFitLatitude(object sender, RoutedEventArgs e) =>
         _ = _vm?.SolveAndApplyScenePlacementAsync(null, null);
 
-    private void OnResetLatitude(object sender, RoutedEventArgs e) =>
-        _vm?.CommitEdit(ed => ed.ResetScope(PageResetScope.Placement, _vm.OpenSession?.SourceSize ?? new PixelSize(3000, 2000)));
+    private void OnResetLatitude(object sender, RoutedEventArgs e)
+    {
+        if (_vm == null) return;
+        _vm.CommitEdit(ed => ed.ResetScope(PageResetScope.Placement, _vm.OpenSession?.SourceSize ?? new PixelSize(3000, 2000)));
+        _ = _vm.RefreshSceneLatitudePreviewAsync();
+    }
+
+    private void OnSceneCurveChannelChanged(object sender, RoutedEventArgs e)
+    {
+        SceneCurveEditor.Channel = SceneCurLuma.IsChecked == true ? CurveChannel.Luma
+            : SceneCurR.IsChecked == true ? CurveChannel.R
+            : SceneCurG.IsChecked == true ? CurveChannel.G
+            : SceneCurB.IsChecked == true ? CurveChannel.B
+            : CurveChannel.Rgb;
+    }
 
     private void OnSceneCurveChanged(CurveSet cs)
     {
         if (_syncing || _vm == null) return;
-        _vm.CommitEdit(ed => ed with { Params = ed.Params with { SceneCurve = cs } },
-            recordHistory: !SceneCurveEditor.IsDragging);
+        if (SceneCurveEditor.IsDragging)
+        {
+            _pendingSceneCurve = cs;
+            if (_sceneCurveTimer == null)
+            {
+                _sceneCurveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(140) };
+                _sceneCurveTimer.Tick += (_, _) => CommitPendingSceneCurve();
+            }
+            if (!_sceneCurveTimer.IsEnabled)
+                _sceneCurveTimer.Start();
+            return;
+        }
+
+        _sceneCurveTimer?.Stop();
+        _pendingSceneCurve = null;
+        _vm.CommitEdit(ed => ed with { Params = ed.Params with { SceneCurve = cs } }, recordHistory: true);
+    }
+
+    private void CommitPendingSceneCurve()
+    {
+        _sceneCurveTimer?.Stop();
+        if (_pendingSceneCurve is not { } pending || _vm == null) return;
+        _pendingSceneCurve = null;
+        _vm.CommitEdit(ed => ed with { Params = ed.Params with { SceneCurve = pending } }, recordHistory: false);
+    }
+
+    private void OnSceneCurveGestureEnded()
+    {
+        CommitPendingSceneCurve();
+        _vm?.EndEditGesture();
     }
 
     private void OnResetSceneCurve(object sender, RoutedEventArgs e) =>

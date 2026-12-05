@@ -22,6 +22,12 @@ public sealed record SceneLatitudeResult(
     double SolvedHighlightRoom,
     double SolvedShadowKnee,
     double SolvedShadowRoom,
+    double SolvedHighlightPullBack,
+    double SolvedShadowPullBack,
+    double SuggestedHighlightPullBack,
+    double SuggestedShadowPullBack,
+    bool SuggestionValid,
+    bool SolvedActive,
     bool CanFit,
     string? RefusalReason);
 
@@ -71,7 +77,7 @@ public sealed class OpenFrameSession : IAsyncDisposable
             _originalLongEdge == _settings.Data.PreviewLongEdge)
             return _originalLinearPreview;
 
-        var rendered = RenderSourceInternal("preview", outputSrgb: true);
+        var rendered = RenderSourceInternal("live", outputSrgb: true);
         _originalLinearPreview?.Dispose();
         _originalLinearPreview = rendered.Frame;
         _originalGeometry = Edit.Geometry;
@@ -80,6 +86,7 @@ public sealed class OpenFrameSession : IAsyncDisposable
     }
 
     public event Action? FrameUpdated;
+    public event Action? HistogramUpdated;
     public event Action<string>? ErrorOccurred;
 
     private OpenFrameSession(
@@ -105,7 +112,7 @@ public sealed class OpenFrameSession : IAsyncDisposable
         AppSettingsStore settings,
         LibraryFrameRecord frame,
         StockCatalog? catalog = null,
-        string tier = "preview",
+        string tier = "live",
         CancellationToken ct = default)
     {
         scheduler.EnsureFrameMutationAllowed();
@@ -131,7 +138,7 @@ public sealed class OpenFrameSession : IAsyncDisposable
         SpkFloatFrameHandle syntheticInput,
         FrameEdit initialEdit,
         PixelSize sourceSize,
-        string tier = "preview",
+        string tier = "live",
         CancellationToken ct = default)
     {
         scheduler.EnsureFrameMutationAllowed();
@@ -187,7 +194,7 @@ public sealed class OpenFrameSession : IAsyncDisposable
 
     public async Task ApplyEditAsync(
         FrameEdit nextEdit,
-        string tier = "preview",
+        string tier = "live",
         bool recordHistory = true,
         string? historyLabel = null,
         CancellationToken ct = default)
@@ -215,11 +222,11 @@ public sealed class OpenFrameSession : IAsyncDisposable
             ChangeImpact.Layer2Only => _scheduler.EnqueueAsync(
                 $"{Frame.Id}:layer2", RenderJobPriority.Canvas,
                 async tok => await UpdateHistogramAndNotifyAsync(tok).ConfigureAwait(false),
-                debounceMs: 0, callerCt: ct),
+                debounceMs: 35, callerCt: ct),
             ChangeImpact.LivePrintOnly => _scheduler.EnqueueAsync(
                 $"{Frame.Id}:liveprint", RenderJobPriority.LivePrint,
-                async tok => await UpdateSessionParamsAndRenderAsync(tier, forceReprint: false, tok).ConfigureAwait(false),
-                debounceMs: 12, callerCt: ct),
+                async tok => await UpdateSessionParamsAndRenderAsync(tier, forceReprint: true, tok).ConfigureAwait(false),
+                debounceMs: 8, callerCt: ct),
             ChangeImpact.Reprint => _scheduler.EnqueueAsync(
                 $"{Frame.Id}:reprint", RenderJobPriority.Canvas,
                 async tok => await UpdateSessionParamsAndRenderAsync(tier, forceReprint: true, tok).ConfigureAwait(false),
@@ -237,7 +244,7 @@ public sealed class OpenFrameSession : IAsyncDisposable
         await work.ConfigureAwait(false);
     }
 
-    public async Task<bool> UndoAsync(string tier = "preview", CancellationToken ct = default)
+    public async Task<bool> UndoAsync(string tier = "live", CancellationToken ct = default)
     {
         _scheduler.EnsureFrameMutationAllowed();
         var prev = History.Undo();
@@ -246,7 +253,7 @@ public sealed class OpenFrameSession : IAsyncDisposable
         return true;
     }
 
-    public async Task<bool> RedoAsync(string tier = "preview", CancellationToken ct = default)
+    public async Task<bool> RedoAsync(string tier = "live", CancellationToken ct = default)
     {
         _scheduler.EnsureFrameMutationAllowed();
         var next = History.Redo();
@@ -255,7 +262,7 @@ public sealed class OpenFrameSession : IAsyncDisposable
         return true;
     }
 
-    public async Task RenderNowAsync(string tier = "preview", CancellationToken ct = default)
+    public async Task RenderNowAsync(string tier = "live", CancellationToken ct = default)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.Token);
@@ -461,7 +468,7 @@ public sealed class OpenFrameSession : IAsyncDisposable
             ct.ThrowIfCancellationRequested();
             if (_developedProPhoto != null) ComputeHistogramInternal();
         }, ct).ConfigureAwait(false);
-        FrameUpdated?.Invoke();
+        if (!ct.IsCancellationRequested) HistogramUpdated?.Invoke();
     }
 
     private unsafe void UploadSceneLayersIfNeededInternal()
@@ -630,12 +637,67 @@ public sealed class OpenFrameSession : IAsyncDisposable
             var scn = root.GetProperty("scene");
             var hist = scn.GetProperty("histogram");
             var fit = root.TryGetProperty("fit", out var fitEl) ? fitEl : default;
+            var suggested = root.TryGetProperty("suggested", out var sgEl) ? sgEl : default;
 
             double[] ReadArr(JsonElement el, string prop)
             {
                 if (el.ValueKind != JsonValueKind.Object || !el.TryGetProperty(prop, out var arr) || arr.ValueKind != JsonValueKind.Array)
                     return [];
                 return arr.EnumerateArray().Select(x => x.GetDouble()).ToArray();
+            }
+
+            double ReadNum(JsonElement obj, string prop, double fallback) =>
+                obj.ValueKind == JsonValueKind.Object && obj.TryGetProperty(prop, out var el) && el.TryGetDouble(out double v)
+                    ? v : fallback;
+
+            bool ReadBool(JsonElement obj, string prop, bool fallback) =>
+                obj.ValueKind == JsonValueKind.Object && obj.TryGetProperty(prop, out var el) &&
+                el.ValueKind is JsonValueKind.True or JsonValueKind.False
+                    ? el.GetBoolean() : fallback;
+
+            var delta = fit.ValueKind == JsonValueKind.Object && fit.TryGetProperty("params_delta", out var dEl) ? dEl : default;
+            var hlSide = fit.ValueKind == JsonValueKind.Object && fit.TryGetProperty("highlight", out var hlEl) ? hlEl : default;
+            var shSide = fit.ValueKind == JsonValueKind.Object && fit.TryGetProperty("shadow", out var shEl) ? shEl : default;
+
+            bool sugValid = ReadBool(suggested, "valid", false);
+            double sugHl = ReadNum(suggested, "highlight_pull_back", 0.0);
+            double sugSh = ReadNum(suggested, "shadow_pull_back", 0.0);
+
+            bool canFit = ReadBool(fit, "valid", false);
+            bool hlOn = ReadBool(hlSide, "on", false);
+            bool shOn = ReadBool(shSide, "on", false);
+            bool solvedActive = ReadBool(delta, "scene_latitude_active", hlOn || shOn);
+
+            double hlKnee = ReadNum(delta, "scene_latitude_highlight_knee", ReadNum(hlSide, "knee", 2.0));
+            double hlRoom = ReadNum(delta, "scene_latitude_highlight_room", ReadNum(hlSide, "room", 0.0));
+            double shKnee = ReadNum(delta, "scene_latitude_shadow_knee", ReadNum(shSide, "knee", -2.0));
+            double shRoom = ReadNum(delta, "scene_latitude_shadow_room", ReadNum(shSide, "room", 0.0));
+            double hlPull = ReadNum(hlSide, "pull_back", highlightPullBack ?? sugHl);
+            double shPull = ReadNum(shSide, "pull_back", shadowPullBack ?? sugSh);
+
+            string? refusalReason = null;
+            if (!canFit)
+            {
+                if (fit.ValueKind == JsonValueKind.Object && fit.TryGetProperty("issues", out var issuesEl) &&
+                    issuesEl.ValueKind == JsonValueKind.Array)
+                {
+                    var msgs = new List<string>();
+                    foreach (var issue in issuesEl.EnumerateArray())
+                    {
+                        if (issue.ValueKind == JsonValueKind.Object &&
+                            issue.TryGetProperty("message", out var msgEl) &&
+                            msgEl.GetString() is { Length: > 0 } msg)
+                        {
+                            msgs.Add(msg);
+                        }
+                    }
+                    if (msgs.Count > 0)
+                        refusalReason = string.Join(" ", msgs);
+                }
+                refusalReason ??= fit.ValueKind == JsonValueKind.Object && fit.TryGetProperty("refused", out var rfn)
+                    ? rfn.GetString()
+                    : null;
+                refusalReason ??= Localizer.L("Cannot fit scene within this film/paper window.");
             }
 
             return new SceneLatitudeResult(
@@ -648,12 +710,18 @@ public sealed class OpenFrameSession : IAsyncDisposable
                 hist.GetProperty("hi_ev").GetDouble(),
                 ReadArr(hist, "fractions"),
                 hist.TryGetProperty("placed_fractions", out _) ? ReadArr(hist, "placed_fractions") : null,
-                fit.ValueKind == JsonValueKind.Object && fit.TryGetProperty("highlight_knee", out var hk) ? hk.GetDouble() : 2.0,
-                fit.ValueKind == JsonValueKind.Object && fit.TryGetProperty("highlight_room", out var hr) ? hr.GetDouble() : 0.0,
-                fit.ValueKind == JsonValueKind.Object && fit.TryGetProperty("shadow_knee", out var sk) ? sk.GetDouble() : -2.0,
-                fit.ValueKind == JsonValueKind.Object && fit.TryGetProperty("shadow_room", out var sr) ? sr.GetDouble() : 0.0,
-                fit.ValueKind != JsonValueKind.Object || !fit.TryGetProperty("refused", out var rf) || string.IsNullOrEmpty(rf.GetString()),
-                fit.ValueKind == JsonValueKind.Object && fit.TryGetProperty("refused", out var rfn) ? rfn.GetString() : null);
+                hlKnee,
+                hlRoom,
+                shKnee,
+                shRoom,
+                hlPull,
+                shPull,
+                sugHl,
+                sugSh,
+                sugValid,
+                solvedActive,
+                canFit,
+                refusalReason);
         }, ct).ConfigureAwait(false);
     }
 

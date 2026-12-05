@@ -12,10 +12,10 @@
                 <TextBlock Text="{loc:LocEnum}"/>
             </DataTemplate>
             <DataTemplate x:Key="StockSwatchTemplate">
-                <DockPanel>
+                <DockPanel ToolTip="{Binding TooltipText}">
                     <Border Width="16" Height="16" DockPanel.Dock="Left" CornerRadius="{StaticResource CornerSm}"
                             Margin="0,0,8,0" Background="{Binding Swatch}" VerticalAlignment="Center"/>
-                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
                 </DockPanel>
             </DataTemplate>
         </ResourceDictionary>

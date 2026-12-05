@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SpektraLab.Core.Catalog;
 using SpektraLab.Core.Interop;
 using SpektraLab.Core.Model;
 using Xunit;
@@ -118,5 +119,32 @@ public sealed class EngineWireTests
 
         Assert.Equal(ChangeImpact.Redecode,
             EngineWire.ClassifyChange(baseEdit, baseEdit with { Geometry = baseEdit.Geometry with { VerticalKeystone = 0.12 } }, ctx, ctx));
+    }
+
+    [Fact]
+    public void DecodeSceneCurveProducesNonEmptyWireAndResetsCleanly()
+    {
+        var ctx = new WireContext();
+        var baseEdit = new FrameEdit();
+
+        var baseMap = EngineWire.BuildMap(baseEdit, ctx, StockCatalog.Shared);
+        Assert.Equal("", Assert.IsType<string>(baseMap["scene_curve"]));
+
+        var cs = new CurveSet()
+            .WithPoints(CurveChannel.Rgb, [new CurvePoint(0.0, 0.0), new CurvePoint(0.5, 0.62), new CurvePoint(1.0, 1.0)])
+            .WithPoints(CurveChannel.Luma, [new CurvePoint(0.0, 0.0), new CurvePoint(0.4, 0.48), new CurvePoint(1.0, 1.0)])
+            .WithPoints(CurveChannel.R, [new CurvePoint(0.0, 0.0), new CurvePoint(0.6, 0.52), new CurvePoint(1.0, 1.0)])
+            .WithPoints(CurveChannel.G, [new CurvePoint(0.0, 0.0), new CurvePoint(0.5, 0.55), new CurvePoint(1.0, 1.0)])
+            .WithPoints(CurveChannel.B, [new CurvePoint(0.0, 0.0), new CurvePoint(0.35, 0.25), new CurvePoint(1.0, 1.0)]);
+
+        var edited = baseEdit with { Params = baseEdit.Params with { SceneCurve = cs } };
+        var wireMap = EngineWire.BuildMap(edited, ctx, StockCatalog.Shared);
+        string curveWire = Assert.IsType<string>(wireMap["scene_curve"]);
+        Assert.False(string.IsNullOrEmpty(curveWire));
+        Assert.Equal(ChangeImpact.Redevelop, EngineWire.ClassifyChange(baseEdit, edited, ctx, ctx, StockCatalog.Shared));
+
+        var reset = edited with { Params = edited.Params with { SceneCurve = new CurveSet() } };
+        var resetMap = EngineWire.BuildMap(reset, ctx, StockCatalog.Shared);
+        Assert.Equal("", Assert.IsType<string>(resetMap["scene_curve"]));
     }
 }

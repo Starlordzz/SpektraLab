@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using SpektraLab.Core.Localization;
 using SpektraLab.Core.Model;
 
 namespace SpektraLab.App.Controls;
@@ -15,8 +17,13 @@ public sealed class CurveEditorControl : PlotControl
         nameof(CurveSet), typeof(CurveSet), typeof(CurveEditorControl),
         new FrameworkPropertyMetadata(new CurveSet(), FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty IsSceneCurveProperty = DependencyProperty.Register(
+        nameof(IsSceneCurve), typeof(bool), typeof(CurveEditorControl),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public CurveChannel Channel { get => (CurveChannel)GetValue(ChannelProperty); set => SetValue(ChannelProperty, value); }
     public CurveSet CurveSet { get => (CurveSet)GetValue(CurveSetProperty); set => SetValue(CurveSetProperty, value); }
+    public bool IsSceneCurve { get => (bool)GetValue(IsSceneCurveProperty); set => SetValue(IsSceneCurveProperty, value); }
 
     public event Action<CurveSet>? CurveChanged;
     public event Action? GestureStarted;
@@ -24,6 +31,7 @@ public sealed class CurveEditorControl : PlotControl
     public bool IsDragging => _inGesture;
 
     private int _dragIdx = -1;
+    private int _selectedIdx = -1;
     private bool _inGesture;
     protected override void OnRender(DrawingContext dc)
     {
@@ -66,12 +74,39 @@ public sealed class CurveEditorControl : PlotControl
         geom.Freeze();
         dc.DrawGeometry(null, pen, geom);
 
-        var ptBrush = curveBrush;
+        int activeIdx = _dragIdx >= 0 && _dragIdx < pts.Count ? _dragIdx : (_selectedIdx >= 0 && _selectedIdx < pts.Count ? _selectedIdx : -1);
         var ptPen = new Pen(Brushes.Black, 1);
-        foreach (var pt in pts)
+        var activePen = new Pen(ThemeBrush("BrushAccent"), 1.6);
+        for (int i = 0; i < pts.Count; i++)
         {
-            dc.DrawEllipse(ptBrush, ptPen, new Point(pt.X * w, (1.0 - pt.Y) * h), 4.5, 4.5);
+            var pt = pts[i];
+            bool isActive = i == activeIdx;
+            double r = isActive ? 5.5 : 4.5;
+            dc.DrawEllipse(curveBrush, isActive ? activePen : ptPen, new Point(pt.X * w, (1.0 - pt.Y) * h), r, r);
         }
+
+        if (activeIdx >= 0)
+        {
+            var active = pts[activeIdx];
+            string readout = IsSceneCurve
+                ? $"{FormatEv(active.X)} EV → {FormatEv(active.Y)} EV"
+                : $"{Math.Round(active.X * 255):0} → {Math.Round(active.Y * 255):0}";
+            var ft = new FormattedText(
+                readout,
+                CultureInfo.CurrentUICulture,
+                FlowDirection.LeftToRight,
+                new Typeface("Segoe UI"),
+                11,
+                ThemeBrush("BrushTextSecondary"),
+                VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            dc.DrawText(ft, new Point(6, 4));
+        }
+    }
+
+    private static string FormatEv(double unit)
+    {
+        double ev = (unit * 2.0 - 1.0) * FilmParams.SceneCurveStops;
+        return ev.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture).Replace('-', '−');
     }
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
@@ -92,25 +127,48 @@ public sealed class CurveEditorControl : PlotControl
 
         if (hit >= 0)
         {
-            if (e.ClickCount == 2 && pts.Count > 2)
+            if (e.ClickCount == 2 && hit > 0 && hit < pts.Count - 1)
             {
                 pts.RemoveAt(hit);
+                _selectedIdx = -1;
                 UpdatePoints(pts);
                 e.Handled = true;
                 return;
             }
             _dragIdx = hit;
+            _selectedIdx = hit;
             _inGesture = true;
             GestureStarted?.Invoke();
         }
         else
         {
-            pts.Add(new CurvePoint(nx, ny));
-            pts = CurveMath.Normalized(pts);
-            _dragIdx = pts.FindIndex(p => Math.Abs(p.X - nx) < 1e-4);
-            _inGesture = true;
-            GestureStarted?.Invoke();
-            UpdatePoints(pts);
+            int nearX = pts.FindIndex(p => Math.Abs(p.X - nx) < 0.012);
+            if (nearX >= 0)
+            {
+                _dragIdx = nearX;
+                _selectedIdx = nearX;
+                pts[nearX] = new CurvePoint(pts[nearX].X, ny);
+                _inGesture = true;
+                GestureStarted?.Invoke();
+                UpdatePoints(pts);
+            }
+            else
+            {
+                pts.Add(new CurvePoint(nx, ny));
+                pts = CurveMath.Normalized(pts);
+                int bestIdx = 0;
+                double bestXDiff = double.MaxValue;
+                for (int i = 0; i < pts.Count; i++)
+                {
+                    double diff = Math.Abs(pts[i].X - nx);
+                    if (diff < bestXDiff) { bestXDiff = diff; bestIdx = i; }
+                }
+                _dragIdx = bestIdx;
+                _selectedIdx = bestIdx;
+                _inGesture = true;
+                GestureStarted?.Invoke();
+                UpdatePoints(pts);
+            }
         }
 
         CaptureMouse();
@@ -124,9 +182,10 @@ public sealed class CurveEditorControl : PlotControl
         var pts = CurveMath.Normalized(CurveSet.Points(Channel));
         if (pts.Count <= 2) return;
         int hit = pts.FindIndex(p => double.Hypot(p.X * w - pos.X, (1.0 - p.Y) * h - pos.Y) < 14.0);
-        if (hit >= 0)
+        if (hit > 0 && hit < pts.Count - 1)
         {
             pts.RemoveAt(hit);
+            _selectedIdx = -1;
             UpdatePoints(pts);
         }
         e.Handled = true;
@@ -143,8 +202,16 @@ public sealed class CurveEditorControl : PlotControl
         var pts = CurveMath.Normalized(CurveSet.Points(Channel));
         if (_dragIdx >= pts.Count) return;
 
-        double minX = _dragIdx == 0 ? 0.0 : pts[_dragIdx - 1].X + 0.01;
-        double maxX = _dragIdx == pts.Count - 1 ? 1.0 : pts[_dragIdx + 1].X - 0.01;
+        const double minGap = 0.002;
+        double minX = _dragIdx == 0 ? 0.0 : pts[_dragIdx - 1].X + minGap;
+        double maxX = _dragIdx == pts.Count - 1 ? 1.0 : pts[_dragIdx + 1].X - minGap;
+        if (minX > maxX)
+        {
+            double mid = _dragIdx > 0 && _dragIdx < pts.Count - 1
+                ? 0.5 * (pts[_dragIdx - 1].X + pts[_dragIdx + 1].X)
+                : Math.Clamp(pts[_dragIdx].X, 0.0, 1.0);
+            minX = maxX = mid;
+        }
         pts[_dragIdx] = new CurvePoint(Math.Clamp(nx, minX, maxX), ny);
         UpdatePoints(pts);
     }
